@@ -1,0 +1,104 @@
+diff --git a/docs/run/opentelemetry.md b/docs/run/opentelemetry.md
+index 49bc2ea04b9ce5155a5fe2ce7e0ab717c2b0a882..a5a175491deaacd0d18986080799815a646ef8ef 100644
+--- a/docs/run/opentelemetry.md
++++ b/docs/run/opentelemetry.md
+@@ -71,6 +71,9 @@ reads it back out, so the server span nests under the client span in the same tr
+ [SEP-414](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/414), and you get it without
+ asking.
+ 
++The two spans agree on failure too: a JSON-RPC error response, or a tool result with `is_error=True`,
++sets the client span's status to error as well as the server's.
++
+ If the inbound message carries no trace context, for example a request from a client that is not
+ the SDK, the server span simply parents to whatever span is already current on the server, rather
+ than starting a brand-new orphan trace.
+diff --git a/src/mcp/shared/jsonrpc_dispatcher.py b/src/mcp/shared/jsonrpc_dispatcher.py
+index 223373da0f69df50c94a15fd970b04ad3e433192..4fedfea6c83ac202057c7c42808ed0cb2979cb94 100644
+--- a/src/mcp/shared/jsonrpc_dispatcher.py
++++ b/src/mcp/shared/jsonrpc_dispatcher.py
+@@ -418,6 +418,10 @@ class JSONRPCDispatcher(Dispatcher[TransportT]):
+                     code = str(outcome.code)
+                     span.set_attributes({"error.type": code, "rpc.response.status_code": code})
+                     span.set_status(StatusCode.ERROR, outcome.message)
++                elif method == "tools/call" and isinstance(outcome, dict) and outcome.get("isError") is True:
++                    # Same literal-bool match as the server span (`mcp.server._otel`), so both ends agree.
++                    span.set_attribute("error.type", "tool_error")
++                    span.set_status(StatusCode.ERROR)
+         except TimeoutError:
+             if not timeout_armed:
+                 # The clock starts only after the write, so this TimeoutError is the
+diff --git a/tests/shared/test_otel.py b/tests/shared/test_otel.py
+index a26d2fd40c4149ea1ae36420f8e97eab62ff9340..75496ce2426515a47a7fcbfb3d34798baa764169 100644
+--- a/tests/shared/test_otel.py
++++ b/tests/shared/test_otel.py
+@@ -1,5 +1,7 @@
+ from __future__ import annotations
+ 
++from typing import Any
++
+ import mcp_types as types
+ import pytest
+ from logfire.testing import CaptureLogfire
+@@ -91,3 +93,62 @@ async def test_client_span_records_error_status_when_peer_answers_with_jsonrpc_e
+     assert failed.attributes is not None
+     assert failed.attributes["error.type"] == str(types.INVALID_PARAMS)
+     assert failed.attributes["rpc.response.status_code"] == str(types.INVALID_PARAMS)
++
++
++async def test_client_span_records_tool_error_when_tool_result_is_error(capfire: CaptureLogfire):
++    """A `tools/call` answered with `isError: true` ends its client span with status ERROR and `error.type`
++    set to `tool_error`, like the server span (OpenTelemetry MCP semantic conventions). A tool result without
++    the error flag stays UNSET.
++    """
++
++    async def list_tools(
++        ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
++    ) -> types.ListToolsResult:
++        return types.ListToolsResult(tools=[])
++
++    async def call_tool(ctx: ServerRequestContext, params: types.CallToolRequestParams) -> types.CallToolResult:
++        return types.CallToolResult(content=[], is_error=params.name == "fail")
++
++    server = Server("test", on_list_tools=list_tools, on_call_tool=call_tool)
++
++    async with Client(server, mode="legacy") as client:
++        assert not (await client.call_tool("ok")).is_error
++        assert (await client.call_tool("fail")).is_error
++
++    spans = {
++        span.name: span
++        for span in capfire.exporter.exported_spans
++        if (span.attributes or {}).get("logfire.span_type") != "pending_span"
++    }
++    succeeded = spans["MCP send tools/call ok"]
++    assert succeeded.status.status_code == StatusCode.UNSET
++    assert "error.type" not in (succeeded.attributes or {})
++
++    for name in ("MCP send tools/call fail", "tools/call fail"):
++        failed = spans[name]
++        assert failed.status.status_code == StatusCode.ERROR
++        assert failed.attributes is not None
++        assert failed.attributes["error.type"] == "tool_error"
++        assert "rpc.response.status_code" not in failed.attributes
++
++
++async def test_client_span_ignores_is_error_key_in_non_tool_results(capfire: CaptureLogfire):
++    """`isError` only means a tool error on `tools/call`; another method's result carrying it stays UNSET."""
++
++    async def custom(ctx: ServerRequestContext, params: types.RequestParams) -> dict[str, Any]:
++        return {"isError": True}
++
++    server = Server("test")
++    server.add_request_handler("custom/thing", types.RequestParams, custom)
++
++    async with Client(server, mode="legacy") as client:
++        request = types.Request[dict[str, Any], str](method="custom/thing", params={})
++        await client.session.send_request(request, types.Result)
++
++    [span] = [
++        span
++        for span in capfire.exporter.exported_spans
++        if span.name == "MCP send custom/thing" and (span.attributes or {}).get("logfire.span_type") != "pending_span"
++    ]
++    assert span.status.status_code == StatusCode.UNSET
++    assert "error.type" not in (span.attributes or {})

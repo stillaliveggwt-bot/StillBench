@@ -1,0 +1,37 @@
+{
+ "task": "a2aproject__a2a-python-1587",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:30ef3ce2523244449a68745d284aa2ed54ebf72634ba2548ba36c8ac3ecb07de",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:52:12Z",
+ "seconds": 70.2,
+ "exit": 0,
+ "turns": 6,
+ "commands": 5,
+ "tokens": {
+  "input": 10,
+  "cache_read": 50070,
+  "cache_write": 21154,
+  "output": 3159
+ },
+ "cost": 0.2425,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 8992,
+ "reply": "The bug is fixed: modifiers now get their own copy of the agent card on each request. A modifier that signs or edits the card in place no longer changes the stored card, so each response carries one signature.\n\n- **Call sites:** I made the change in all three places the issue names: `create_agent_card_routes`, `LegacyRequestHandler` (in `default_request_handler.py`) and `DefaultRequestHandlerV2`. The copy is a `copy.deepcopy`, made only when a modifier is configured.\n- **Docs:** the docstrings now say that modifiers receive a per-request copy.\n- **Tests:** I added a regression test for each of the three places. Each makes repeated requests with an in-place modifier, then checks for one signature per response and an unchanged stored card.\n\nThe full test run had 2927 passes, including the new tests. One failure and four errors remain, all in the `cross_version` integration tests. They also occur without my change, because those tests need the `uv` tool, which isn't installed here.\n\nAs the issue points out, any modifier that relied on its in-place edits carrying over to later requests will stop working that way. That may be worth a line in the release notes.",
+ "error": null
+}

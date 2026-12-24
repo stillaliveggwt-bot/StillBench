@@ -1,0 +1,37 @@
+{
+ "task": "a2aproject__a2a-python-1518",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:15162267f117ba80aac9e4f9885d9c7271b0b95530c62b14e670e1b19bdabda1",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:59:40Z",
+ "seconds": 100.0,
+ "exit": 0,
+ "turns": 11,
+ "commands": 10,
+ "tokens": {
+  "input": 12,
+  "cache_read": 137617,
+  "cache_write": 52408,
+  "output": 6956
+ },
+ "cost": 0.586,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 18475,
+ "reply": "With `validate_required_extensions=True`, both `LegacyRequestHandler` and `DefaultRequestHandlerV2` now reject a request missing a required extension on all 11 methods, not just message send and stream. The flag is still off by default, and behaviour with it off is unchanged.\n\n**The fix:** I added an `enforce_required_extensions` decorator in `request_handler.py` and applied it to every method in both handlers. It replaces the old checks inside the send/stream setup code. I also updated the docstrings to say the flag covers every method.\n\n**Order of checks:** the extension check now runs before parameter and capability validation. A request missing the extension always gets `ExtensionSupportRequiredError`, even if it is also malformed or the agent doesn't support that method. In V2, plugin hooks still run around the check, so they see the rejection.\n\n**Tests:** the new `tests/server/request_handlers/test_required_extensions.py` runs every method on both handlers. It also fails if a method is later added to the `RequestHandler` interface without being covered there. In the full test run, everything passes except one failure and four errors in `tests/integration/cross_version`, which also occur without my change. Lint and type-check counts are the same as before.\n\n**Check before merging:** the issue says the flag isn't in a release yet, but `CHANGELOG.md` lists #1482 under 1.4.0 (2026-11-30). If 1.4.0 did ship, servers already using the flag will start rejecting these other methods too, so it's worth a release note.",
+ "error": null
+}

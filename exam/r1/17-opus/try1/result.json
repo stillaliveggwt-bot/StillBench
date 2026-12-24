@@ -1,0 +1,37 @@
+{
+ "task": "openfga__python-sdk-331",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:edd5eff0eab80bb13631ea87a93a3a1c36e4da98c889d8e9a2d67d0c4be3acb7",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:28:27Z",
+ "seconds": 100.7,
+ "exit": 0,
+ "turns": 12,
+ "commands": 11,
+ "tokens": {
+  "input": 12,
+  "cache_read": 149100,
+  "cache_write": 61818,
+  "output": 7342
+ },
+ "cost": 0.6713,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 10487194,
+ "reply": "The SDK now retries when the token endpoint returns a 429 or 5xx error, in both the async and sync clients, using your configured retry settings. The full test suite gives 613 passes. The 12 errors in `test/error_integration_test.py` were there before my change, because those tests need a live OpenFGA server on `localhost:8080`.\n\n**Causes**\n- **Retry code never ran:** the token code checked the status of the returned response, but the real REST client raises an exception on error statuses. The existing tests missed this because their mocks returned error responses instead of raising.\n- **Sync client ignored your settings:** `OpenFgaApi` in the sync client didn't pass its configuration to the token client, so custom `retry_params` had no effect on token requests.\n\n**Changes**\n- **Retries:** token requests that fail with 429 or 5xx (except 501) are retried up to `max_retry` times. Once retries run out, the same exception types as before are raised. Other errors, such as 403, still fail immediately.\n- **Sync configuration:** the sync `OpenFgaApi` now passes its configuration through.\n- **Wait times:** token retries now follow the server's `Retry-After` header, as the README describes, and otherwise back off up to `max_wait_in_sec`. To share the header parsing, I moved it from the two API clients into `oauth2_common.py`, with its logic unchanged.\n\nBecause `Retry-After` is honoured up to 30 minutes, a token endpoint that sends a long value will make calls wait that long, as normal API requests already do.\n\nI added `test/oauth2_retry_test.py`, which runs both clients against a local HTTP server. It covers successful retries, running out of retries, errors that shouldn't be retried, and `Retry-After`.",
+ "error": null
+}

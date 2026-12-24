@@ -1,0 +1,162 @@
+diff --git a/.tox/.pkg/file.lock b/.tox/.pkg/file.lock
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/docs/changelog/set-env-key-after-several-files.bugfix.rst b/docs/changelog/set-env-key-after-several-files.bugfix.rst
+new file mode 100644
+index 0000000000000000000000000000000000000000..ea7f82abf0a7c6f824d4132b0cb9a3da77288577
+--- /dev/null
++++ b/docs/changelog/set-env-key-after-several-files.bugfix.rst
+@@ -0,0 +1,2 @@
++A key written in :ref:`set_env` after several environment files now wins over all of them. Previously only the last file
++before the key was considered, so a value from an earlier file replaced the key.
+diff --git a/src/tox/config/set_env.py b/src/tox/config/set_env.py
+index 6399bed56a756a6ebc395807f8c717a3d5732eaa..221c3376bf82b187a03cbd63434e96e6e9d4a92a 100644
+--- a/src/tox/config/set_env.py
++++ b/src/tox/config/set_env.py
+@@ -161,23 +161,23 @@ class SetEnv:
+             self._parse_dict(chain.from_iterable(entry.items() for entry in entries))
+ 
+     def _parse_dict(self, raw: Iterable[tuple[str, SetEnvValue | SetEnvEntry]]) -> None:
+-        keys_after_file: set[str] = set()
+         for key, value in raw:
+             if not isinstance(value, SetEnvValue):
+                 if "value" in value:
+-                    self._define(key, value["value"], value.get("marker"), keys_after_file)
++                    self._define(key, value["value"], value.get("marker"))
+             elif key == "file":
+-                self._pending.env_files.append((value, keys_after_file := set()))
++                self._pending.env_files.append((value, set()))
+             else:
+-                self._define(key, value, None, keys_after_file)
++                self._define(key, value, None)
+ 
+-    def _define(self, key: str, value: SetEnvValue, marker: str | None, keys_after_file: set[str]) -> None:
++    def _define(self, key: str, value: SetEnvValue, marker: str | None) -> None:
+         if not key:  # an empty name cannot be passed to a child process
+             msg = "invalid set_env entry with an empty name"
+             raise ValueError(msg)
+         self._raw[key] = value
+         self._defined_keys.add(key)
+-        keys_after_file.add(key)
++        for _, keys_after in self._pending.env_files:  # the key wins over every file before it
++            keys_after.add(key)
+         if marker:
+             try:
+                 self._markers[key] = Marker(marker)
+@@ -190,15 +190,14 @@ class SetEnv:
+             self._markers.pop(key, None)
+ 
+     def _parse_str(self, raw: str, *, substituted: bool) -> None:
+-        keys_after_file: set[str] = set()
+         for line in self._split_lines(raw):
+             if not line.strip():
+                 continue
+             if self._is_file_line(line):
+-                self._pending.env_files.append((self._parse_file_line(line), keys_after_file := set()))
++                self._pending.env_files.append((self._parse_file_line(line), set()))
+             elif (entry := self._parse_line(line, substituted=substituted)) is not None:
+                 key, value, marker = entry
+-                self._define(key, value, marker, keys_after_file)
++                self._define(key, value, marker)
+ 
+     @staticmethod
+     def _split_lines(raw: str) -> Iterator[str]:
+@@ -546,7 +545,7 @@ class _Pending:
+ 
+     # What `set_env` reads only once a value is asked for, and the keys the overrides set, which stay protected.
+     def __init__(self) -> None:
+-        self.env_files: list[tuple[SetEnvValue, set[str]]] = []
++        self.env_files: list[tuple[SetEnvValue, set[str]]] = []  # each file and every key written after it
+         self.lines: list[tuple[str, int]] = []  # deferred lines and the number of file entries before each
+         self.overrides: list[tuple[SetEnv, set[str]]] = []
+         self.override_keys: set[str] = set()
+diff --git a/tests/config/test_set_env.py b/tests/config/test_set_env.py
+index c162e76fa40b925642ed2aa43c45c9a1237d56b0..d4d3b440d0b7169540fc3361e45bdd2cd03883e0 100644
+--- a/tests/config/test_set_env.py
++++ b/tests/config/test_set_env.py
+@@ -385,6 +385,40 @@ def test_set_env_list_file_does_not_override_later_values(tox_project: ToxProjec
+     assert (content["FOO"], content["EXTRA"]) == ("QUX", "from_file")
+ 
+ 
++@pytest.mark.parametrize(
++    ("entries", "b_env", "expected"),
++    [
++        pytest.param(("a.env", "b.env", "SUITE=unit"), "OTHER=b", "unit", id="key-after-both"),
++        pytest.param(("a.env", "b.env", "SUITE=unit"), "SUITE=b", "unit", id="key-after-both-files-set-it"),
++        pytest.param(("a.env", "SUITE=unit", "b.env"), "OTHER=b", "unit", id="key-between"),
++        pytest.param(("a.env", "SUITE=unit", "b.env"), "SUITE=b", "b", id="key-between-later-file-sets-it"),
++        pytest.param(("SUITE=unit", "a.env", "b.env"), "OTHER=b", "a", id="key-before-both"),
++        pytest.param(("a.env", "SUITE=mid", "b.env", "SUITE=unit"), "SUITE=b", "unit", id="key-between-and-after"),
++    ],
++)
++@pytest.mark.parametrize("form", ["ini", "toml", "toml-ref"])
++def test_set_env_several_files_and_key_order(
++    eval_set_env: EvalSetEnv, form: str, entries: tuple[str, ...], b_env: str, expected: str
++) -> None:
++    of_type: ConfigFileFormat
++    if form == "ini":
++        of_type = "ini"
++        lines = "".join(f"\n    {entry if '=' in entry else f'file|{entry}'}" for entry in entries)
++        config = f"[testenv]\npackage=skip\nset_env={lines}"
++    else:
++        of_type = "toml"
++        tables = [
++            '{{ {} = "{}" }}'.format(*(entry.split("=") if "=" in entry else ("file", entry))) for entry in entries
++        ]
++        if form == "toml-ref":
++            tables.insert(0, '{ replace = "ref", of = ["shared", "set_env"] }')
++        config = (
++            f'[shared]\nset_env = {{ BASE = "1" }}\n[env_run_base]\npackage = "skip"\nset_env = [{", ".join(tables)}]'
++        )
++    set_env = eval_set_env(config, of_type=of_type, extra_files={"a.env": "SUITE=a", "b.env": b_env})
++    assert set_env.load("SUITE") == expected
++
++
+ def test_set_env_environment_file_missing(tox_project: ToxProjectCreator) -> None:
+     project = tox_project({"tox.ini": "[testenv]\npackage=skip\nset_env=file|magic.txt"})
+     result = project.run("r")
+diff --git a/tests/demo_pkg_setuptools/.venv b/tests/demo_pkg_setuptools/.venv
+new file mode 100644
+index 0000000000000000000000000000000000000000..9974682a3cdedcbd2b68d8edf5c776ceb37dde56
+--- /dev/null
++++ b/tests/demo_pkg_setuptools/.venv
+@@ -0,0 +1 @@
++/tmp/pytest-of-dev/pytest-3/popen-gw0/test_skip_develop_mode0/p/.tox/py
+diff --git a/tests/demo_pkg_setuptools/demo_pkg_setuptools.egg-info/PKG-INFO b/tests/demo_pkg_setuptools/demo_pkg_setuptools.egg-info/PKG-INFO
+new file mode 100644
+index 0000000000000000000000000000000000000000..df5aeddb1a5185f257668eb266afb7faa308aa07
+--- /dev/null
++++ b/tests/demo_pkg_setuptools/demo_pkg_setuptools.egg-info/PKG-INFO
+@@ -0,0 +1,3 @@
++Metadata-Version: 2.4
++Name: demo_pkg_setuptools
++Version: 1.2.3
+diff --git a/tests/demo_pkg_setuptools/demo_pkg_setuptools.egg-info/SOURCES.txt b/tests/demo_pkg_setuptools/demo_pkg_setuptools.egg-info/SOURCES.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..60b9edb534582acda16b807bb72709c20d0de6c3
+--- /dev/null
++++ b/tests/demo_pkg_setuptools/demo_pkg_setuptools.egg-info/SOURCES.txt
+@@ -0,0 +1,8 @@
++pyproject.toml
++setup.cfg
++demo_pkg_setuptools/__init__.py
++demo_pkg_setuptools/hello.py
++demo_pkg_setuptools.egg-info/PKG-INFO
++demo_pkg_setuptools.egg-info/SOURCES.txt
++demo_pkg_setuptools.egg-info/dependency_links.txt
++demo_pkg_setuptools.egg-info/top_level.txt
+\ No newline at end of file
+diff --git a/tests/demo_pkg_setuptools/demo_pkg_setuptools.egg-info/dependency_links.txt b/tests/demo_pkg_setuptools/demo_pkg_setuptools.egg-info/dependency_links.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..8b137891791fe96927ad78e64b0aad7bded08bdc
+--- /dev/null
++++ b/tests/demo_pkg_setuptools/demo_pkg_setuptools.egg-info/dependency_links.txt
+@@ -0,0 +1 @@
++
+diff --git a/tests/demo_pkg_setuptools/demo_pkg_setuptools.egg-info/top_level.txt b/tests/demo_pkg_setuptools/demo_pkg_setuptools.egg-info/top_level.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..689f9a7648993cd083ba0b453f5c0b3affca5086
+--- /dev/null
++++ b/tests/demo_pkg_setuptools/demo_pkg_setuptools.egg-info/top_level.txt
+@@ -0,0 +1 @@
++demo_pkg_setuptools

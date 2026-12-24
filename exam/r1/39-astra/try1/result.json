@@ -1,0 +1,36 @@
+{
+ "task": "strands-agents__harness-sdk-5792",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:a827061a9d030a86ebf91a511effd1f07516503a0d52149e4d19831053ec0335",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:08:46Z",
+ "seconds": 16.8,
+ "exit": 1,
+ "turns": 4,
+ "commands": 4,
+ "tokens": {
+  "input": 10557,
+  "cache_read": 10202,
+  "cache_write": 0,
+  "output": 208
+ },
+ "cost": 0.0969,
+ "outcome": "quota",
+ "limit": null,
+ "signal": null,
+ "quota": true,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 0,
+ "reply": null,
+ "error": "Codex stopped without a word"
+}

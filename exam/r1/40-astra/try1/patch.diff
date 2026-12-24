@@ -1,0 +1,168 @@
+diff --git a/RELEASE.md b/RELEASE.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..66e2fcb09ae77fe1fa7c423b52df2d0e49b11021
+--- /dev/null
++++ b/RELEASE.md
+@@ -0,0 +1,5 @@
++---
++release type: patch
++---
++
++Fix mutations using `set` on many-to-many fields so Django emits `m2m_changed` signals when adding existing objects to the relation.
+diff --git a/strawberry_django/mutations/resolvers.py b/strawberry_django/mutations/resolvers.py
+index 69cbf345bd43d996f2a652a8bc081f17b495b33f..cf7f30cf19f14542d0a0e28266550d8d5efa533b 100644
+--- a/strawberry_django/mutations/resolvers.py
++++ b/strawberry_django/mutations/resolvers.py
+@@ -686,7 +686,9 @@ def update_m2m(
+         if isinstance(value, ParsedObjectList) and getattr(value, "remove", None):
+             raise ValueError("'remove' cannot be used together with 'set'")
+ 
++        through = getattr(manager, "through", None)
+         existing = set(manager.all())
++        selected = set()
+         need_remove_cache = need_remove_cache or bool(values)
+         for v in values:
+             obj, data = _parse_data(
+@@ -706,33 +708,31 @@ def update_m2m(
+                         obj.full_clean(**full_clean_options)
+                     obj.save()
+ 
+-                if hasattr(manager, "through"):
++                # Use the related manager for new links so Django emits m2m_changed.
++                # Explicit through models also need validation and may have data
++                # to update on existing links, which add() would ignore.
++                is_new = obj not in existing and obj not in selected
++                if through is not None and not through._meta.auto_created:
+                     manager = cast("ManyToManyRelatedManager", manager)
+-                    intermediate_model = manager.through
+-                    try:
+-                        im = intermediate_model._default_manager.get(
+-                            **{
+-                                manager.source_field_name: instance,  # type: ignore
+-                                manager.target_field_name: obj,  # type: ignore
+-                            },
+-                        )
+-                    except intermediate_model.DoesNotExist:
+-                        im = intermediate_model(
+-                            **{
+-                                manager.source_field_name: instance,  # type: ignore
+-                                manager.target_field_name: obj,  # type: ignore
+-                            },
+-                        )
+-
+-                    for k, inner_value in through_defaults.items():
+-                        setattr(im, k, inner_value)
+-                    if full_clean:
+-                        im.full_clean(**full_clean_options)
+-                    im.save()
+-                elif obj not in existing:
++                    through_fields = {
++                        manager.source_field_name: instance,  # type: ignore
++                        manager.target_field_name: obj,  # type: ignore
++                    }
++                    if is_new:
++                        if full_clean:
++                            through(**through_fields, **through_defaults).full_clean(
++                                **full_clean_options
++                            )
++                        manager.add(obj, through_defaults=through_defaults)
++                    else:
++                        link = through._default_manager.get(**through_fields)
++                        for k, inner_value in through_defaults.items():
++                            setattr(link, k, inner_value)
++                        if full_clean:
++                            link.full_clean(**full_clean_options)
++                        link.save()
++                elif is_new:
+                     to_add.append(obj)
+-
+-                existing.discard(obj)
+             else:
+                 # If we've reached here, the key_attr should be UNSET or missing. So
+                 # let's remove it if it is there.
+@@ -745,9 +745,9 @@ def update_m2m(
+                     full_clean=full_clean,
+                     exclude_m2m=exclude_m2m,
+                 )
+-                existing.discard(obj)
++            selected.add(obj)
+ 
+-        for remaining in existing:
++        for remaining in existing - selected:
+             if use_remove:
+                 to_remove.append(remaining)
+             else:
+diff --git a/tests/test_input_mutations.py b/tests/test_input_mutations.py
+index 8c657c27b501faf79051ddc80ebcf1770c98f287..19f0b50ffbd58f53cefdc1fd5ae79be37ffe94b1 100644
+--- a/tests/test_input_mutations.py
++++ b/tests/test_input_mutations.py
+@@ -2,6 +2,7 @@ from unittest.mock import patch
+ 
+ import pytest
+ from django.core.exceptions import ValidationError
++from django.db.models.signals import m2m_changed
+ from strawberry.relay import from_base64, to_base64
+ 
+ from strawberry_django.optimizer import DjangoOptimizerExtension
+@@ -1206,6 +1207,61 @@ def test_input_update_m2m_set_mutation(db, gql_client: GraphQLTestClient):
+     assert issue.milestone == milestone
+ 
+ 
++@pytest.mark.django_db(transaction=True)
++def test_input_update_m2m_set_signals(db, gql_client: GraphQLTestClient):
++    issue = IssueFactory.create()
++    kept, added = TagFactory.create_batch(2)
++    issue.tags.add(kept)
++    user = UserFactory.create()
++    changes = {}
++
++    def record_change(sender, instance, action, pk_set, **kwargs):
++        changes.setdefault(sender, []).append((instance, action, pk_set))
++
++    m2m_changed.connect(record_change)
++    try:
++        res = gql_client.query(
++            """
++            mutation UpdateIssue ($input: IssueInputPartial!) {
++              updateIssue (input: $input) {
++                ... on IssueType { id }
++              }
++            }
++            """,
++            {
++                "input": {
++                    "id": to_base64("IssueType", issue.pk),
++                    "milestone": {"id": to_base64("MilestoneType", issue.milestone_id)},
++                    "tags": {
++                        "set": [
++                            {"id": to_base64("TagType", t.pk)} for t in (kept, added)
++                        ],
++                    },
++                    "assignees": {
++                        "set": [
++                            {
++                                "id": to_base64("UserType", user.username),
++                                "throughDefaults": {"owner": True},
++                            }
++                        ],
++                    },
++                },
++            },
++        )
++    finally:
++        m2m_changed.disconnect(record_change)
++
++    assert res.data == {"updateIssue": {"id": to_base64("IssueType", issue.pk)}}
++    assert changes[Issue.tags.through] == [
++        (issue, "pre_add", {added.pk}),
++        (issue, "post_add", {added.pk}),
++    ]
++    assert changes[Issue.assignees.through] == [
++        (issue, "pre_add", {user.pk}),
++        (issue, "post_add", {user.pk}),
++    ]
++
++
+ @pytest.mark.django_db(transaction=True)
+ def test_input_update_m2m_set_through_mutation(db, gql_client: GraphQLTestClient):
+     query = """

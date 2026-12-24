@@ -1,0 +1,206 @@
+diff --git a/benchmark/sketches/minhash_gpu_benchmark.py b/benchmark/sketches/minhash_gpu_benchmark.py
+index e4d18582df5aa0096af3b86534fb98c23ad3da4b..8ae006a064162ee1e0fc09cdb5130168d885dfd6 100644
+--- a/benchmark/sketches/minhash_gpu_benchmark.py
++++ b/benchmark/sketches/minhash_gpu_benchmark.py
+@@ -19,13 +19,7 @@ import os
+ import time
+ from typing import Dict, List, Optional, Tuple
+ 
+-import matplotlib
+-
+-# non-interactive backend for CI/docs builds
+-matplotlib.use("Agg")
+-import matplotlib.pyplot as plt  # noqa: E402
+-
+-from datasketch.minhash import MinHash  # noqa: E402
++from datasketch.minhash import MinHash, _gpu_available
+ 
+ MODE_LABEL = {
+     "disable": "CPU (disable)",
+@@ -34,6 +28,28 @@ MODE_LABEL = {
+ }
+ 
+ 
++def _load_pyplot():
++    # Imported on demand: matplotlib is only needed for --plot.
++    import matplotlib
++
++    # non-interactive backend for CI/docs builds
++    matplotlib.use("Agg")
++    import matplotlib.pyplot as plt
++
++    return plt
++
++
++def positive_int(value: str) -> int:
++    """argparse type accepting only integers >= 1."""
++    try:
++        number = int(value)
++    except ValueError:
++        number = 0
++    if number < 1:
++        raise argparse.ArgumentTypeError(f"expected a positive integer, got {value!r}")
++    return number
++
++
+ def make_data(n: int) -> List[bytes]:
+     # deterministic bytes for a fair compare across backends
+     return [f"token-{i}".encode("utf-8") for i in range(n)]
+@@ -49,19 +65,16 @@ def bench_once(n: int, num_perm: int, mode: str) -> float:
+ 
+ 
+ def bench_avg(n: int, num_perm: int, mode: str, repeats: int, warmup: bool) -> Optional[float]:
++    """Average runtime in ms, or None if the mode requires a GPU and there is none.
++
++    Any error raised while benchmarking is propagated to the caller.
++    """
++    if mode == "always" and not _gpu_available():
++        # Reported as NaN in the CSV output and the plots
++        return None
+     if warmup:
+-        try:
+-            bench_once(n, num_perm, mode)
+-        except Exception:
+-            # GPU may be unavailable; ignore warmup failures
+-            pass
+-    times: List[float] = []
+-    for _ in range(repeats):
+-        try:
+-            times.append(bench_once(n, num_perm, mode))
+-        except Exception:
+-            # Treat GPU-unavailable as None so plots show NaN
+-            return None
++        bench_once(n, num_perm, mode)
++    times = [bench_once(n, num_perm, mode) for _ in range(repeats)]
+     return sum(times) / len(times)
+ 
+ 
+@@ -95,6 +108,7 @@ def plot_overview_vs_numperm(
+         sp_det.append((c / d) if (d and d > 0) else math.nan)
+         sp_alw.append((c / a) if (a and a > 0) else math.nan)
+ 
++    plt = _load_pyplot()
+     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharex=True)
+ 
+     # Speedup panel
+@@ -148,6 +162,7 @@ def plot_runtime_vs_size(
+         det_ms.append(d if d is not None else math.nan)
+         always_ms.append(a if a is not None else math.nan)
+ 
++    plt = _load_pyplot()
+     fig, ax = plt.subplots(1, 1, figsize=(7.2, 4.4))
+     ax.plot(xs, cpu_ms, marker="+", label=MODE_LABEL["disable"])
+     ax.plot(xs, det_ms, marker="+", label=MODE_LABEL["detect"])
+@@ -170,6 +185,7 @@ def plot_per_size_panels(
+ ) -> None:
+     """One figure per n: runtime vs num_perm."""
+     os.makedirs(out_dir, exist_ok=True)
++    plt = _load_pyplot()
+     for n in sizes:
+         xs: List[int] = []
+         cpu_ms: List[float] = []
+@@ -203,21 +219,25 @@ def main() -> None:
+     p = argparse.ArgumentParser(
+         description="Benchmark MinHash.update_batch across CPU / GPU / Auto backends."
+     )
+-    p.add_argument("--sizes", type=int, nargs="+",
++    p.add_argument("--sizes", type=positive_int, nargs="+",
+                    default=[1_000, 10_000, 50_000])
+-    p.add_argument("--num-perm", type=int, nargs="+", default=[128, 256, 512])
+-    p.add_argument("--repeats", type=int, default=5)
++    p.add_argument("--num-perm", type=positive_int, nargs="+", default=[128, 256, 512])
++    p.add_argument("--repeats", type=positive_int, default=5)
+     p.add_argument("--warmup", action="store_true")
+     p.add_argument("--out-dir", default="benchmark_out")
+     p.add_argument("--plot", action="store_true")
+     p.add_argument(
+         "--fixed-num-perm",
+-        type=int,
++        type=positive_int,
+         default=256,
+         help="num_perm used for the runtime-vs-size figure",
+     )
+     args = p.parse_args()
+ 
++    if args.plot:
++        # Fail before benchmarking, not after, if matplotlib is missing
++        _load_pyplot()
++
+     os.makedirs(args.out_dir, exist_ok=True)
+ 
+     modes = ["disable", "detect", "always"]
+diff --git a/test/test_minhash_gpu_benchmark.py b/test/test_minhash_gpu_benchmark.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..a4cc8d10a818636247f6eee4e72294bfd8de1475
+--- /dev/null
++++ b/test/test_minhash_gpu_benchmark.py
+@@ -0,0 +1,69 @@
++import contextlib
++import io
++import tempfile
++import unittest
++from unittest import mock
++
++from benchmark.sketches import minhash_gpu_benchmark as bench
++
++
++def _run_main(*argv):
++    """Run the benchmark CLI and return its CSV rows as lists of fields."""
++    out = io.StringIO()
++    with (
++        tempfile.TemporaryDirectory() as out_dir,
++        mock.patch("sys.argv", ["minhash_gpu_benchmark", "--out-dir", out_dir, *argv]),
++        contextlib.redirect_stdout(out),
++    ):
++        bench.main()
++    return [line.split(",") for line in out.getvalue().splitlines()[1:]]
++
++
++class TestArguments(unittest.TestCase):
++    def test_non_positive_or_non_integer_rejected(self):
++        for option in ("--sizes", "--num-perm", "--repeats", "--fixed-num-perm"):
++            for value in ("-1", "0", "1.5", "abc"):
++                with self.subTest(option=option, value=value):
++                    err = io.StringIO()
++                    with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as cm:
++                        _run_main(option, value)
++                    self.assertEqual(cm.exception.code, 2)
++                    self.assertIn(option, err.getvalue())
++                    self.assertIn("positive integer", err.getvalue())
++
++
++class TestErrors(unittest.TestCase):
++    def test_measurement_error_propagates(self):
++        for mode in bench.MODE_LABEL:
++            with (
++                self.subTest(mode=mode),
++                mock.patch.object(bench, "_gpu_available", return_value=True),
++                mock.patch.object(bench, "bench_once", side_effect=RuntimeError("boom")),
++                self.assertRaisesRegex(RuntimeError, "boom"),
++            ):
++                bench.bench_avg(10, 16, mode, repeats=1, warmup=False)
++
++    def test_warmup_error_propagates(self):
++        # Only the first (warmup) call fails.
++        for mode in bench.MODE_LABEL:
++            with (
++                self.subTest(mode=mode),
++                mock.patch.object(bench, "_gpu_available", return_value=True),
++                mock.patch.object(bench, "bench_once", side_effect=[RuntimeError("boom"), 1.0]),
++                self.assertRaisesRegex(RuntimeError, "boom"),
++            ):
++                bench.bench_avg(10, 16, mode, repeats=1, warmup=True)
++
++
++class TestGPUUnavailable(unittest.TestCase):
++    def test_only_always_mode_reports_nan(self):
++        with (
++            mock.patch.object(bench, "_gpu_available", return_value=False),
++            mock.patch("datasketch.minhash._gpu_available", return_value=False),
++        ):
++            rows = _run_main("--sizes", "10", "--num-perm", "16", "--repeats", "2", "--warmup")
++        times = {backend: ms for _, _, backend, ms in rows}
++        self.assertEqual(set(times), set(bench.MODE_LABEL.values()))
++        self.assertEqual(times[bench.MODE_LABEL["always"]], "NaN")
++        self.assertGreaterEqual(float(times[bench.MODE_LABEL["disable"]]), 0)
++        self.assertGreaterEqual(float(times[bench.MODE_LABEL["detect"]]), 0)

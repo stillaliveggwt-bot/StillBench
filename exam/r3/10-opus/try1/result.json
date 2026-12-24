@@ -1,0 +1,37 @@
+{
+ "task": "a2aproject__a2a-python-1518",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:15162267f117ba80aac9e4f9885d9c7271b0b95530c62b14e670e1b19bdabda1",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:59:42Z",
+ "seconds": 153.6,
+ "exit": 0,
+ "turns": 14,
+ "commands": 13,
+ "tokens": {
+  "input": 14,
+  "cache_read": 191050,
+  "cache_write": 52149,
+  "output": 7632
+ },
+ "cost": 0.6081,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 19024,
+ "reply": "With `validate_required_extensions=True`, the server now checks for required extensions on every request handler method, not just message send and stream. This applies to both `DefaultRequestHandlerV2` and `LegacyRequestHandler`.\n\n**The change:** I added a `check_required_extensions` decorator in `request_handler.py` and applied it to all 11 `on_*` methods in each handler. It replaces the check that was buried in the send and stream setup code. The flag is still off by default, and I updated its documentation.\n\n**Order of checks:** the extension check now runs before parameter, capability and task checks, following the interceptor approach the issue describes for a2a-go. If a send request is both malformed and missing a required extension, it now gets `ExtensionSupportRequiredError` instead of the parameter error. In V2, plugin hooks still wrap the check, so they see the rejection.\n\n**Tests:** the new `tests/server/request_handlers/test_required_extensions.py` runs every method on both handlers with the extension missing, with it declared, and with the flag off. It also fails if a handler method is added later without being included in these tests.\n\n**Results:** the full run had 2923 passes, 1 failure and 4 errors. The failure and errors are all in the `cross_version` integration tests, and the same ones appeared in the run I did before changing anything. After a final docstring reflow I re-ran only the request handler tests, and they pass. `ruff` and `ty` report the same existing issues as before, with no new ones. `uv` isn't installed here, so I ran `pytest`, `ruff` and `ty` directly rather than through `scripts/lint.sh`, and I didn't run the coverage check.",
+ "error": null
+}

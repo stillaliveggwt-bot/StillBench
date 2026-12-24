@@ -1,0 +1,107 @@
+diff --git a/tests/deduplication_tests.py b/tests/deduplication_tests.py
+index f340e15ef3ba52d8a109032c9ddb943d5d996513..7d5c6fed83b60ff82b700e73684402a3b7c5e881 100644
+--- a/tests/deduplication_tests.py
++++ b/tests/deduplication_tests.py
+@@ -133,6 +133,17 @@ def test_dedup():
+     assert process_node(my_p, options) is None
+ 
+ 
++@pytest.mark.parametrize("scoped", [False, True])
++def test_dedup_once_per_extraction(scoped):
++    "A short paragraph checked during recovery and again as the whole document counts only once."
++    text = ("This paragraph is on the page exactly once and it is long enough to be checked by the cache. " * 2).strip()
++    doc = f"<html><body><article><p>{text}</p></article></body></html>"
++    cache = LRUCache() if scoped else trafilatura.deduplication.LRU_TEST
++    kwargs = {"options": Extractor(dedup=cache)} if scoped else {"deduplicate": True}
++    assert [extract(doc, **kwargs) for _ in range(4)] == [text, text, text, None]
++    assert cache.get(text) == 4
++
++
+ def test_dedup_reset_caches():
+     "Repeated identical extractions accumulate in LRU_TEST; reset_caches() clears it (#778)."
+     reset_caches()
+diff --git a/tests/results/results.csv b/tests/results/results.csv
+new file mode 100644
+index 0000000000000000000000000000000000000000..85b4a8a6909388bb3517c52dd8492d75a5dc5598
+--- /dev/null
++++ b/tests/results/results.csv
+@@ -0,0 +1,6 @@
++algorithm,version,precision,recall,accuracy,f1,time difference,skipped instances,errors
++everything,-,0.528,0.906,0.549,0.667,0.052,0,0
++nothing,-,0.0,0.0,0.501,0.0,0.0,0,0
++baseline,-,0.767,0.869,0.803,0.814,1.0,0,0
++trafilatura fast,2.3.1,0.908,0.936,0.921,0.922,2.522,0,0
++trafilatura,2.3.1,0.908,0.948,0.926,0.928,3.226,0,0
+diff --git a/tests/results/results.md b/tests/results/results.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..f155764e3f2f72e39f86e996f10c26717d9d2a2d
+--- /dev/null
++++ b/tests/results/results.md
+@@ -0,0 +1,7 @@
++| algorithm        | version   |   precision |   recall |   accuracy |    f1 |   time difference |   skipped instances |   errors |
++|:-----------------|:----------|------------:|---------:|-----------:|------:|------------------:|--------------------:|---------:|
++| everything       | -         |       0.528 |    0.906 |      0.549 | 0.667 |             0.052 |                   0 |        0 |
++| nothing          | -         |       0     |    0     |      0.501 | 0     |             0     |                   0 |        0 |
++| baseline         | -         |       0.767 |    0.869 |      0.803 | 0.814 |             1     |                   0 |        0 |
++| trafilatura fast | 2.3.1     |       0.908 |    0.936 |      0.921 | 0.922 |             2.522 |                   0 |        0 |
++| trafilatura      | 2.3.1     |       0.908 |    0.948 |      0.926 | 0.928 |             3.226 |                   0 |        0 |
+\ No newline at end of file
+diff --git a/trafilatura/core.py b/trafilatura/core.py
+index 840591fe9c5e9a3252191fc73a1d7f1b1ff50613..40b0ab9a4d6f8b6b951fc66a1be57641f8889d93 100644
+--- a/trafilatura/core.py
++++ b/trafilatura/core.py
+@@ -383,9 +383,13 @@ def bare_extraction(
+             date_params=date_extraction_params,
+         )
+ 
+-    # apply the url argument on a copy of the options
+-    if url and url != options.url:
++    # Keep URL overrides and per-extraction deduplication state off shared options.
++    override_url = url and url != options.url
++    if options.dedup or override_url:
+         options = copy(options)
++    if options.dedup:
++        options.dedup_results = {}
++    if override_url:
+         # keep a source set by the caller
+         if not options.source or options.source == sanitize_source(options.url):
+             options.source = sanitize_source(url)
+diff --git a/trafilatura/deduplication.py b/trafilatura/deduplication.py
+index 1f2d84994156a3b54c998117983e5fbdf680d116..8c39137bccfe79dbdc0af974d2e809fdab0c8ac2 100644
+--- a/trafilatura/deduplication.py
++++ b/trafilatura/deduplication.py
+@@ -206,6 +206,13 @@ LRU_TEST = LRUCache(maxsize=LRU_SIZE)
+ def duplicate_test(element: _Element, options: Extractor) -> bool:
+     "Check for duplicate text with LRU cache."
+     teststring = trim(" ".join(element.itertext()))
++    # Recovery passes and the final document check may revisit the same text.
++    results = options.dedup_results
++    if results is not None and teststring in results:
++        return results[teststring]
+     lru = options.dedup if isinstance(options.dedup, LRUCache) else LRU_TEST
+     previous = lru.increment(teststring)
+-    return len(teststring) > options.min_duplcheck_size and previous > options.max_repetitions
++    duplicate = len(teststring) > options.min_duplcheck_size and previous > options.max_repetitions
++    if results is not None:
++        results[teststring] = duplicate
++    return duplicate
+diff --git a/trafilatura/settings.py b/trafilatura/settings.py
+index b4c54347171c853276ae1b80cbe2cc5cfa879b1c..ec9560e5517ef19a31fbd378657cdc968fbe1b8d 100644
+--- a/trafilatura/settings.py
++++ b/trafilatura/settings.py
+@@ -88,6 +88,7 @@ class Extractor:
+         # deduplication
+         "min_duplcheck_size",
+         "max_repetitions",
++        "dedup_results",
+         # rest
+         "max_file_size",
+         "min_file_size",
+@@ -156,6 +157,7 @@ class Extractor:
+         self.images: bool = images
+         self.tables: bool = tables
+         self.dedup: bool | LRUCache = dedup
++        self.dedup_results: dict[str, bool] | None = None
+         self.lang: str | None = lang
+         self.url: str | None = url
+         self.only_with_metadata: bool = only_with_metadata

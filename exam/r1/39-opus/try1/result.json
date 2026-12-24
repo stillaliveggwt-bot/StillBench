@@ -1,0 +1,37 @@
+{
+ "task": "strands-agents__harness-sdk-5792",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:a827061a9d030a86ebf91a511effd1f07516503a0d52149e4d19831053ec0335",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:08:46Z",
+ "seconds": 61.9,
+ "exit": 0,
+ "turns": 7,
+ "commands": 6,
+ "tokens": {
+  "input": 8,
+  "cache_read": 26085,
+  "cache_write": 21045,
+  "output": 4365
+ },
+ "cost": 0.2609,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 196752,
+ "reply": "The truncation fallback now shrinks messages made of many mid-sized text blocks, so a session like the reporter's (80 × 5,000 characters) recovers instead of failing on every turn. The agent and context-manager unit tests pass. I didn't run it against a live model.\n\n**The fix (`compression/truncate_text.py`)**\n- Each truncated block keeps `min(preserve_chars, len // 4)` characters at each end, so at least half of the original text is removed.\n- Only blocks of `preserve_chars` (2,000) characters or fewer are skipped; the old cutoff was 6,000.\n- Largest-first order, budget doubling, the marker format, skipping pinned messages and never truncating a block twice all work as before. Blocks of 8,000 characters or more get exactly the same preview as before.\n- I added one guard: a block is left alone if the marker text would make it longer. This only matters for very small `preserve_chars` values, not the default.\n\n**Behaviour change:** blocks between 6,001 and 7,999 characters were already being truncated, but now keep slightly less at each end (a quarter of their length instead of 2,000 characters). This follows from the formula in the issue.\n\n**Tests**\n- New tests cover the 80 × 5K case, which converges in 7 rounds and raises the overflow error again only once nothing is left to truncate. They also cover the quarter-size preview, the 2,000-character cutoff and the guard.\n- I replaced `test_requires_a_meaningful_saving`, because it checked the old 6,000-character rule.\n\n`ruff` is clean. `mypy` couldn't check the file because it stops on a syntax error in the installed `smithy_core` package.",
+ "error": null
+}

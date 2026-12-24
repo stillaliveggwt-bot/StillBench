@@ -1,0 +1,36 @@
+{
+ "task": "nolze__msoffcrypto-tool-110",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:f4c73109142478b705cbd064ef89f55a8aee8016871b3ed93146566980103f75",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:35:38Z",
+ "seconds": 114.2,
+ "exit": 0,
+ "turns": 10,
+ "commands": 9,
+ "tokens": {
+  "input": 22071,
+  "cache_read": 115759,
+  "cache_write": 0,
+  "output": 3241
+ },
+ "cost": 0.3525,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 10608,
+ "reply": "Replaced file-derived assertions in PPT97 and XLS97 parsing with explicit `ParseError` checks, including encryption detection and key loading.\n\nAdded regression tests for malformed records. All 37 tests pass, and the new tests also pass under `python -O`.",
+ "error": null
+}

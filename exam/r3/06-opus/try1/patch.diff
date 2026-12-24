@@ -1,0 +1,251 @@
+diff --git a/google/genai/_common.py b/google/genai/_common.py
+index 184270c005dd9fcc1406d60662bdff2b0f71ba82..9b1e716b3635ac1191e339460da7284f2dad0237 100644
+--- a/google/genai/_common.py
++++ b/google/genai/_common.py
+@@ -23,12 +23,14 @@ import functools
+ import logging
+ import re
+ import sys
++import threading
+ import typing
+ from typing import Any, Callable, FrozenSet, Optional, Union, get_args, get_origin
+ import uuid
+ import warnings
+ import pydantic
+ from pydantic import alias_generators
++import pydantic.main
+ from typing_extensions import TypeAlias
+ 
+ logger = logging.getLogger('google_genai._common')
+@@ -597,6 +599,18 @@ def _format_collection(
+   return f'{brackets[0]}\n' + ',\n'.join(elements) + f',\n{indent}{brackets[1]}'
+ 
+ 
++# Serializes the deferred model builds triggered by `BaseModel.model_rebuild`.
++#
++# Newer Pydantic versions hold a global lock of their own while rebuilding. Share
++# it when it exists: with two separate locks, a thread building one of our models
++# and a thread building a caller's model that uses ours could each hold the lock
++# the other needs. The lock must be reentrant, as building a model can trigger
++# building another.
++_model_build_lock: Any = (
++    getattr(pydantic.main, '_rebuild_lock', None) or threading.RLock()
++)
++
++
+ class BaseModel(pydantic.BaseModel):
+ 
+   model_config = pydantic.ConfigDict(
+@@ -614,9 +628,46 @@ class BaseModel(pydantic.BaseModel):
+       # at import. `types` defines several hundred models and any one caller
+       # touches a small fraction of them, so building them all up front is
+       # most of what importing this package costs.
++      # `model_rebuild` below makes that first use safe across threads.
+       defer_build=True,
+   )
+ 
++  @classmethod
++  def model_rebuild(
++      cls,
++      *,
++      force: bool = False,
++      raise_errors: bool = True,
++      _parent_namespace_depth: int = 2,
++      _types_namespace: Any = None,
++  ) -> Optional[bool]:
++    """Builds the model's validator and serializer, one thread at a time.
++
++    Pydantic calls this on the first use of a model whose build was deferred.
++    Not all supported Pydantic versions make it thread safe: a thread that
++    starts a build just before another thread finishes the same one discards the
++    finished validator, and until it is rebuilt the model validates with its
++    parent class's validator, which rejects every field as an extra input.
++
++    See `pydantic.BaseModel.model_rebuild` for the arguments and return value.
++    """
++    if cls.__pydantic_complete__ and not force:
++      return None
++
++    if _parent_namespace_depth > 0:
++      # Account for the stack frame added by this override.
++      _parent_namespace_depth += 1
++
++    with _model_build_lock:
++      # If another thread built the model while this one waited for the lock,
++      # Pydantic sees that it is complete and returns without rebuilding it.
++      return super().model_rebuild(
++          force=force,
++          raise_errors=raise_errors,
++          _parent_namespace_depth=_parent_namespace_depth,
++          _types_namespace=_types_namespace,
++      )
++
+   @pydantic.model_validator(mode='before')
+   @classmethod
+   def _check_field_type_mismatches(cls, data: Any) -> Any:
+diff --git a/google/genai/tests/common/test_deferred_build.py b/google/genai/tests/common/test_deferred_build.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..a2da9ac22f037dfc81c759ca13d6fcfedf4b5b3a
+--- /dev/null
++++ b/google/genai/tests/common/test_deferred_build.py
+@@ -0,0 +1,160 @@
++# Copyright 2025 Google LLC
++#
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#     http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++#
++
++"""Tests for the deferred building of `_common.BaseModel` subclasses."""
++
++from concurrent import futures
++import itertools
++import threading
++import time
++from typing import Optional
++
++import pydantic
++from pydantic._internal import _config
++from pydantic._internal import _mock_val_ser
++from pydantic._internal import _model_construction
++from pydantic._internal import _namespace_utils
++import pytest
++
++from ... import _common
++
++_NUM_THREADS = 16
++_rebuild_calls = itertools.count()
++
++
++def _unlocked_model_rebuild(
++    cls,
++    *,
++    force=False,
++    raise_errors=True,
++    _parent_namespace_depth=2,
++    _types_namespace=None,
++):
++  """`pydantic.BaseModel.model_rebuild` as it was before Pydantic locked it."""
++  if cls.__pydantic_complete__ and not force:
++    return None
++  # Widen the race: let some threads get here well after others have finished.
++  time.sleep(0.003 * (next(_rebuild_calls) % 5))
++  cls.__pydantic_complete__ = False
++  for attr in (
++      '__pydantic_core_schema__',
++      '__pydantic_validator__',
++      '__pydantic_serializer__',
++  ):
++    if attr in cls.__dict__ and not isinstance(
++        cls.__dict__[attr], _mock_val_ser.MockValSer
++    ):
++      delattr(cls, attr)
++  time.sleep(0.002)
++  return _model_construction.complete_model_class(
++      cls,
++      _config.ConfigWrapper(cls.model_config, check=False),
++      _namespace_utils.NsResolver(parent_namespace=_types_namespace or {}),
++      raise_errors=raise_errors,
++  )
++
++
++def _run_in_threads(fn):
++  barrier = threading.Barrier(_NUM_THREADS)
++
++  def run():
++    barrier.wait()
++    return fn()
++
++  with futures.ThreadPoolExecutor(max_workers=_NUM_THREADS) as executor:
++    submitted = [executor.submit(run) for _ in range(_NUM_THREADS)]
++    return [f.result() for f in submitted]
++
++
++def test_concurrent_first_use_with_unlocked_pydantic(monkeypatch):
++  monkeypatch.setattr(
++      pydantic.BaseModel, 'model_rebuild', classmethod(_unlocked_model_rebuild)
++  )
++  for _ in range(10):
++
++    class Config(_common.BaseModel):
++      max_output_tokens: Optional[int] = None
++      seed: Optional[int] = None
++
++    assert not Config.__pydantic_complete__
++
++    def use_repeatedly():
++      for _ in range(20):
++        config = Config(max_output_tokens=32768, seed=42)
++        assert config.model_dump() == {'max_output_tokens': 32768, 'seed': 42}
++        time.sleep(0.0005)
++
++    _run_in_threads(use_repeatedly)
++
++
++def test_concurrent_first_use_never_overlaps_builds(monkeypatch):
++  original = pydantic.BaseModel.model_rebuild.__func__
++  active = 0
++  max_active = 0
++  counter_lock = threading.Lock()
++
++  def tracking_model_rebuild(cls, **kwargs):
++    nonlocal active, max_active
++    with counter_lock:
++      active += 1
++      max_active = max(max_active, active)
++    try:
++      time.sleep(0.002)
++      return original(cls, **kwargs)
++    finally:
++      with counter_lock:
++        active -= 1
++
++  monkeypatch.setattr(
++      pydantic.BaseModel, 'model_rebuild', classmethod(tracking_model_rebuild)
++  )
++
++  class Config(_common.BaseModel):
++    seed: Optional[int] = None
++
++  _run_in_threads(lambda: Config.model_validate({'seed': 1}))
++  assert max_active == 1
++
++
++def test_first_use_resolves_names_local_to_the_caller():
++  class Outer(_common.BaseModel):
++    inner: Optional['Inner'] = None
++
++  class Inner(_common.BaseModel):
++    value: Optional[int] = None
++
++  assert Outer(inner={'value': 1}).inner == Inner(value=1)
++
++
++def test_model_rebuild_resolves_names_local_to_the_caller():
++  class Outer(_common.BaseModel):
++    inner: Optional['Inner'] = None
++
++  class Inner(_common.BaseModel):
++    value: Optional[int] = None
++
++  assert Outer.model_rebuild() is True
++  assert Outer.model_rebuild() is None
++  assert Outer.model_rebuild(force=True) is True
++  assert Outer(inner={'value': 1}).inner == Inner(value=1)
++
++
++def test_model_rebuild_reports_undefined_names():
++  class Outer(_common.BaseModel):
++    inner: Optional['Undefined'] = None  # noqa: F821
++
++  assert Outer.model_rebuild(raise_errors=False) is False
++  with pytest.raises(pydantic.errors.PydanticUndefinedAnnotation):
++    Outer.model_rebuild()

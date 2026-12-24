@@ -1,0 +1,37 @@
+{
+ "task": "tox-dev__tox-4696",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:0ee6a2070f54117b56b3ebdac99f33174283a31c04cc12ecd6b5e7000717c5fa",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:35:39Z",
+ "seconds": 165.7,
+ "exit": 0,
+ "turns": 8,
+ "commands": 7,
+ "tokens": {
+  "input": 12,
+  "cache_read": 106454,
+  "cache_write": 29745,
+  "output": 3560
+ },
+ "cost": 0.3305,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 5221,
+ "reply": "A key set after several env files in `set_env` now wins over all of them, in both TOML and INI. A key set between two files still loses to the second file when that file sets it too.\n\n- **Fix:** in `src/tox/config/set_env.py`, `SetEnv._define` now records each key against every file entry listed before it, instead of only the most recent one. `_resolve_files` already expected that, so I left it alone.\n- **Tests:** I added cases to `tests/config/test_set_env.py`, each run in INI and TOML. They cover a key placed after two or three files, between files, and before them. The cases that match the issue fail without the fix and pass with it.\n- **Changelog:** I added `docs/changelog/set-env-key-after-several-files.bugfix.rst`.\n\nThe `tests/config` suite passes (2520 passed, 8 skipped). I left out `test_argcomplete.py` and `test_completion_expansion.py`, which can't be collected here (`argcomplete` isn't installed). I didn't run the rest of the test suite or the issue's `tox run` script. `ruff` isn't installed here either, so linting and formatting are unchecked.",
+ "error": null
+}

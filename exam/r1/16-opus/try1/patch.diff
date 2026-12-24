@@ -1,0 +1,109 @@
+diff --git a/src/mcp/client/auth/extensions/client_credentials.py b/src/mcp/client/auth/extensions/client_credentials.py
+index 87de94158c555a4d7061d218a3848f41889099a5..a33dffc5178b72088d8e6b20c5f0ede1db49adcb 100644
+--- a/src/mcp/client/auth/extensions/client_credentials.py
++++ b/src/mcp/client/auth/extensions/client_credentials.py
+@@ -152,7 +152,7 @@ class ClientCredentialsOAuthProvider(OAuthClientProvider):
+             "grant_type": "client_credentials",
+         }
+ 
+-        headers: dict[str, str] = {"Content-Type": "application/x-www-form-urlencoded"}
++        headers: dict[str, str] = {"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"}
+ 
+         # Use standard auth methods (client_secret_basic, client_secret_post, none)
+         token_data, headers = self.context.prepare_token_auth(token_data, headers)
+@@ -407,7 +407,7 @@ class PrivateKeyJWTOAuthProvider(OAuthClientProvider):
+             "grant_type": "client_credentials",
+         }
+ 
+-        headers: dict[str, str] = {"Content-Type": "application/x-www-form-urlencoded"}
++        headers: dict[str, str] = {"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"}
+ 
+         # Add JWT client authentication (RFC 7523 Section 2.2)
+         await self._add_client_authentication_jwt(token_data=token_data)
+diff --git a/src/mcp/client/auth/extensions/identity_assertion.py b/src/mcp/client/auth/extensions/identity_assertion.py
+index 5e715cb83a2f7d3af848f93d63c4bf63062ad20d..a4dd644b0d06dff91e082b7d64ea840e116bbcc8 100644
+--- a/src/mcp/client/auth/extensions/identity_assertion.py
++++ b/src/mcp/client/auth/extensions/identity_assertion.py
+@@ -149,7 +149,7 @@ class IdentityAssertionOAuthProvider(RedirectAwareAuth):
+         }
+         if scope:
+             data["scope"] = scope
+-        headers = {"Content-Type": "application/x-www-form-urlencoded"}
++        headers = {"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"}
+         if self._client.token_endpoint_auth_method == "client_secret_basic":
+             # RFC 6749 section 2.3.1: URL-encode each part, then base64 the colon-joined pair.
+             encoded_id = quote(self._client.client_id, safe="")
+diff --git a/src/mcp/client/auth/oauth2.py b/src/mcp/client/auth/oauth2.py
+index fc146c7c1edb774f855a3dbf8975e12f43634dd7..449fe1ab0cdea16c4ec9e8be42fcb145de9da005 100644
+--- a/src/mcp/client/auth/oauth2.py
++++ b/src/mcp/client/auth/oauth2.py
+@@ -495,7 +495,7 @@ class OAuthClientProvider(RedirectAwareAuth):
+             token_data["resource"] = self.context.get_resource_url()  # RFC 8707
+ 
+         # Prepare authentication based on preferred method
+-        headers = {"Content-Type": "application/x-www-form-urlencoded"}
++        headers = {"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"}
+         token_data, headers = self.context.prepare_token_auth(token_data, headers)
+ 
+         return httpx2.Request("POST", token_url, data=token_data, headers=headers)
+@@ -549,7 +549,7 @@ class OAuthClientProvider(RedirectAwareAuth):
+             refresh_data["resource"] = self.context.get_resource_url()  # RFC 8707
+ 
+         # Prepare authentication based on preferred method
+-        headers = {"Content-Type": "application/x-www-form-urlencoded"}
++        headers = {"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"}
+         refresh_data, headers = self.context.prepare_token_auth(refresh_data, headers)
+ 
+         return httpx2.Request("POST", token_url, data=refresh_data, headers=headers)
+diff --git a/tests/client/auth/extensions/test_client_credentials.py b/tests/client/auth/extensions/test_client_credentials.py
+index 3b320c5906d8a11aaeddac143a55bb76b92f7a55..b7589e2356ffb2b649c161943ed5499bcdcb040b 100644
+--- a/tests/client/auth/extensions/test_client_credentials.py
++++ b/tests/client/auth/extensions/test_client_credentials.py
+@@ -124,6 +124,7 @@ class TestClientCredentialsOAuthProvider:
+ 
+         assert request.method == "POST"
+         assert str(request.url) == "https://api.example.com/token"
++        assert request.headers["Accept"] == "application/json"
+ 
+         content = urllib.parse.unquote_plus(request.content.decode())
+         assert "grant_type=client_credentials" in content
+@@ -236,6 +237,7 @@ class TestPrivateKeyJWTOAuthProvider:
+ 
+         assert request.method == "POST"
+         assert str(request.url) == "https://auth.example.com/token"
++        assert request.headers["Accept"] == "application/json"
+ 
+         content = urllib.parse.unquote_plus(request.content.decode())
+         assert "grant_type=client_credentials" in content
+diff --git a/tests/client/auth/extensions/test_identity_assertion.py b/tests/client/auth/extensions/test_identity_assertion.py
+index f4f9b6080cbcf12ea91ec5fb15436616c191a679..bc164bc2feb739ec1c8bb6066fe7f01dfb6de143 100644
+--- a/tests/client/auth/extensions/test_identity_assertion.py
++++ b/tests/client/auth/extensions/test_identity_assertion.py
+@@ -262,6 +262,7 @@ async def test_403_insufficient_scope_unions_challenged_scope_with_configured()
+         response = await http.post(f"{RS}/mcp")
+ 
+     [token_req] = [r for r in requests if r.url.path == "/token"]
++    assert token_req.headers["accept"] == "application/json"
+     assert form(token_req)["scope"] == "mcp files:write"
+     assert response.status_code == 200
+ 
+diff --git a/tests/client/test_auth.py b/tests/client/test_auth.py
+index 18a1566705612a100a00e4dc3352cdad78a7e379..a9125240aa2778326b20b67ae12332e8a69c2f03 100644
+--- a/tests/client/test_auth.py
++++ b/tests/client/test_auth.py
+@@ -604,6 +604,7 @@ class TestOAuthFallback:
+         assert request.method == "POST"
+         assert str(request.url) == "https://api.example.com/token"
+         assert request.headers["Content-Type"] == "application/x-www-form-urlencoded"
++        assert request.headers["Accept"] == "application/json"
+ 
+         # Check form data
+         content = request.content.decode()
+@@ -630,6 +631,7 @@ class TestOAuthFallback:
+         assert request.method == "POST"
+         assert str(request.url) == "https://api.example.com/token"
+         assert request.headers["Content-Type"] == "application/x-www-form-urlencoded"
++        assert request.headers["Accept"] == "application/json"
+ 
+         # Check form data
+         content = request.content.decode()

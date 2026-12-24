@@ -1,0 +1,37 @@
+{
+ "task": "tox-dev__python-discovery-236",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:42dd04ce895d73572b98f7c4c331871b284b1aa5e8d96013ef9a8aab18a58e8d",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:18:21Z",
+ "seconds": 109.5,
+ "exit": 0,
+ "turns": 7,
+ "commands": 6,
+ "tokens": {
+  "input": 8,
+  "cache_read": 35458,
+  "cache_write": 31469,
+  "output": 6341
+ },
+ "cost": 0.3857,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 9343,
+ "reply": "When you pass an explicit `env` mapping, uv discovery no longer looks in the process user's home directory. The full test suite passes, and 18 of the new test cases fail against the old code. I couldn't open the draft advisory or run `ruff` (it isn't installed), so neither its reproduction nor linting has been checked.\n\n**What changed in `src/python_discovery/_discovery.py`:**\n- **Missing home:** if the mapping has no `HOME` (`USERPROFILE` on Windows), or it is empty, stores under the home directory are skipped. An absolute `XDG_DATA_HOME`, `APPDATA` or `UV_PYTHON_INSTALL_DIR` in the mapping still works without a home.\n- **Two related leaks:** a mapped `HOME=\"~\"` and a `UV_PYTHON_INSTALL_DIR` such as `~/store` were also expanded using the process home. `HOME=\"~\"` is now skipped. `~/store` now uses the mapping's own home, or is skipped if there isn't one.\n- **`~user/...` install directories:** these still work on POSIX, where they come from the password database. With an explicit mapping on Windows they are skipped, because Python guesses that path from the process profile.\n\n**What stays the same:** calling without `env`, or passing `os.environ` itself, still falls back to the user's home. A copy such as `dict(os.environ)` counts as an explicit mapping, so if `HOME` is unset there, the home stores are skipped.\n\nI also updated the docs and added a security changelog entry, `+uv-mapped-home.security.rst`. It has no issue number, so rename it if you want one.",
+ "error": null
+}

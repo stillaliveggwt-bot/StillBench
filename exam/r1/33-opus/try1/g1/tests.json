@@ -1,0 +1,22 @@
+{
+ "verdict": "pass",
+ "patch_error": null,
+ "container": "false 0",
+ "again": null,
+ "parts": {
+  "pr": {
+   "seconds": 6.1,
+   "finished": true,
+   "targets_not_passing": [],
+   "keep_not_passing": [],
+   "tests": 99
+  },
+  "suite": {
+   "seconds": 159.6,
+   "finished": true,
+   "targets_not_passing": [],
+   "keep_not_passing": [],
+   "tests": 4967
+  }
+ }
+}

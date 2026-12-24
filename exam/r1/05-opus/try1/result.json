@@ -1,0 +1,37 @@
+{
+ "task": "didix21__mdutils-176",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:dd864e752aaabee833ed80b0bcf8346420fcc6c1f3e7d331f800181da0c0bbd4",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:00:47Z",
+ "seconds": 125.5,
+ "exit": 0,
+ "turns": 9,
+ "commands": 8,
+ "tokens": {
+  "input": 10,
+  "cache_read": 89551,
+  "cache_write": 53358,
+  "output": 14944
+ },
+ "cost": 0.7437,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 20761,
+ "reply": "TOC links now point at the right header when names repeat, including both cases from the issue. The full test suite passes; flake8 and mypy aren't installed here, so I couldn't run lint or type checks.\n\n**`mdutils/tools/TableOfContents.py`**\n- `create_table_of_contents` also accepts `(level, title, listed)` tuples. Headers with `listed=False` take their anchor, but they aren't listed and don't affect `depth`.\n- Nested lists and `(level, title)` tuples work as before.\n\n**`mdutils/mdutils.py`**\n- **All headers recorded:** `MdUtils` now records every `new_header` call, including those with `add_table_of_contents='n'`, along with its position in the body.\n- **Title and TOC header:** `new_table_of_contents` counts the title first. The TOC's own header comes next, or wherever the marker is if you use one.\n- **Markers:**\n  - They work whether made with `create_marker` or written as plain text.\n  - A marker that appears more than once is counted each time. One that isn't found takes no anchor.\n  - Positions stay correct after other markers are replaced or `file_data_text` is edited directly.\n- **Invalid arguments:** a bad `depth` or header style now raises an error before the document is changed. Previously it could leave a half-written TOC or a stray entry.\n\n**Limitations**\n- Only headers added with `new_header` are counted, as the issue proposes. Headers brought in as raw text, for example through `read_md_file`, are not.\n- A TOC reflects the document at the time you create it, so call it after adding your headers.\n\nI added tests for clashes with the title, the TOC header and unlisted headers, with and without a marker, plus the marker cases above.",
+ "error": null
+}

@@ -1,0 +1,133 @@
+diff --git a/google/genai/_common.py b/google/genai/_common.py
+index 184270c005dd9fcc1406d60662bdff2b0f71ba82..a216ec86514eae0c1fbedf59e5d84a26696fbbc7 100644
+--- a/google/genai/_common.py
++++ b/google/genai/_common.py
+@@ -23,6 +23,7 @@ import functools
+ import logging
+ import re
+ import sys
++import threading
+ import typing
+ from typing import Any, Callable, FrozenSet, Optional, Union, get_args, get_origin
+ import uuid
+@@ -597,6 +598,11 @@ def _format_collection(
+   return f'{brackets[0]}\n' + ',\n'.join(elements) + f',\n{indent}{brackets[1]}'
+ 
+ 
++# Rebuilding a model can trigger rebuilds of other models. Use one reentrant
++# lock so nested builds cannot deadlock acquiring different models' locks.
++_MODEL_REBUILD_LOCK = threading.RLock()
++
++
+ class BaseModel(pydantic.BaseModel):
+ 
+   model_config = pydantic.ConfigDict(
+@@ -617,6 +623,31 @@ class BaseModel(pydantic.BaseModel):
+       defer_build=True,
+   )
+ 
++  @classmethod
++  def model_rebuild(
++      cls,
++      *,
++      force: bool = False,
++      raise_errors: bool = True,
++      _parent_namespace_depth: int = 2,
++      _types_namespace: Optional[typing.Mapping[str, Any]] = None,
++  ) -> Optional[bool]:
++    """Serialize deferred builds for thread safety on Pydantic < 2.14."""
++    if cls.__pydantic_complete__ and not force:
++      return None
++
++    # Account for this extra frame when resolving forward references.
++    if _parent_namespace_depth > 0:
++      _parent_namespace_depth += 1
++    with _MODEL_REBUILD_LOCK:
++      # Pydantic rechecks completeness in case another thread built the model.
++      return super().model_rebuild(
++          force=force,
++          raise_errors=raise_errors,
++          _parent_namespace_depth=_parent_namespace_depth,
++          _types_namespace=_types_namespace,
++      )
++
+   @pydantic.model_validator(mode='before')
+   @classmethod
+   def _check_field_type_mismatches(cls, data: Any) -> Any:
+diff --git a/google/genai/tests/common/test_common.py b/google/genai/tests/common/test_common.py
+index 435c9582e4123690c39b1f0806e2564c4040ee7d..831fea4d27112b594885972c955c104c5b9603b5 100644
+--- a/google/genai/tests/common/test_common.py
++++ b/google/genai/tests/common/test_common.py
+@@ -16,10 +16,13 @@
+ 
+ """Tests tools in the _common module."""
+ 
++from concurrent.futures import ThreadPoolExecutor
+ from enum import Enum
+ import inspect
+ import logging
+ import textwrap
++import threading
++import time
+ import typing
+ from typing import List, Optional
+ import warnings
+@@ -954,6 +957,58 @@ def test_check_field_type_mismatches_generic_type_no_error(caplog):
+   assert len(caplog.records) == 0
+ 
+ 
++def test_concurrent_first_use_of_deferred_model(monkeypatch):
++  # A fresh subclass keeps the test independent of earlier uses of the config.
++  class Config(types.GenerateContentConfig):
++    pass
++
++  assert not Config.__pydantic_complete__
++  builds = []
++  rebuild = pydantic.BaseModel.model_rebuild.__func__
++
++  def slow_rebuild(cls, **kwargs):
++    # Expose concurrent builds even on newer Pydantic versions that serialize
++    # them internally.
++    if cls is Config and not cls.__pydantic_complete__:
++      builds.append(cls)
++      time.sleep(0.02)
++    return rebuild(cls, **kwargs)
++
++  monkeypatch.setattr(
++      pydantic.BaseModel, 'model_rebuild', classmethod(slow_rebuild)
++  )
++  start = threading.Barrier(8)
++
++  def create_config(seed):
++    start.wait(timeout=5)
++    if seed % 2:
++      return Config(max_output_tokens=32768, seed=seed)
++    return Config.model_validate({'maxOutputTokens': 32768, 'seed': seed})
++
++  with ThreadPoolExecutor(max_workers=start.parties) as executor:
++    configs = list(executor.map(create_config, range(start.parties)))
++
++  assert builds == [Config]
++  for seed, config in enumerate(configs):
++    assert config.seed == seed
++    assert config.max_output_tokens == 32768
++
++
++def test_model_rebuild_resolves_caller_locals():
++  class Outer(_common.BaseModel):
++    inner: 'LocalInner'
++
++  assert Outer.model_rebuild(raise_errors=False) is False
++
++  class LocalInner(_common.BaseModel):
++    value: int
++
++  assert Outer.model_rebuild() is True
++  assert Outer.model_rebuild() is None
++  assert Outer.model_rebuild(force=True) is True
++  assert Outer(inner={'value': 1}).inner == LocalInner(value=1)
++
++
+ class _ForwardRefOuterModel(_common.BaseModel):
+   # Declared before the model it points at, the way the generated types
+   # sometimes are, so the annotation is a forward reference.

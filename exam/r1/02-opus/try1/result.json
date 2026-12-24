@@ -1,0 +1,37 @@
+{
+ "task": "aws-powertools__powertools-lambda-python-8914",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:a92a5843819004f7334c14762a00dbd949c22a216aa9518f6f21696c1b53c682",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T05:54:16Z",
+ "seconds": 29.2,
+ "exit": 0,
+ "turns": 4,
+ "commands": 3,
+ "tokens": {
+  "input": 6,
+  "cache_read": 15875,
+  "cache_write": 17742,
+  "output": 3060
+ },
+ "cost": 0.2063,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 6106,
+ "reply": "`SQSRecord.decoded_nested_sns_event` now returns an `SNSMessage` whose properties all work on SNS messages delivered to SQS, including FIFO ones. The data classes unit tests pass, as do `ruff` and `mypy` on the changed code.\n\nThe fix is in `aws_lambda_powertools/utilities/data_classes/sns_event.py`:\n\n- **URLs:** `unsubscribe_url` and `signing_cert_url` accept both the Lambda spelling (`...Url`) and the SQS spelling (`...URL`).\n- **Optional fields:** `subject`, `signature`, `signature_version` and `signing_cert_url` return `None` when the key is missing. Their type hints are now `str | None`, so users who type-check their code may see new warnings.\n- **Message attributes:** `message_attributes` returns an empty dict when the key is missing or null.\n\nLambda SNS events return the same values as before. `unsubscribe_url` still raises `KeyError` if neither spelling is present, because the issue doesn't list it as optional and the parser model requires it.\n\nIn `test_sqs_event.py`, I extended `test_decode_nested_sns_event` to read these properties. I also added two tests: one for a message with a subject and attributes, and one for the unsigned FIFO message.",
+ "error": null
+}

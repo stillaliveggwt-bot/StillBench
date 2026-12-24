@@ -1,0 +1,221 @@
+diff --git a/msoffcrypto/method/container/ecma376_encrypted.py b/msoffcrypto/method/container/ecma376_encrypted.py
+index a5818de948f2b4faa9b2c2b0451f89246af39a36..59e60f4d1df41be279af78e41a8b2c61deb51074 100644
+--- a/msoffcrypto/method/container/ecma376_encrypted.py
++++ b/msoffcrypto/method/container/ecma376_encrypted.py
+@@ -90,6 +90,7 @@ class DefaultContent:
+ 
+ class Header:
+     FIRSTNUMDIFAT = 109
++    MINI_STREAM_CUTOFF_SIZE = 0x1000
+     BUFFER_SIZE = 512  # Size taken when writing out to disk/buffer
+ 
+     def __init__(self):
+@@ -113,7 +114,6 @@ class Header:
+ 
+         byteOrder = 0xFFFE  # Little-Endian
+         miniSectorShift = 6
+-        miniStreamCutoffSize = 0x1000
+         reserved = 0
+ 
+         obuf.write(
+@@ -131,7 +131,7 @@ class Header:
+                 self.numFatSectors,
+                 self.firstDirectorySectorLocation,
+                 self.transactionSignatureNumber,
+-                miniStreamCutoffSize,
++                self.MINI_STREAM_CUTOFF_SIZE,
+                 self.firstMiniFatSectorLocation,
+                 self.numMiniFatSectors,
+                 self.firstDifatSectorLocation,
+@@ -283,13 +283,14 @@ class ECMA376EncryptedLayout:
+         self.sectorSize = sectorSize
+         self.miniFatNum = 0
+         self.miniFatDataSectorNum = 0
+-        self.miniFatSectors = 0
+-        self.numMiniFatSectors = 1
++        # Map each stream to its chain length, in allocation order.
++        self.miniStreams = {}
++        self.regularStreams = {}
++        self.numMiniFatSectors = 0
+         self.difatSectorNum = 0
+         self.fatSectorNum = 0
+         self.difatPos = 0
+         self.directoryEntrySectorNum = 0
+-        self.encryptionPackageSectorNum = 0
+ 
+     @property
+     def fatPos(self):
+@@ -313,11 +314,11 @@ class ECMA376EncryptedLayout:
+             self.numMiniFatSectors
+             + self.directoryEntrySectorNum
+             + self.miniFatDataSectorNum
+-            + self.encryptionPackageSectorNum
++            + sum(self.regularStreams.values())
+         )
+ 
+     @property
+-    def encryptionPackagePos(self):
++    def regularDataPos(self):
+         return self.miniFatDataPos + self.miniFatDataSectorNum
+ 
+     @property
+@@ -493,9 +494,11 @@ class ECMA376Encrypted:
+ 
+         self._dirs[DSPos.iRoot].StartingSectorLocation = layout.miniFatDataPos
+         self._dirs[DSPos.iRoot].Content = b"\0" * (64 * layout.miniFatNum)
+-        self._dirs[
+-            DSPos.iEncryptionPackage
+-        ].StartingSectorLocation = layout.encryptionPackagePos
++
++        pos = layout.regularDataPos
++        for stream, sectors in layout.regularStreams.items():
++            stream.StartingSectorLocation = pos
++            pos += sectors
+ 
+         for i in range(min(layout.fatSectorNum, Header.FIRSTNUMDIFAT)):
+             self._header.difat.append(layout.fatPos + i)
+@@ -533,16 +536,13 @@ class ECMA376Encrypted:
+             )
+ 
+     def _write_Content(self, obuf, layout: ECMA376EncryptedLayout):
+-        for d in self._dirs:
+-            size = len(d.Content)
++        for stream in layout.miniStreams:
++            obuf.seek(layout.offsetMiniData(stream.StartingSectorLocation))
++            obuf.write(stream.Content)
+ 
+-            if size:
+-                if size <= 4096:  # Small content goes in the minifat section
+-                    obuf.seek(layout.offsetMiniData(d.StartingSectorLocation))
+-                    obuf.write(d.Content)
+-                else:
+-                    obuf.seek(layout.offsetData(d.StartingSectorLocation))
+-                    obuf.write(d.Content)
++        for stream in layout.regularStreams:
++            obuf.seek(layout.offsetData(stream.StartingSectorLocation))
++            obuf.write(stream.Content)
+ 
+     def _write_FAT_start(self, obuf, layout: ECMA376EncryptedLayout):
+         v = ([SectorTypes.DIFSECT] * layout.difatSectorNum) + (
+@@ -552,7 +552,7 @@ class ECMA376Encrypted:
+             layout.numMiniFatSectors,
+             layout.directoryEntrySectorNum,
+             layout.miniFatDataSectorNum,
+-            layout.encryptionPackageSectorNum,
++            *layout.regularStreams.values(),
+         ]
+ 
+         obuf.seek(layout.offsetFat)
+@@ -561,7 +561,7 @@ class ECMA376Encrypted:
+     def _write_MiniFAT(self, obuf, layout: ECMA376EncryptedLayout):
+         obuf.seek(layout.offsetMiniFat)
+         self._write_FAT(
+-            obuf, layout.miniFatSectors, layout.numMiniFatSectors * layout.sectorSize
++            obuf, layout.miniStreams.values(), layout.numMiniFatSectors * layout.sectorSize
+         )
+ 
+     def _write_FAT(self, obuf, entries, blockSize):
+@@ -654,44 +654,25 @@ class ECMA376Encrypted:
+         )
+ 
+     def _set_sector_locations_of_streams(self, layout: ECMA376EncryptedLayout):
+-        # Use all streams, except the encrypted package which is special (and the main reason why we're doing all this!)
+-        streamsOfInterest = list(
+-            filter(
+-                lambda d: d.Type == DirectoryEntryType.STREAM
+-                and d.Name != "EncryptedPackage",
+-                self._dirs,
+-            )
+-        )
+-
+-        miniFatSectors = []
+-        miniFatNum = 0
+-        miniFatDataSectorNum = 0
+-
+-        pos = 0
+-        for s in streamsOfInterest:
+-            n = self._get_MiniFAT_sector_number(len(s.Content))
+-
+-            miniFatSectors.append(n)
+-
+-            s.StartingSectorLocation = pos
+-            pos += n
+-
+-        miniFatNum = pos
+-        miniFatDataSectorNum = self._get_block_num(
+-            miniFatNum, (self._header.sectorSize // 64)
+-        )
+-
+-        if self._get_block_num(miniFatDataSectorNum, 128) > 1:
+-            raise ValueError("Unexpected layout size; too large")
+-
+-        layout.miniFatNum = miniFatNum
+-        layout.miniFatDataSectorNum = miniFatDataSectorNum
+-        layout.miniFatSectors = miniFatSectors
++        for stream in self._dirs:
++            if stream.Type != DirectoryEntryType.STREAM:
++                continue
++
++            size = len(stream.Content)
++            if not size:
++                stream.StartingSectorLocation = SectorTypes.ENDOFCHAIN
++            elif size < Header.MINI_STREAM_CUTOFF_SIZE:
++                sectors = self._get_MiniFAT_sector_number(size)
++                layout.miniStreams[stream] = sectors
++                stream.StartingSectorLocation = layout.miniFatNum
++                layout.miniFatNum += sectors
++            else:
++                # Regular sector locations depend on the final FAT and mini stream sizes.
++                layout.regularStreams[stream] = self._get_block_num(size, layout.sectorSize)
+ 
++        layout.numMiniFatSectors = self._get_block_num(layout.miniFatNum, layout.sectorSize // 4)
++        layout.miniFatDataSectorNum = self._get_block_num(layout.miniFatNum, layout.sectorSize // 64)
+         layout.directoryEntrySectorNum = self._get_block_num(len(self._dirs), 4)
+-        layout.encryptionPackageSectorNum = self._get_block_num(
+-            len(self._dirs[DSPos.iEncryptionPackage].Content), layout.sectorSize
+-        )
+ 
+     def _get_MiniFAT_sector_number(self, size):
+         return self._get_block_num(size, 64)
+diff --git a/tests/test_ecma376_encrypted.py b/tests/test_ecma376_encrypted.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..a2fb0d9facffa510a63eb30ba35d9274c97839c7
+--- /dev/null
++++ b/tests/test_ecma376_encrypted.py
+@@ -0,0 +1,36 @@
++"""Check stream allocation in the encrypted OOXML container."""
++
++import io
++import unittest
++from pathlib import Path
++
++import olefile
++
++from msoffcrypto import OfficeFile
++from msoffcrypto.method.container.ecma376_encrypted import ECMA376Encrypted
++
++
++class ECMA376EncryptedTest(unittest.TestCase):
++    def test_package_at_mini_stream_cutoff(self):
++        info = b"i" * 1441
++        for size in (120, 3272, 4095, 4096, 4104):
++            with self.subTest(size=size):
++                package = b"p" * size
++                output = io.BytesIO()
++                ECMA376Encrypted(package, info).write_to(output)
++                with olefile.OleFileIO(output) as ole:
++                    self.assertEqual(ole.openstream("EncryptedPackage").read(), package)
++                    self.assertEqual(ole.openstream("EncryptionInfo").read(), info)
++
++    def test_small_document_round_trip(self):
++        path = Path(__file__).parent / "outputs" / "ecma376standard_password_plain.docx"
++        original = path.read_bytes()
++        encrypted = io.BytesIO()
++        OfficeFile(io.BytesIO(original)).encrypt("password", encrypted)
++
++        document = OfficeFile(encrypted)
++        self.assertLess(document.file.get_size("EncryptedPackage"), 4096)
++        document.load_key(password="password", verify_password=True)
++        decrypted = io.BytesIO()
++        document.decrypt(decrypted, verify_integrity=True)
++        self.assertEqual(decrypted.getvalue(), original)

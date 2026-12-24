@@ -1,0 +1,36 @@
+{
+ "task": "tox-dev__python-discovery-227",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:3ad59838ac43e1c79122a148da73e7cf3a939f7e5d0081e427cfc148a4fbc813",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:57:35Z",
+ "seconds": 123.6,
+ "exit": 0,
+ "turns": 15,
+ "commands": 14,
+ "tokens": {
+  "input": 36754,
+  "cache_read": 332843,
+  "cache_write": 0,
+  "output": 3181
+ },
+ "cost": 0.5544,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 6189,
+ "reply": "Fixed uv store filtering to use the same version-matching semantics as PATH discovery. `==3.11` now correctly accepts Python 3.11.2.\n\nAdded regression tests for patch releases, mixed-precision bounds, and prereleases. Verified the reported reproduction and ran the full test suite: **774 passed, 18 skipped**.",
+ "error": null
+}

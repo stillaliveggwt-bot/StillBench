@@ -1,0 +1,37 @@
+{
+ "task": "PostHog__posthog-python-1299",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:6e7c0447b74b568cd63523e10f7549a41c294877fe55223d97d77bb47861ec96",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:57:47Z",
+ "seconds": 111.2,
+ "exit": 0,
+ "turns": 9,
+ "commands": 8,
+ "tokens": {
+  "input": 14,
+  "cache_read": 136874,
+  "cache_write": 36670,
+  "output": 7405
+ },
+ "cost": 0.4689,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 5489,
+ "reply": "The LangChain callback handler no longer double-counts Gemini thinking tokens. With the issue's example, `$ai_output_tokens` is now 49 and `$ai_reasoning_tokens` is still 777, so 826 output tokens get priced instead of 1603. All LangChain tests pass, including the new ones. `langchain-google-genai` isn't installed here, so I tested with simulated usage data, not the real package.\n\n**The fix** is in `_parse_usage_model` in `posthog/ai/langchain/callbacks.py`. When the provider is `google_genai`, it subtracts the thinking tokens from the output count.\n\n**Cases left unchanged:**\n- **`langchain-google-genai` before 2.1.7:** output there is already candidates only. The code recognises this when the total equals input + output + reasoning.\n- **Reasoning larger than output:** the output can't include the thinking tokens, so nothing is subtracted.\n- **Raw Gemini counts** (`candidates_token_count` / `thoughts_token_count`): these are already separate.\n- **Other providers:** OpenAI and the rest behave as before.\n\n**Not covered:** I limited the fix to the package named in the issue. Gemini models called through `ChatVertexAI` or an OpenAI-compatible proxy are unchanged, and I didn't check whether they have the same problem.\n\nI also added tests for these cases and a patch changeset in `.sampo/changesets/`.",
+ "error": null
+}

@@ -1,0 +1,408 @@
+diff --git a/python/instrumentation/openinference-instrumentation-ollama/README.md b/python/instrumentation/openinference-instrumentation-ollama/README.md
+index c7394cca9014eb6634ee694523f093222db87361..56b8be960c1f5b5149c02344294cef76f41595d4 100644
+--- a/python/instrumentation/openinference-instrumentation-ollama/README.md
++++ b/python/instrumentation/openinference-instrumentation-ollama/README.md
+@@ -10,7 +10,7 @@ The traces emitted by this instrumentation are fully OpenTelemetry compatible an
+ 
+ `chat` calls made through `ollama.chat`, `ollama.Client.chat`, and `ollama.AsyncClient.chat` are exported as OpenInference LLM spans (named `Chat` and `AsyncChat` respectively), capturing:
+ 
+-- Input and output messages (`llm.input_messages.*`, `llm.output_messages.*`), including tool calls
++- Input and output messages (`llm.input_messages.*`, `llm.output_messages.*`), including tool calls. When a message carries `thinking` (e.g. `think=True`), it is recorded as ordered `message.contents` items (`reasoning`, `text`, `tool_use`) instead of `message.content`
+ - Streaming (`stream=True`): the span finishes when the stream is exhausted, fails, or is abandoned, with the output message and token counts reconstructed from the accumulated chunks
+ - Tool definitions as `llm.tools.N.tool.json_schema` — plain Python functions passed via `tools=[...]` are converted to their JSON schemas
+ - `llm.provider` (`ollama`) and `llm.model_name` (recorded from the request as well, so errored calls still carry the model)
+diff --git a/python/instrumentation/openinference-instrumentation-ollama/src/openinference/instrumentation/ollama/_request_attributes_extractor.py b/python/instrumentation/openinference-instrumentation-ollama/src/openinference/instrumentation/ollama/_request_attributes_extractor.py
+index ca647f908a3b8e46130eac9a81af01e447d88cd3..5b994a0496b00c08c4081e3b10c7db2b8f9ae203 100644
+--- a/python/instrumentation/openinference-instrumentation-ollama/src/openinference/instrumentation/ollama/_request_attributes_extractor.py
++++ b/python/instrumentation/openinference-instrumentation-ollama/src/openinference/instrumentation/ollama/_request_attributes_extractor.py
+@@ -1,17 +1,19 @@
+ import logging
+ from enum import Enum
+-from typing import Any, Iterable, Iterator, Mapping, Sequence, Tuple
++from typing import Any, Iterator, Mapping, Sequence, Tuple
+ 
+ from opentelemetry.util.types import AttributeValue
+ 
+ from openinference.instrumentation import get_input_attributes, safe_json_dumps
+-from openinference.instrumentation.ollama._utils import _as_arguments_json
++from openinference.instrumentation.ollama._utils import (
++    _get_attributes_from_message_body,
++    get_attribute,
++)
+ from openinference.semconv.trace import (
+     MessageAttributes,
+     OpenInferenceSpanKindValues,
+     SpanAttributes,
+     ToolAttributes,
+-    ToolCallAttributes,
+ )
+ 
+ __all__ = ("_RequestAttributesExtractor",)
+@@ -89,29 +91,10 @@ class _RequestAttributesExtractor:
+                 MessageAttributes.MESSAGE_ROLE,
+                 role.value if isinstance(role, Enum) else role,
+             )
+-        if content := get_attribute(message, "content"):
+-            yield MessageAttributes.MESSAGE_CONTENT, content
+         # Ollama uses `tool_name` on tool-result messages to identify the tool.
+         if tool_name := get_attribute(message, "tool_name"):
+             yield MessageAttributes.MESSAGE_NAME, tool_name
+-
+-        if (tool_calls := get_attribute(message, "tool_calls")) and isinstance(
+-            tool_calls, Iterable
+-        ):
+-            for index, tool_call in enumerate(tool_calls):
+-                if function := get_attribute(tool_call, "function"):
+-                    if name := get_attribute(function, "name"):
+-                        yield (
+-                            f"{MessageAttributes.MESSAGE_TOOL_CALLS}.{index}."
+-                            f"{ToolCallAttributes.TOOL_CALL_FUNCTION_NAME}",
+-                            name,
+-                        )
+-                    if (arguments := get_attribute(function, "arguments")) is not None:
+-                        yield (
+-                            f"{MessageAttributes.MESSAGE_TOOL_CALLS}.{index}."
+-                            f"{ToolCallAttributes.TOOL_CALL_FUNCTION_ARGUMENTS_JSON}",
+-                            _as_arguments_json(arguments),
+-                        )
++        yield from _get_attributes_from_message_body(message)
+ 
+ 
+ def _as_dumpable(value: Any) -> Any:
+@@ -144,9 +127,3 @@ def _tool_json_schema(tool: Any) -> str:
+         except Exception:
+             logger.exception(f"Failed to dump tool of type {type(tool)}")
+     return safe_json_dumps(tool)
+-
+-
+-def get_attribute(obj: Any, attr_name: str, default: Any = None) -> Any:
+-    if isinstance(obj, Mapping):
+-        return obj.get(attr_name, default)
+-    return getattr(obj, attr_name, default)
+diff --git a/python/instrumentation/openinference-instrumentation-ollama/src/openinference/instrumentation/ollama/_response_attributes_extractor.py b/python/instrumentation/openinference-instrumentation-ollama/src/openinference/instrumentation/ollama/_response_attributes_extractor.py
+index 44cf481defbdda465937aab391abbc9e2da07b83..b453caa5816d829af10e20a6aafb766eed5e0484 100644
+--- a/python/instrumentation/openinference-instrumentation-ollama/src/openinference/instrumentation/ollama/_response_attributes_extractor.py
++++ b/python/instrumentation/openinference-instrumentation-ollama/src/openinference/instrumentation/ollama/_response_attributes_extractor.py
+@@ -1,11 +1,11 @@
+ import logging
+-from typing import Any, Iterable, Iterator, Tuple
++from typing import Any, Iterator, Tuple
+ 
+ from opentelemetry.util.types import AttributeValue
+ 
+ from openinference.instrumentation import get_output_attributes
+-from openinference.instrumentation.ollama._utils import _as_arguments_json
+-from openinference.semconv.trace import MessageAttributes, SpanAttributes, ToolCallAttributes
++from openinference.instrumentation.ollama._utils import _get_attributes_from_message_body
++from openinference.semconv.trace import MessageAttributes, SpanAttributes
+ 
+ __all__ = ("_ResponseAttributesExtractor",)
+ 
+@@ -45,25 +45,7 @@ class _ResponseAttributesExtractor:
+     ) -> Iterator[Tuple[str, AttributeValue]]:
+         if role := getattr(message, "role", None):
+             yield MessageAttributes.MESSAGE_ROLE, role
+-        if content := getattr(message, "content", None):
+-            yield MessageAttributes.MESSAGE_CONTENT, content
+-        if (tool_calls := getattr(message, "tool_calls", None)) and isinstance(
+-            tool_calls, Iterable
+-        ):
+-            for index, tool_call in enumerate(tool_calls):
+-                if function := getattr(tool_call, "function", None):
+-                    if name := getattr(function, "name", None):
+-                        yield (
+-                            f"{MessageAttributes.MESSAGE_TOOL_CALLS}.{index}."
+-                            f"{ToolCallAttributes.TOOL_CALL_FUNCTION_NAME}",
+-                            name,
+-                        )
+-                    if (arguments := getattr(function, "arguments", None)) is not None:
+-                        yield (
+-                            f"{MessageAttributes.MESSAGE_TOOL_CALLS}.{index}."
+-                            f"{ToolCallAttributes.TOOL_CALL_FUNCTION_ARGUMENTS_JSON}",
+-                            _as_arguments_json(arguments),
+-                        )
++        yield from _get_attributes_from_message_body(message)
+ 
+     def _get_attributes_from_token_counts(
+         self,
+diff --git a/python/instrumentation/openinference-instrumentation-ollama/src/openinference/instrumentation/ollama/_utils.py b/python/instrumentation/openinference-instrumentation-ollama/src/openinference/instrumentation/ollama/_utils.py
+index 06e91aa23594c0933779db9fc45baf4b44b14560..a3c9dd3f9347219b60e92752634f8ee948b1e71c 100644
+--- a/python/instrumentation/openinference-instrumentation-ollama/src/openinference/instrumentation/ollama/_utils.py
++++ b/python/instrumentation/openinference-instrumentation-ollama/src/openinference/instrumentation/ollama/_utils.py
+@@ -1,11 +1,16 @@
+ import logging
+-from typing import Any, Dict, Iterable, Optional, Tuple
++from typing import Any, Dict, Iterable, Iterator, Mapping, Optional, Tuple
+ 
+ from opentelemetry import trace as trace_api
+ from opentelemetry.util.types import AttributeValue
+ 
+ from openinference.instrumentation import safe_json_dumps
+ from openinference.instrumentation.ollama._with_span import _WithSpan
++from openinference.semconv.trace import (
++    MessageAttributes,
++    MessageContentAttributes,
++    ToolCallAttributes,
++)
+ 
+ logger = logging.getLogger(__name__)
+ logger.addHandler(logging.NullHandler())
+@@ -19,6 +24,59 @@ def _as_arguments_json(arguments: Any) -> str:
+     return safe_json_dumps(arguments)
+ 
+ 
++def get_attribute(obj: Any, attr_name: str, default: Any = None) -> Any:
++    if isinstance(obj, Mapping):
++        return obj.get(attr_name, default)
++    return getattr(obj, attr_name, default)
++
++
++def _get_attributes_from_message_body(message: Any) -> Iterator[Tuple[str, AttributeValue]]:
++    """
++    Flattens the text, thinking and tool calls of a request or response message.
++
++    When the message carries `thinking`, it is recorded as ordered content items (reasoning,
++    text, tool_use) in `message.contents`, like the other instrumentors do. Otherwise the plain
++    `message.content` form is kept. `message.tool_calls` is recorded either way.
++    """
++    content = get_attribute(message, "content")
++    thinking = get_attribute(message, "thinking")
++    content_index = 0
++    if thinking:
++        for content_type, text in (("reasoning", thinking), ("text", content)):
++            if not text:
++                continue
++            prefix = f"{MessageAttributes.MESSAGE_CONTENTS}.{content_index}"
++            yield f"{prefix}.{MessageContentAttributes.MESSAGE_CONTENT_TYPE}", content_type
++            yield f"{prefix}.{MessageContentAttributes.MESSAGE_CONTENT_TEXT}", text
++            content_index += 1
++    elif content:
++        yield MessageAttributes.MESSAGE_CONTENT, content
++
++    tool_calls = get_attribute(message, "tool_calls")
++    if not tool_calls or not isinstance(tool_calls, Iterable):
++        return
++    for index, tool_call in enumerate(tool_calls):
++        if not (function := get_attribute(tool_call, "function")):
++            continue
++        prefixes = [f"{MessageAttributes.MESSAGE_TOOL_CALLS}.{index}"]
++        if thinking:
++            # Keep the tool call in the ordered view too, after the reasoning it came from.
++            prefix = f"{MessageAttributes.MESSAGE_CONTENTS}.{content_index}"
++            yield f"{prefix}.{MessageContentAttributes.MESSAGE_CONTENT_TYPE}", "tool_use"
++            prefixes.append(prefix)
++            content_index += 1
++        name = get_attribute(function, "name")
++        arguments = get_attribute(function, "arguments")
++        for prefix in prefixes:
++            if name:
++                yield f"{prefix}.{ToolCallAttributes.TOOL_CALL_FUNCTION_NAME}", name
++            if arguments is not None:
++                yield (
++                    f"{prefix}.{ToolCallAttributes.TOOL_CALL_FUNCTION_ARGUMENTS_JSON}",
++                    _as_arguments_json(arguments),
++                )
++
++
+ def _finish_tracing(
+     with_span: _WithSpan,
+     attributes: Iterable[Tuple[str, AttributeValue]],
+diff --git a/python/instrumentation/openinference-instrumentation-ollama/tests/openinference/instrumentation/ollama/test_instrumentor.py b/python/instrumentation/openinference-instrumentation-ollama/tests/openinference/instrumentation/ollama/test_instrumentor.py
+index b0ad717e15444c8692b5dfdfac4a05a3b46ee36e..4b811171c3dd67086d9eae58db943e3d608bb502 100644
+--- a/python/instrumentation/openinference-instrumentation-ollama/tests/openinference/instrumentation/ollama/test_instrumentor.py
++++ b/python/instrumentation/openinference-instrumentation-ollama/tests/openinference/instrumentation/ollama/test_instrumentor.py
+@@ -1,7 +1,7 @@
+ import asyncio
+ import gc
+ import json
+-from typing import Any, AsyncGenerator, AsyncIterator, Dict, Generator, Iterator, cast
++from typing import Any, AsyncGenerator, AsyncIterator, Dict, Generator, Iterator, Mapping, cast
+ 
+ import ollama
+ import pytest
+@@ -23,6 +23,7 @@ from openinference.instrumentation import (
+ from openinference.instrumentation.ollama import OllamaInstrumentor
+ from openinference.semconv.trace import (
+     MessageAttributes,
++    MessageContentAttributes,
+     OpenInferenceLLMProviderValues,
+     OpenInferenceSpanKindValues,
+     SpanAttributes,
+@@ -56,6 +57,27 @@ def instrument(tracer_provider: TracerProvider) -> Iterator[None]:
+     OllamaInstrumentor().uninstrument()  # type: ignore[no-untyped-call]
+ 
+ 
++def _message_attributes(attributes: Mapping[str, Any], message_prefix: str) -> Dict[str, Any]:
++    """All attributes recorded for one message, keyed relative to the message."""
++    prefix = f"{message_prefix}."
++    return {k[len(prefix) :]: v for k, v in attributes.items() if k.startswith(prefix)}
++
++
++def _content_item(index: int, content_type: str, text: str) -> Dict[str, Any]:
++    prefix = f"{MessageAttributes.MESSAGE_CONTENTS}.{index}"
++    return {
++        f"{prefix}.{MessageContentAttributes.MESSAGE_CONTENT_TYPE}": content_type,
++        f"{prefix}.{MessageContentAttributes.MESSAGE_CONTENT_TEXT}": text,
++    }
++
++
++def _tool_call(prefix: str, name: str, arguments: str) -> Dict[str, Any]:
++    return {
++        f"{prefix}.{ToolCallAttributes.TOOL_CALL_FUNCTION_NAME}": name,
++        f"{prefix}.{ToolCallAttributes.TOOL_CALL_FUNCTION_ARGUMENTS_JSON}": arguments,
++    }
++
++
+ def test_oitracer(tracer_provider: TracerProvider) -> None:
+     assert isinstance(OllamaInstrumentor()._tracer, OITracer)  # type: ignore[no-untyped-call]
+ 
+@@ -96,10 +118,12 @@ def test_chat(in_memory_span_exporter: InMemorySpanExporter) -> None:
+         attrs[f"{SpanAttributes.LLM_OUTPUT_MESSAGES}.0.{MessageAttributes.MESSAGE_ROLE}"]
+         == "assistant"
+     )
+-    assert (
+-        attrs[f"{SpanAttributes.LLM_OUTPUT_MESSAGES}.0.{MessageAttributes.MESSAGE_CONTENT}"]
+-        == response.message.content
+-    )
++    assert response.message.thinking
++    assert _message_attributes(attrs, f"{SpanAttributes.LLM_OUTPUT_MESSAGES}.0") == {
++        MessageAttributes.MESSAGE_ROLE: "assistant",
++        **_content_item(0, "reasoning", response.message.thinking),
++        **_content_item(1, "text", response.message.content),
++    }
+     prompt_tokens = attrs[SpanAttributes.LLM_TOKEN_COUNT_PROMPT]
+     completion_tokens = attrs[SpanAttributes.LLM_TOKEN_COUNT_COMPLETION]
+     assert isinstance(prompt_tokens, int) and prompt_tokens > 0
+@@ -240,10 +264,13 @@ def test_chat_stream(in_memory_span_exporter: InMemorySpanExporter) -> None:
+     assert attrs[SpanAttributes.LLM_MODEL_NAME] == MODEL
+     assert attrs[SpanAttributes.LLM_FINISH_REASON] == "stop"
+     streamed_content = "".join(chunk.message.content or "" for chunk in chunks)
+-    assert (
+-        attrs[f"{SpanAttributes.LLM_OUTPUT_MESSAGES}.0.{MessageAttributes.MESSAGE_CONTENT}"]
+-        == streamed_content
+-    )
++    streamed_thinking = "".join(chunk.message.thinking or "" for chunk in chunks)
++    assert streamed_thinking
++    assert _message_attributes(attrs, f"{SpanAttributes.LLM_OUTPUT_MESSAGES}.0") == {
++        MessageAttributes.MESSAGE_ROLE: "assistant",
++        **_content_item(0, "reasoning", streamed_thinking),
++        **_content_item(1, "text", streamed_content),
++    }
+     assert SpanAttributes.LLM_TOKEN_COUNT_TOTAL in attrs
+     assert "generator" not in str(attrs[SpanAttributes.OUTPUT_VALUE])
+ 
+@@ -270,10 +297,13 @@ async def test_async_chat_stream(in_memory_span_exporter: InMemorySpanExporter)
+     assert attrs[SpanAttributes.LLM_MODEL_NAME] == MODEL
+     assert attrs[SpanAttributes.LLM_FINISH_REASON] == "stop"
+     streamed_content = "".join(chunk.message.content or "" for chunk in chunks)
+-    assert (
+-        attrs[f"{SpanAttributes.LLM_OUTPUT_MESSAGES}.0.{MessageAttributes.MESSAGE_CONTENT}"]
+-        == streamed_content
+-    )
++    streamed_thinking = "".join(chunk.message.thinking or "" for chunk in chunks)
++    assert streamed_thinking
++    assert _message_attributes(attrs, f"{SpanAttributes.LLM_OUTPUT_MESSAGES}.0") == {
++        MessageAttributes.MESSAGE_ROLE: "assistant",
++        **_content_item(0, "reasoning", streamed_thinking),
++        **_content_item(1, "text", streamed_content),
++    }
+     assert SpanAttributes.LLM_TOKEN_COUNT_TOTAL in attrs
+ 
+ 
+@@ -712,6 +742,96 @@ def test_chat_stream_merges_thinking(
+     output = json.loads(str(attrs[SpanAttributes.OUTPUT_VALUE]))
+     assert output["message"]["thinking"] == "Let me think."
+     assert output["message"]["content"] == "Blue."
++    assert _message_attributes(attrs, f"{SpanAttributes.LLM_OUTPUT_MESSAGES}.0") == {
++        MessageAttributes.MESSAGE_ROLE: "assistant",
++        **_content_item(0, "reasoning", "Let me think."),
++        **_content_item(1, "text", "Blue."),
++    }
++
++
++@pytest.mark.parametrize("as_model", [False, True])
++@pytest.mark.parametrize("content", ["", "Checking."])
++def test_chat_thinking_with_tool_calls(
++    content: str,
++    as_model: bool,
++    in_memory_span_exporter: InMemorySpanExporter,
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    """Thinking is recorded the same way on the response and on a turn passed back as input."""
++    turn: Dict[str, Any] = {
++        "role": "assistant",
++        "content": content,
++        "thinking": "I need the weather.",
++        "tool_calls": [
++            {"function": {"name": "get_weather", "arguments": {"city": "Paris"}}},
++            {"function": {"name": "get_time", "arguments": {}}},
++        ],
++    }
++    monkeypatch.setattr(
++        Client,
++        "_request",
++        lambda self, *a, **k: ChatResponse(model=MODEL, message=Message(**turn), done=True),
++    )
++
++    ollama.chat(
++        model=MODEL,
++        messages=[
++            {"role": "user", "content": "Weather and time in Paris?"},
++            Message(**turn) if as_model else turn,
++            {"role": "tool", "tool_name": "get_weather", "content": "sunny"},
++        ],
++        think=True,
++    )
++
++    (span,) = in_memory_span_exporter.get_finished_spans()
++    attrs = dict(span.attributes or {})
++    expected = {
++        MessageAttributes.MESSAGE_ROLE: "assistant",
++        **_content_item(0, "reasoning", "I need the weather."),
++    }
++    next_index = 1
++    if content:
++        expected.update(_content_item(1, "text", content))
++        next_index = 2
++    for i, (name, arguments) in enumerate(
++        [("get_weather", json.dumps({"city": "Paris"})), ("get_time", "{}")]
++    ):
++        item = f"{MessageAttributes.MESSAGE_CONTENTS}.{next_index + i}"
++        expected[f"{item}.{MessageContentAttributes.MESSAGE_CONTENT_TYPE}"] = "tool_use"
++        expected.update(_tool_call(item, name, arguments))
++        expected.update(_tool_call(f"{MessageAttributes.MESSAGE_TOOL_CALLS}.{i}", name, arguments))
++    assert _message_attributes(attrs, f"{SpanAttributes.LLM_OUTPUT_MESSAGES}.0") == expected
++    assert _message_attributes(attrs, f"{SpanAttributes.LLM_INPUT_MESSAGES}.1") == expected
++    # Messages without thinking keep the plain form.
++    assert _message_attributes(attrs, f"{SpanAttributes.LLM_INPUT_MESSAGES}.0") == {
++        MessageAttributes.MESSAGE_ROLE: "user",
++        MessageAttributes.MESSAGE_CONTENT: "Weather and time in Paris?",
++    }
++
++
++@pytest.mark.parametrize("thinking", [None, ""])
++def test_chat_without_thinking_keeps_plain_content(
++    thinking: Any,
++    in_memory_span_exporter: InMemorySpanExporter,
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    turn = Message(role="assistant", content="Blue.", thinking=thinking)
++    monkeypatch.setattr(
++        Client,
++        "_request",
++        lambda self, *a, **k: ChatResponse(model=MODEL, message=turn, done=True),
++    )
++
++    ollama.chat(model=MODEL, messages=[turn])
++
++    (span,) = in_memory_span_exporter.get_finished_spans()
++    attrs = dict(span.attributes or {})
++    expected = {
++        MessageAttributes.MESSAGE_ROLE: "assistant",
++        MessageAttributes.MESSAGE_CONTENT: "Blue.",
++    }
++    assert _message_attributes(attrs, f"{SpanAttributes.LLM_OUTPUT_MESSAGES}.0") == expected
++    assert _message_attributes(attrs, f"{SpanAttributes.LLM_INPUT_MESSAGES}.0") == expected
+ 
+ 
+ @pytest.mark.parametrize("done_reason", ["stop", "length"])

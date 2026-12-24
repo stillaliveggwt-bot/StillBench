@@ -1,0 +1,85 @@
+diff --git a/python/instrumentation/openinference-instrumentation-smolagents/src/openinference/instrumentation/smolagents/_wrappers.py b/python/instrumentation/openinference-instrumentation-smolagents/src/openinference/instrumentation/smolagents/_wrappers.py
+index bfd19ee5337db73dcb3ce59a9fbbca58d9251313..346838c335f4091d36bef4bab3d83ddc68b6d866 100644
+--- a/python/instrumentation/openinference-instrumentation-smolagents/src/openinference/instrumentation/smolagents/_wrappers.py
++++ b/python/instrumentation/openinference-instrumentation-smolagents/src/openinference/instrumentation/smolagents/_wrappers.py
+@@ -114,7 +114,7 @@ class _RunWrapper:
+         instance: Any,
+         args: Tuple[Any, ...],
+         kwargs: Mapping[str, Any],
+-    ) -> Union[Any, Generator[str, None, None]]:
++    ) -> Union[Any, Generator[Any, None, None]]:
+         # Skip instrumentation if explicitly disabled
+         if context_api.get_value(context_api._SUPPRESS_INSTRUMENTATION_KEY):
+             return wrapped(*args, **kwargs)
+@@ -160,13 +160,18 @@ class _RunWrapper:
+ 
+         # Handle streaming (generator) run
+         if is_generator:
+-            output_chunks: list[str] = []
+ 
+-            def wrapped_generator() -> Generator[str, None, None]:
++            def wrapped_generator() -> Generator[Any, None, None]:
++                from smolagents.memory import FinalAnswerStep  # type: ignore[import-untyped]
++
++                final_answer: Optional[str] = None
++                output_chunks: list[str] = []
+                 try:
+-                    # Collect chunks for final output
+                     for chunk in agent_output:
+-                        output_chunks.append(str(chunk))
++                        if isinstance(chunk, FinalAnswerStep):
++                            final_answer = str(chunk.output)
++                        else:
++                            output_chunks.append(str(chunk))
+                         yield chunk
+                 except Exception as e:
+                     span.record_exception(e)
+@@ -175,15 +180,13 @@ class _RunWrapper:
+                 else:
+                     span.set_status(trace_api.StatusCode.OK)
+                 finally:
+-                    # Set output value from the last observation
+-                    steps = getattr(agent.monitor, "steps", [])
+-                    history = getattr(agent.monitor, "history", [])
+-
+-                    if steps:
++                    if final_answer is not None:
++                        span.set_attribute(OUTPUT_VALUE, final_answer)
++                    elif steps := getattr(agent.monitor, "steps", None):
+                         observation = getattr(steps[-1], "observations", None)
+                         if observation:
+                             span.set_attribute(OUTPUT_VALUE, observation)
+-                    elif history:
++                    elif history := getattr(agent.monitor, "history", None):
+                         observation = getattr(history[-1], "observations", None)
+                         if observation:
+                             span.set_attribute(OUTPUT_VALUE, observation)
+diff --git a/python/instrumentation/openinference-instrumentation-smolagents/tests/openinference/instrumentation/smolagents/test_instrumentor.py b/python/instrumentation/openinference-instrumentation-smolagents/tests/openinference/instrumentation/smolagents/test_instrumentor.py
+index 46c555737e863bfd9c9c76b4af717e44c5b4130d..ab5bc4fea1bde6fbe398e4bb320034b842536d42 100644
+--- a/python/instrumentation/openinference-instrumentation-smolagents/tests/openinference/instrumentation/smolagents/test_instrumentor.py
++++ b/python/instrumentation/openinference-instrumentation-smolagents/tests/openinference/instrumentation/smolagents/test_instrumentor.py
+@@ -864,12 +864,8 @@ final_answer("Test result from CodeAgent")
+         assert hasattr(result_stream, "__iter__")
+         assert hasattr(result_stream, "__next__")
+ 
+-        # Collect chunks for final output
+-        output_chunks = []
+-        for chunk in result_stream:
+-            output_chunks.append(str(chunk))
+-        final_output = "".join(output_chunks)
+-        assert "Test result from CodeAgent" in final_output
++        events = list(result_stream)
++        assert events[-1].output == result_non_stream
+ 
+         stream_spans = in_memory_span_exporter.get_finished_spans()
+         assert len(stream_spans) > 0
+@@ -890,8 +886,7 @@ final_answer("Test result from CodeAgent")
+         assert main_span_stream_attributes.get(SpanAttributes.INPUT_VALUE) is not None
+         assert main_span_stream_attributes.get("smolagents.max_steps") == 3
+ 
+-        output_value = main_span_stream_attributes.get(SpanAttributes.OUTPUT_VALUE)
+-        assert output_value is not None
++        assert main_span_stream_attributes.get(SpanAttributes.OUTPUT_VALUE) == result_non_stream
+ 
+         step_spans_stream = [
+             span

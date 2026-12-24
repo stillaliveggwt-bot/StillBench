@@ -1,0 +1,37 @@
+{
+ "task": "a2aproject__a2a-python-1518",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:15162267f117ba80aac9e4f9885d9c7271b0b95530c62b14e670e1b19bdabda1",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:30:03Z",
+ "seconds": 112.3,
+ "exit": 0,
+ "turns": 15,
+ "commands": 14,
+ "tokens": {
+  "input": 16,
+  "cache_read": 308802,
+  "cache_write": 68636,
+  "output": 7532
+ },
+ "cost": 0.7616,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 20184,
+ "reply": "With `validate_required_extensions=True`, every request method now rejects a request that is missing a required extension with `ExtensionSupportRequiredError`. That covers get, list and cancel tasks, subscribe, all four push config methods and the extended card, as well as send and stream. The flag is still off by default, so servers that don't set it see no change.\n\n**The fix:** I added a `check_required_extensions` decorator in `request_handler.py` and applied it to all 11 methods on both `DefaultRequestHandlerV2` and `LegacyRequestHandler`. It replaces the check that only ran while setting up a message send. I also updated the flag's docstring.\n\n**Order of errors:** the extension check now runs before parameter and capability validation, to follow the a2a-go approach you pointed to. With the flag on, a send request that has several problems now reports the missing extension first. Before, it could report invalid parameters, missing streaming support or an unsupported input type instead. Plugin hooks still see the rejection.\n\n**Tests:** I added tests for every method on both handlers: extension missing, extension declared, and flag off. The full run had 2,900 passes, 1 failure and 4 errors. Those five are all cross-version tests, and they fail the same way without my change because `uv` isn't installed here. Lint and type-check counts are the same as before.",
+ "error": null
+}

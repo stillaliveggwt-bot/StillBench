@@ -1,0 +1,37 @@
+{
+ "task": "pavlov99__json-rpc-200",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:41cfc799f796a3c86b6cbb957b193286d082d903f20ebabf8fafb7f06b601a02",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:04:43Z",
+ "seconds": 82.9,
+ "exit": 0,
+ "turns": 10,
+ "commands": 9,
+ "tokens": {
+  "input": 14,
+  "cache_read": 167292,
+  "cache_write": 47837,
+  "output": 9846
+ },
+ "cost": 0.6131,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 17293,
+ "reply": "Responses are now always valid JSON. A result containing `NaN`, `Infinity` or `-Infinity` gets a `-32603 Internal error` for the same id, and in a batch only the affected response is replaced.\n\nThe full test suite passes, but Django and Flask aren't installed here, so their tests were skipped, including the new ones I added. I ran both backends against small stand-ins for the frameworks instead, and the output was correct. `ruff` and `mypy` aren't available either, so CI still needs to run them.\n\n**What changed**\n- **Serializer:** a new helper in `jsonrpc/utils.py`, `dumps_strict`, calls `json.dumps` with `allow_nan=False`. JSON-RPC 1.0, 2.0 and batch responses use it, and so do the Django and Flask backends. This also covers `Decimal(\"NaN\")`. The existing fallback does the rest.\n- **JSON-RPC 1.0 ids:** the issue says ids were already safe, but that was only true for 2.0. A 1.0 request with a `NaN` or `Infinity` id, even nested like `[NaN]`, was still accepted and echoed back. With strict serialization the fallback response would have failed on that id too. These requests now get `-32600 Invalid Request`, as in 2.0.\n\nI also added tests for these cases and updated the docs and changelog. The changelog entry uses the maintainer's name and today's date to match the existing format, so adjust it if needed.\n\n**Behaviour to know about**\n- Request objects still serialize as before.\n- If an application sets its own `response.serialize`, it is used as is, so it needs `allow_nan=False` itself.\n- A result dictionary with a `NaN` or `Infinity` float as a key now also becomes an Internal error; Python used to turn that key into a string.\n\nThis fix is only on the code in `/work`; `1.x` needs its own backport.",
+ "error": null
+}

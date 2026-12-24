@@ -1,0 +1,36 @@
+{
+ "task": "googleapis__python-genai-3416",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:3976a8b6764580dcccc859790b8a0bd34b94df2e29811d91e8e77e2bd8fab8fe",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:19:09Z",
+ "seconds": 146.4,
+ "exit": 0,
+ "turns": 14,
+ "commands": 13,
+ "tokens": {
+  "input": 31530,
+  "cache_read": 234331,
+  "cache_write": 0,
+  "output": 5043
+ },
+ "cost": 0.5477,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 4112,
+ "reply": "Fixed the race condition by synchronizing deferred Pydantic model builds while preserving lazy initialization and concurrent validation.\n\nAdded regression tests for concurrent first use and forward-reference resolution.\n\n**Validation:** 166 tests passed, plus a 32-thread stress test. Pillow-dependent tests were excluded because Pillow is unavailable.",
+ "error": null
+}

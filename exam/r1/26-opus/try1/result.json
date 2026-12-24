@@ -1,0 +1,37 @@
+{
+ "task": "microsoft__agent-framework-10003",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:1bab4b5b381f2685c1c4fbf275eccc51b9f3b4f481f4a15fd8132edd8f3055ea",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:39:11Z",
+ "seconds": 28.5,
+ "exit": 0,
+ "turns": 5,
+ "commands": 4,
+ "tokens": {
+  "input": 8,
+  "cache_read": 29214,
+  "cache_write": 18231,
+  "output": 2986
+ },
+ "cost": 0.2114,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 5713,
+ "reply": "`input_token_count` now includes cached prompt tokens in both `BedrockChatClient` and `ClaudeAgent`. The issue's example (12 uncached + 300 cache write + 9000 cache read) should now come out as 9312. The bedrock and claude test suites pass. I didn't run the issue's `repro.py` itself, and `ruff` and `pyright` aren't installed here, so linting and type checks haven't been run.\n\n- **Bedrock** (`_chat_client.py`, `_parse_usage`): `input_token_count` is now the sum of `inputTokens`, `cacheReadInputTokens` and `cacheWriteInputTokens`. This covers streaming too, since it uses the same function. `totalTokens` is passed through as before because it already includes the cache.\n- **ClaudeAgent** (`_agent.py`): `input_token_count` now adds the cache creation and cache read tokens. `total_token_count` is computed from that, so it is also correct (9352 in the example).\n- **Unchanged**: the separate cache fields keep their values, and usage without caching gives the same numbers as before.\n- **Missing fields**: if the provider reports only some of the input fields, the ones present are summed, which matches how `AnthropicClient` behaves. If it reports none, `input_token_count` is left out rather than set to zero.\n\nI updated the two existing tests that asserted the old values, and added Bedrock tests for partial and missing cache fields. As the issue notes, anyone relying on the old uncached-only number will see a higher value. I didn't add a changelog entry.",
+ "error": null
+}

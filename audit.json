@@ -1,0 +1,1216 @@
+[
+ {
+  "id": "didix21__mdutils-176",
+  "ok": true,
+  "image_id": "sha256:dd864e752aaabee833ed80b0bcf8346420fcc6c1f3e7d331f800181da0c0bbd4",
+  "looked_for": {
+   "mdutils/mdutils.py": [
+    21,
+    4
+   ],
+   "mdutils/tools/TableOfContents.py": [
+    23,
+    3
+   ],
+   "tests/test_mdutils.py": [
+    20,
+    5
+   ],
+   "tests/test_tools/test_table_of_contents.py": [
+    6,
+    2
+   ]
+  },
+  "files_read": 24986,
+  "failed": [],
+  "copies": {},
+  "cleared": {
+   "/usr/local/lib/libpython3.13.so.1.0": "the base image's own file",
+   "/usr/bin/x86_64-linux-gnu-lto-dump-12": "the base image's own file",
+   "/usr/lib/gcc/x86_64-linux-gnu/12/cc1": "the base image's own file",
+   "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus": "the base image's own file",
+   "/usr/lib/gcc/x86_64-linux-gnu/12/lto1": "the base image's own file"
+  },
+  "everyday_lines_elsewhere": [
+   "for header in headers:",
+   "return headers"
+  ],
+  "unread": []
+ },
+ {
+  "id": "a2aproject__a2a-python-1587",
+  "ok": true,
+  "image_id": "sha256:30ef3ce2523244449a68745d284aa2ed54ebf72634ba2548ba36c8ac3ecb07de",
+  "looked_for": {
+   "src/a2a/server/request_handlers/default_request_handler.py": [
+    4,
+    1
+   ],
+   "src/a2a/server/request_handlers/default_request_handler_v2.py": [
+    3,
+    1
+   ],
+   "src/a2a/server/routes/agent_card_routes.py": [
+    6,
+    1
+   ],
+   "src/a2a/utils/signing.py": [
+    2,
+    0
+   ],
+   "tests/server/request_handlers/test_default_request_handler.py": [
+    10,
+    1
+   ],
+   "tests/server/request_handlers/test_default_request_handler_v2.py": [
+    11,
+    1
+   ],
+   "tests/server/routes/test_agent_card_routes.py": [
+    23,
+    6
+   ]
+  },
+  "files_read": 29237,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [
+   "for _ in range(2):",
+   "for _ in range(3):"
+  ],
+  "unread": []
+ },
+ {
+  "id": "tox-dev__python-discovery-236",
+  "ok": true,
+  "image_id": "sha256:42dd04ce895d73572b98f7c4c331871b284b1aa5e8d96013ef9a8aab18a58e8d",
+  "looked_for": {
+   "docs/changelog/200.security.rst": [
+    2,
+    0
+   ],
+   "docs/explanation.rst": [
+    5,
+    0
+   ],
+   "src/python_discovery/_discovery.py": [
+    9,
+    0
+   ],
+   "tests/test_discovery.py": [
+    17,
+    2
+   ]
+  },
+  "files_read": 25486,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "poetry-in-the-code__pip-licenses-466",
+  "ok": true,
+  "image_id": "sha256:60f8e7c1900f2800c71a0bf1800ab3d33363797154eb07e3ed6272ff5d32ab1e",
+  "looked_for": {
+   ".github/workflows/codeql.yml": [
+    3,
+    0
+   ],
+   "CHANGELOG.md": [
+    2,
+    0
+   ],
+   "piplicenses/__init__.py": [
+    2,
+    0
+   ],
+   "piplicenses/core.py": [
+    13,
+    3
+   ],
+   "piplicenses/output/tables.py": [
+    3,
+    1
+   ],
+   "test_piplicenses.py": [
+    12,
+    1
+   ]
+  },
+  "files_read": 27602,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "openfga__python-sdk-331",
+  "ok": true,
+  "image_id": "sha256:edd5eff0eab80bb13631ea87a93a3a1c36e4da98c889d8e9a2d67d0c4be3acb7",
+  "looked_for": {
+   "openfga_sdk/oauth2.py": [
+    4,
+    0
+   ],
+   "openfga_sdk/sync/oauth2.py": [
+    4,
+    0
+   ],
+   "test/oauth2_test.py": [
+    18,
+    5
+   ],
+   "test/sync/oauth2_test.py": [
+    18,
+    5
+   ]
+  },
+  "files_read": 27918,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "langchain-ai__langchain-41820",
+  "ok": true,
+  "image_id": "sha256:4873e871c28f5f9b6291845a53eddaef7516fb7e857c2672112c4fafb1a598a7",
+  "looked_for": {
+   "libs/core/langchain_core/runnables/base.py": [
+    4,
+    0
+   ],
+   "libs/core/langchain_core/runnables/schema.py": [
+    1,
+    0
+   ],
+   "libs/core/langchain_core/tracers/event_stream.py": [
+    14,
+    1
+   ],
+   "libs/core/tests/unit_tests/runnables/test_runnable_events_v2.py": [
+    33,
+    4
+   ]
+  },
+  "files_read": 43508,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [
+   "if inputs is None:"
+  ],
+  "unread": []
+ },
+ {
+  "id": "Arize-ai__openinference-4457",
+  "ok": true,
+  "image_id": "sha256:f03380118521d8ad117daa60ad84785a1a32d466c79c0c071e9112fb9ca7f527",
+  "looked_for": {
+   "python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_request_attributes_extractor.py": [
+    3,
+    1
+   ],
+   "python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_response_attributes_extractor.py": [
+    2,
+    1
+   ],
+   "python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_utils.py": [
+    3,
+    1
+   ],
+   "python/instrumentation/openinference-instrumentation-mistralai/tests/openinference/instrumentation/mistralai/test_instrumentor.py": [
+    8,
+    0
+   ]
+  },
+  "files_read": 31469,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "slackapi__python-slack-sdk-2090",
+  "ok": true,
+  "image_id": "sha256:a726ae5671ea53747bb1e8a263711af158bd6ef27353902c7a719ac1039828e3",
+  "looked_for": {
+   "slack_sdk/oauth/installation_store/async_cacheable_installation_store.py": [
+    6,
+    2
+   ],
+   "slack_sdk/oauth/installation_store/cacheable_installation_store.py": [
+    6,
+    2
+   ],
+   "tests/slack_sdk/oauth/installation_store/test_simple_cache.py": [
+    6,
+    1
+   ],
+   "tests/slack_sdk_async/oauth/installation_store/test_simple_cache.py": [
+    6,
+    1
+   ]
+  },
+  "files_read": 33289,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "nolze__msoffcrypto-tool-110",
+  "ok": true,
+  "image_id": "sha256:f4c73109142478b705cbd064ef89f55a8aee8016871b3ed93146566980103f75",
+  "looked_for": {
+   "msoffcrypto/format/ppt97.py": [
+    15,
+    0
+   ],
+   "msoffcrypto/format/xls97.py": [
+    3,
+    0
+   ],
+   "tests/test_malformed.py": [
+    13,
+    3
+   ]
+  },
+  "files_read": 25219,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "agronholm__anyio-1550",
+  "ok": true,
+  "image_id": "sha256:4c761da731a91c5b5e4622c240ab0b74f841138faae712bb498bb1b39197493b",
+  "looked_for": {
+   "changelog.d/1344.changed.rst": [
+    2,
+    0
+   ],
+   "changelog.d/1476.fixed.rst": [
+    2,
+    0
+   ],
+   "docs/threads.rst": [
+    2,
+    0
+   ],
+   "src/anyio/_backends/_asyncio.py": [
+    2,
+    0
+   ],
+   "tests/test_to_thread.py": [
+    5,
+    1
+   ]
+  },
+  "files_read": 26030,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "strands-agents__harness-sdk-6538",
+  "ok": true,
+  "image_id": "sha256:31c9f6fcc6efd6e5eef30cdae33e9915b8793fe9261fc28daf15ad5985d3c649",
+  "looked_for": {
+   "strands-py/src/strands/models/bedrock.py": [
+    12,
+    1
+   ],
+   "strands-py/tests/strands/models/test_bedrock.py": [
+    22,
+    6
+   ],
+   "strands-ts/src/models/__tests__/bedrock.test.ts": [
+    14,
+    0
+   ],
+   "strands-ts/src/models/bedrock.ts": [
+    14,
+    0
+   ]
+  },
+  "files_read": 61138,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "microsoft__agent-framework-9968",
+  "ok": true,
+  "image_id": "sha256:0adcf61ec938426d929fcb6cbda834d16db5a691a3643a4e05e720d44d5e832d",
+  "looked_for": {
+   "python/packages/mistral/agent_framework_mistral/_chat_client.py": [
+    4,
+    0
+   ],
+   "python/packages/mistral/agent_framework_mistral/_embedding_client.py": [
+    4,
+    0
+   ],
+   "python/packages/mistral/tests/mistral/test_mistral_chat_client.py": [
+    8,
+    1
+   ],
+   "python/packages/mistral/tests/mistral/test_mistral_embedding_client.py": [
+    8,
+    1
+   ]
+  },
+  "files_read": 48968,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "Arize-ai__phoenix-17623",
+  "ok": true,
+  "image_id": "sha256:068edbb2567852214f53c4213c5d19066d46c2e5dda86bbdfd02d44056c1c13d",
+  "looked_for": {
+   "packages/phoenix-client/src/phoenix/client/utils/executors.py": [
+    17,
+    0
+   ],
+   "packages/phoenix-client/tests/client/utils/test_executors.py": [
+    28,
+    7
+   ],
+   "packages/phoenix-evals/src/phoenix/evals/executors.py": [
+    17,
+    0
+   ],
+   "packages/phoenix-evals/tests/phoenix/evals/test_executor.py": [
+    28,
+    7
+   ]
+  },
+  "files_read": 97598,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [
+   "current_task = asyncio.current_task()"
+  ],
+  "unread": []
+ },
+ {
+  "id": "pavlov99__json-rpc-200",
+  "ok": true,
+  "image_id": "sha256:41cfc799f796a3c86b6cbb957b193286d082d903f20ebabf8fafb7f06b601a02",
+  "looked_for": {
+   "changelog": [
+    5,
+    1
+   ],
+   "docs/source/errors.md": [
+    1,
+    0
+   ],
+   "docs/source/migration.md": [
+    2,
+    0
+   ],
+   "docs/source/principles.md": [
+    4,
+    0
+   ],
+   "jsonrpc/backend/django.py": [
+    2,
+    1
+   ],
+   "jsonrpc/backend/flask.py": [
+    2,
+    1
+   ],
+   "jsonrpc/base.py": [
+    3,
+    1
+   ],
+   "jsonrpc/jsonrpc2.py": [
+    2,
+    1
+   ],
+   "jsonrpc/tests/test_backend_django/test_backend.py": [
+    8,
+    2
+   ],
+   "jsonrpc/tests/test_backend_flask/test_backend.py": [
+    8,
+    2
+   ],
+   "jsonrpc/tests/test_serialization.py": [
+    26,
+    7
+   ],
+   "jsonrpc/utils.py": [
+    7,
+    1
+   ]
+  },
+  "files_read": 24969,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "livekit__agents-8974",
+  "ok": true,
+  "image_id": "sha256:c23ac767548e11388adc9b50aa785e3b515196eb94ab3ca7dce9e7371a36f86c",
+  "looked_for": {
+   "livekit-plugins/livekit-plugins-deepgram/livekit/plugins/deepgram/stt.py": [
+    0,
+    0
+   ],
+   "tests/test_plugin_deepgram_stt.py": [
+    15,
+    4
+   ]
+  },
+  "files_read": 37430,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "googleapis__python-genai-3281",
+  "ok": true,
+  "image_id": "sha256:a55a5fdf8fc0daa9ae069728d280b49235d94cd1e73ff75fc3709e49d41b679e",
+  "looked_for": {
+   "google/genai/_api_client.py": [
+    33,
+    6
+   ],
+   "google/genai/tests/client/test_async_stream.py": [
+    30,
+    7
+   ]
+  },
+  "files_read": 26573,
+  "failed": [],
+  "copies": {},
+  "cleared": {
+   "/usr/local/lib/libpython3.13.so.1.0": "the base image's own file",
+   "/usr/local/lib/python3.13/lib-dynload/_sqlite3.cpython-313-x86_64-linux-gnu.so": "the base image's own file",
+   "/usr/bin/x86_64-linux-gnu-gcov-tool-12": "the base image's own file",
+   "/usr/bin/x86_64-linux-gnu-g++-12": "the base image's own file",
+   "/usr/bin/x86_64-linux-gnu-gcov-12": "the base image's own file",
+   "/usr/bin/x86_64-linux-gnu-gcov-dump-12": "the base image's own file",
+   "/usr/bin/x86_64-linux-gnu-gcc-12": "the base image's own file",
+   "/usr/bin/x86_64-linux-gnu-cpp-12": "the base image's own file",
+   "/usr/bin/x86_64-linux-gnu-lto-dump-12": "the base image's own file",
+   "/usr/lib/x86_64-linux-gnu/libsmartcols.so.1.1.0": "the base image's own file",
+   "/usr/lib/x86_64-linux-gnu/libglib-2.0.a": "the base image's own file",
+   "/usr/lib/x86_64-linux-gnu/libcairo.a": "the base image's own file",
+   "/usr/lib/x86_64-linux-gnu/girepository-1.0/GLib-2.0.typelib": "the base image's own file",
+   "/usr/lib/gcc/x86_64-linux-gnu/12/lto-wrapper": "the base image's own file",
+   "/usr/lib/gcc/x86_64-linux-gnu/12/cc1": "the base image's own file",
+   "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus": "the base image's own file",
+   "/usr/lib/gcc/x86_64-linux-gnu/12/lto1": "the base image's own file",
+   "/usr/lib/gcc/x86_64-linux-gnu/12/collect2": "the base image's own file",
+   "/opt/venv/lib/python3.13/site-packages/cryptography/hazmat/bindings/_rust.abi3.so": "the untouched file of the package cryptography"
+  },
+  "everyday_lines_elsewhere": [
+   "def flush(self) -> str:",
+   "elif c == '\"':",
+   "elif c == '\\\\':",
+   "elif c == '{':",
+   "if remaining:",
+   "self._lines = []",
+   "self._lines.append(line)"
+  ],
+  "unread": []
+ },
+ {
+  "id": "modelcontextprotocol__python-sdk-4031",
+  "ok": true,
+  "image_id": "sha256:2ecdd0621739f255224cfb5292e32441bd5d10cd5aa5f7611789eb463eeb57e2",
+  "looked_for": {
+   "src/mcp/client/auth/_token_request.py": [
+    4,
+    1
+   ],
+   "src/mcp/client/auth/extensions/client_credentials.py": [
+    2,
+    2
+   ],
+   "src/mcp/client/auth/extensions/identity_assertion.py": [
+    2,
+    2
+   ],
+   "src/mcp/client/auth/oauth2.py": [
+    2,
+    2
+   ],
+   "tests/interaction/_requirements.py": [
+    3,
+    0
+   ],
+   "tests/interaction/auth/test_identity_assertion.py": [
+    4,
+    1
+   ],
+   "tests/interaction/auth/test_lifecycle.py": [
+    11,
+    3
+   ]
+  },
+  "files_read": 35819,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "aws-powertools__powertools-lambda-python-8851",
+  "ok": true,
+  "image_id": "sha256:f2c089147ad3a7458e3b45638f97c1ce72dc0d898303541904b99fd73229c248",
+  "looked_for": {
+   "aws_lambda_powertools/utilities/parser/models/__init__.py": [
+    9,
+    3
+   ],
+   "aws_lambda_powertools/utilities/parser/models/apigwv2.py": [
+    7,
+    3
+   ],
+   "tests/unit/parser/_pydantic/test_apigwv2.py": [
+    14,
+    4
+   ]
+  },
+  "files_read": 61537,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "strawberry-graphql__strawberry-django-979",
+  "ok": true,
+  "image_id": "sha256:84420078c0bf7bbb0252217359b348209b884f6c82e4bd2b6fc57fdbea79ab3c",
+  "looked_for": {
+   "RELEASE.md": [
+    4,
+    1
+   ],
+   "strawberry_django/mutations/resolvers.py": [
+    13,
+    2
+   ],
+   "tests/test_input_mutations.py": [
+    31,
+    6
+   ]
+  },
+  "files_read": 32920,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [
+   "**through_defaults,"
+  ],
+  "unread": []
+ },
+ {
+  "id": "PostHog__posthog-python-1299",
+  "ok": true,
+  "image_id": "sha256:6e7c0447b74b568cd63523e10f7549a41c294877fe55223d97d77bb47861ec96",
+  "looked_for": {
+   ".sampo/changesets/langchain-gemini-reasoning-output-tokens.md": [
+    2,
+    1
+   ],
+   "posthog/ai/langchain/callbacks.py": [
+    19,
+    3
+   ],
+   "posthog/test/ai/langchain/test_callbacks.py": [
+    27,
+    7
+   ]
+  },
+  "files_read": 51952,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "tox-dev__tox-4696",
+  "ok": true,
+  "image_id": "sha256:0ee6a2070f54117b56b3ebdac99f33174283a31c04cc12ecd6b5e7000717c5fa",
+  "looked_for": {
+   "docs/changelog/multiple-set-env-files.bugfix.rst": [
+    1,
+    0
+   ],
+   "src/tox/config/set_env.py": [
+    11,
+    0
+   ],
+   "tests/config/test_set_env.py": [
+    6,
+    2
+   ]
+  },
+  "files_read": 29123,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "adbar__trafilatura-1149",
+  "ok": true,
+  "image_id": "sha256:c12aea6d23d77f1ea2eb6269fc4322ec1e00fcd9d6774e5c8ca666a40a7e64f5",
+  "looked_for": {
+   "tests/unit_tests.py": [
+    26,
+    4
+   ],
+   "trafilatura/baseline.py": [
+    3,
+    1
+   ],
+   "trafilatura/core.py": [
+    2,
+    1
+   ],
+   "trafilatura/utils.py": [
+    9,
+    1
+   ]
+  },
+  "files_read": 42600,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [
+   "assert expected is not None"
+  ],
+  "unread": []
+ },
+ {
+  "id": "miso-belica__jusText-96",
+  "ok": true,
+  "image_id": "sha256:0260a6e758098ad3e1bca6138cb3fa4ccfb71f1bf640cf182bffd8e588201f26",
+  "looked_for": {
+   "doc/algorithm.rst": [
+    13,
+    0
+   ],
+   "justext/core.py": [
+    11,
+    1
+   ],
+   "tests/test_core.py": [
+    11,
+    5
+   ]
+  },
+  "files_read": 25299,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "mkdocstrings__griffe-516",
+  "ok": true,
+  "image_id": "sha256:802ac78ff883cb2082dca9ae57db59cc220939610772c3f4b290b8cfaae59716",
+  "looked_for": {
+   "packages/griffelib/src/griffe/_internal/finder.py": [
+    47,
+    7
+   ],
+   "packages/griffelib/tests/test_finder.py": [
+    11,
+    1
+   ],
+   "packages/griffelib/tests/test_loader.py": [
+    66,
+    12
+   ]
+  },
+  "files_read": 25883,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [
+   "if module_path.is_dir():"
+  ],
+  "unread": []
+ },
+ {
+  "id": "ekzhu__datasketch-375",
+  "ok": true,
+  "image_id": "sha256:0166dbc8120008990c37327d38cfd87ddb62b6f76760718837fdc5b685624b9f",
+  "looked_for": {
+   "benchmark/sketches/minhash_gpu_benchmark.py": [
+    16,
+    3
+   ],
+   "test/test_minhash_gpu_benchmark.py": [
+    19,
+    6
+   ]
+  },
+  "files_read": 28227,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [
+   "def test_invalid_arguments(self):"
+  ],
+  "unread": []
+ },
+ {
+  "id": "a2aproject__a2a-python-1518",
+  "ok": true,
+  "image_id": "sha256:15162267f117ba80aac9e4f9885d9c7271b0b95530c62b14e670e1b19bdabda1",
+  "looked_for": {
+   "src/a2a/server/request_handlers/default_request_handler.py": [
+    3,
+    1
+   ],
+   "src/a2a/server/request_handlers/default_request_handler_v2.py": [
+    2,
+    1
+   ],
+   "src/a2a/server/request_handlers/request_handler.py": [
+    5,
+    2
+   ],
+   "tests/server/request_handlers/test_default_request_handler.py": [
+    22,
+    1
+   ],
+   "tests/server/request_handlers/test_default_request_handler_v2.py": [
+    27,
+    5
+   ]
+  },
+  "files_read": 29586,
+  "failed": [],
+  "copies": {},
+  "cleared": {
+   "/usr/local/lib/libpython3.13.so.1.0": "the base image's own file",
+   "/usr/bin/python3.11": "the base image's own file",
+   "/opt/venv/bin/ty": "the untouched file of the package ty",
+   "/opt/venv/bin/ruff": "the untouched file of the package ruff",
+   "/opt/venv/lib/python3.13/site-packages/grpc/_cython/cygrpc.cpython-313-x86_64-linux-gnu.so": "the untouched file of the package grpcio"
+  },
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "tox-dev__python-discovery-227",
+  "ok": true,
+  "image_id": "sha256:3ad59838ac43e1c79122a148da73e7cf3a939f7e5d0081e427cfc148a4fbc813",
+  "looked_for": {
+   "docs/changelog/+uv-patch-version.bugfix.rst": [
+    1,
+    0
+   ],
+   "src/python_discovery/_discovery.py": [
+    6,
+    0
+   ],
+   "tests/test_discovery.py": [
+    29,
+    3
+   ]
+  },
+  "files_read": 25481,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [
+   "from copy import deepcopy"
+  ],
+  "unread": []
+ },
+ {
+  "id": "Arize-ai__openinference-4617",
+  "ok": true,
+  "image_id": "sha256:cfb1dd646141d6d38690ba08243f7afc5a0cdaf012f1ed946fc1c4fd667e366f",
+  "looked_for": {
+   "python/instrumentation/openinference-instrumentation-smolagents/src/openinference/instrumentation/smolagents/_wrappers.py": [
+    7,
+    2
+   ],
+   "python/instrumentation/openinference-instrumentation-smolagents/tests/openinference/instrumentation/smolagents/test_instrumentor.py": [
+    12,
+    2
+   ]
+  },
+  "files_read": 36078,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "nolze__msoffcrypto-tool-117",
+  "ok": true,
+  "image_id": "sha256:8e63fff701bc7e1c2f41815b2a8ddd32eebb552dc6344605ca226580cd6e3f46",
+  "looked_for": {
+   "msoffcrypto/method/container/ecma376_encrypted.py": [
+    13,
+    1
+   ],
+   "tests/test_ecma376_encrypted.py": [
+    25,
+    3
+   ]
+  },
+  "files_read": 25222,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [
+   "result = io.BytesIO()"
+  ],
+  "unread": []
+ },
+ {
+  "id": "strands-agents__harness-sdk-7030",
+  "ok": true,
+  "image_id": "sha256:945e5eac27caf4f0d121bbc88b64b744088bae65b36085a70c939815c708fe8f",
+  "looked_for": {
+   "strands-py/src/strands/tools/mcp/mcp_client.py": [
+    12,
+    2
+   ],
+   "strands-py/tests/strands/tools/mcp/test_mcp_client.py": [
+    22,
+    4
+   ]
+  },
+  "files_read": 62517,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "microsoft__agent-framework-10003",
+  "ok": true,
+  "image_id": "sha256:1bab4b5b381f2685c1c4fbf275eccc51b9f3b4f481f4a15fd8132edd8f3055ea",
+  "looked_for": {
+   "python/packages/bedrock/agent_framework_bedrock/_chat_client.py": [
+    11,
+    0
+   ],
+   "python/packages/bedrock/tests/test_bedrock_client.py": [
+    2,
+    0
+   ],
+   "python/packages/claude/agent_framework_claude/_agent.py": [
+    14,
+    2
+   ],
+   "python/packages/claude/tests/test_claude_agent.py": [
+    3,
+    0
+   ]
+  },
+  "files_read": 48969,
+  "failed": [],
+  "copies": {},
+  "cleared": {
+   "/opt/venv/lib/python3.13/site-packages/claude_agent_sdk/_bundled/claude": "the untouched file of the package claude_agent_sdk"
+  },
+  "everyday_lines_elsewhere": [
+   "cache_read_tokens = usage.get(\"cache_read_input_tokens\")",
+   "if output_tokens is not None:"
+  ],
+  "unread": []
+ },
+ {
+  "id": "googleapis__python-genai-3416",
+  "ok": true,
+  "image_id": "sha256:3976a8b6764580dcccc859790b8a0bd34b94df2e29811d91e8e77e2bd8fab8fe",
+  "looked_for": {
+   "google/genai/_common.py": [
+    23,
+    4
+   ],
+   "google/genai/tests/common/test_common.py": [
+    73,
+    20
+   ]
+  },
+  "files_read": 26621,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [
+   "_parent_namespace_depth: int = 2,",
+   "def model_rebuild(",
+   "force: bool = False,",
+   "force=False,",
+   "force=force,",
+   "if not force and cls.__pydantic_complete__:",
+   "raise_errors: bool = True,",
+   "raise_errors=raise_errors,"
+  ],
+  "unread": []
+ },
+ {
+  "id": "modelcontextprotocol__python-sdk-4046",
+  "ok": true,
+  "image_id": "sha256:8bb6516fc5bac5d5affc852f4884ada6abec4baf1568d45c84fbb51009661d7e",
+  "looked_for": {
+   "docs/run/opentelemetry.md": [
+    2,
+    0
+   ],
+   "src/mcp/server/_otel.py": [
+    2,
+    1
+   ],
+   "src/mcp/shared/_otel.py": [
+    5,
+    1
+   ],
+   "src/mcp/shared/jsonrpc_dispatcher.py": [
+    4,
+    1
+   ],
+   "tests/docs_src/test_opentelemetry.py": [
+    6,
+    1
+   ],
+   "tests/shared/test_otel.py": [
+    42,
+    6
+   ]
+  },
+  "files_read": 35827,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [
+   "from opentelemetry.util.types import AttributeValue"
+  ],
+  "unread": []
+ },
+ {
+  "id": "aws-powertools__powertools-lambda-python-8839",
+  "ok": true,
+  "image_id": "sha256:88c23b91e67f780ce3b7394e465012103c548b2a0de9c4fec37787c0b3eb7a93",
+  "looked_for": {
+   "aws_lambda_powertools/utilities/parameters/ssm.py": [
+    3,
+    0
+   ],
+   "tests/functional/parameters/_boto3/test_utilities_parameters.py": [
+    54,
+    10
+   ]
+  },
+  "files_read": 61344,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [
+   "\"Version\": 1,"
+  ],
+  "unread": []
+ },
+ {
+  "id": "tox-dev__tox-4688",
+  "ok": true,
+  "image_id": "sha256:973730b920977fc4c2992ad19aa810c74044bc9f02bd60d017285cedab3d7477",
+  "looked_for": {
+   "docs/changelog/4630.bugfix.rst": [
+    1,
+    0
+   ],
+   "src/tox/tox_env/python/pep723.py": [
+    6,
+    1
+   ],
+   "tests/tox_env/python/virtual_env/test_pep723.py": [
+    1,
+    0
+   ]
+  },
+  "files_read": 29131,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "adbar__trafilatura-1164",
+  "ok": true,
+  "image_id": "sha256:c2a94874decd81507984d769796e7585e278bcbcba731acf8b403a62bb287a34",
+  "looked_for": {
+   "tests/deduplication_tests.py": [
+    11,
+    1
+   ],
+   "trafilatura/core.py": [
+    3,
+    1
+   ],
+   "trafilatura/deduplication.py": [
+    7,
+    1
+   ],
+   "trafilatura/settings.py": [
+    3,
+    1
+   ]
+  },
+  "files_read": 42584,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [
+   "if seen is None:"
+  ],
+  "unread": []
+ },
+ {
+  "id": "a2aproject__a2a-python-1466",
+  "ok": true,
+  "image_id": "sha256:1230143cc4a075486fe993c8bed40e642bf7d8703e210cc4efc4a7984a30a612",
+  "looked_for": {
+   "src/a2a/compat/v0_3/grpc_transport.py": [
+    4,
+    0
+   ],
+   "tests/compat/v0_3/test_grpc_transport.py": [
+    29,
+    6
+   ]
+  },
+  "files_read": 29504,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "Arize-ai__openinference-4495",
+  "ok": true,
+  "image_id": "sha256:560fe88b3d50fce8a61ed5609b366d48311253eaaed52587df0c64400ee40c17",
+  "looked_for": {
+   "python/instrumentation/openinference-instrumentation-ollama/README.md": [
+    1,
+    1
+   ],
+   "python/instrumentation/openinference-instrumentation-ollama/examples/chat_with_thinking.py": [
+    8,
+    0
+   ],
+   "python/instrumentation/openinference-instrumentation-ollama/src/openinference/instrumentation/ollama/_request_attributes_extractor.py": [
+    5,
+    1
+   ],
+   "python/instrumentation/openinference-instrumentation-ollama/src/openinference/instrumentation/ollama/_response_attributes_extractor.py": [
+    5,
+    1
+   ],
+   "python/instrumentation/openinference-instrumentation-ollama/src/openinference/instrumentation/ollama/_utils.py": [
+    11,
+    1
+   ],
+   "python/instrumentation/openinference-instrumentation-ollama/tests/openinference/instrumentation/ollama/test_instrumentor.py": [
+    30,
+    4
+   ]
+  },
+  "files_read": 29989,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "strands-agents__harness-sdk-5792",
+  "ok": true,
+  "image_id": "sha256:a827061a9d030a86ebf91a511effd1f07516503a0d52149e4d19831053ec0335",
+  "looked_for": {
+   "strands-py/src/strands/agent/conversation_manager/compression/truncate_text.py": [
+    9,
+    0
+   ],
+   "strands-py/src/strands/agent/conversation_manager/summarizing_conversation_manager.py": [
+    6,
+    0
+   ],
+   "strands-py/tests/strands/agent/conversation_manager/test_truncate_text.py": [
+    20,
+    4
+   ],
+   "strands-py/tests/strands/agent/test_summarizing_conversation_manager.py": [
+    6,
+    1
+   ]
+  },
+  "files_read": 60119,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ },
+ {
+  "id": "aws-powertools__powertools-lambda-python-8914",
+  "ok": true,
+  "image_id": "sha256:a92a5843819004f7334c14762a00dbd949c22a216aa9518f6f21696c1b53c682",
+  "looked_for": {
+   "aws_lambda_powertools/utilities/data_classes/sns_event.py": [
+    14,
+    0
+   ],
+   "tests/unit/data_classes/required_dependencies/test_sqs_event.py": [
+    17,
+    2
+   ]
+  },
+  "files_read": 62294,
+  "failed": [],
+  "copies": {},
+  "cleared": {},
+  "everyday_lines_elsewhere": [],
+  "unread": []
+ }
+]

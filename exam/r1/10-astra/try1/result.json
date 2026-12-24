@@ -1,0 +1,36 @@
+{
+ "task": "tox-dev__python-discovery-236",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:42dd04ce895d73572b98f7c4c331871b284b1aa5e8d96013ef9a8aab18a58e8d",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:18:21Z",
+ "seconds": 244.0,
+ "exit": 0,
+ "turns": 18,
+ "commands": 17,
+ "tokens": {
+  "input": 32430,
+  "cache_read": 334958,
+  "cache_write": 0,
+  "output": 6747
+ },
+ "cost": 0.6633,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 7978,
+ "reply": "Fixed uv discovery so explicit environment mappings no longer fall back to the process home. Valid mapped store locations and default environment behavior are preserved.\n\nAdded cross-platform regression tests and updated documentation.\n\n**Tests:** 803 passed, 18 skipped.",
+ "error": null
+}

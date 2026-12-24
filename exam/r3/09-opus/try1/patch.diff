@@ -1,0 +1,129 @@
+diff --git a/.sampo/changesets/langchain-gemini-reasoning.md b/.sampo/changesets/langchain-gemini-reasoning.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..66a2acbe8e0bd2109ecfe651fe3a91490575db4e
+--- /dev/null
++++ b/.sampo/changesets/langchain-gemini-reasoning.md
+@@ -0,0 +1,5 @@
++---
++pypi/posthog: patch
++---
++
++LangChain callback handler no longer double-counts Gemini thinking tokens: `$ai_output_tokens` now excludes them for `langchain-google-genai`, and they are still reported as `$ai_reasoning_tokens`
+diff --git a/posthog/ai/langchain/callbacks.py b/posthog/ai/langchain/callbacks.py
+index e673b88988b8298fc78b233a69d83d0f66fd8fe7..48f548eb20b5c444a7b5c67babdf58ce249a23c0 100644
+--- a/posthog/ai/langchain/callbacks.py
++++ b/posthog/ai/langchain/callbacks.py
+@@ -947,6 +947,22 @@ def _extract_web_search_requests(usage: Union[BaseModel, dict]) -> Optional[int]
+     return None
+ 
+ 
++def _output_includes_reasoning(usage: dict) -> bool:
++    """Whether langchain-google-genai usage counts thinking tokens in output_tokens.
++
++    It does since 2.1.7. Earlier versions report the candidates only, which shows in
++    the total: it then equals input + output + reasoning.
++    """
++    output_tokens = usage.get("output_tokens")
++    details = usage.get("output_token_details")
++    reasoning_tokens = details.get("reasoning") if isinstance(details, dict) else None
++    if not output_tokens or not reasoning_tokens or reasoning_tokens > output_tokens:
++        return False
++
++    separate_total = (usage.get("input_tokens") or 0) + output_tokens + reasoning_tokens
++    return usage.get("total_tokens") != separate_total
++
++
+ def _parse_usage_model(
+     usage: Union[BaseModel, dict],
+     provider: Optional[str] = None,
+@@ -1055,6 +1071,18 @@ def _parse_usage_model(
+             normalized_usage.input_tokens = max(
+                 normalized_usage.input_tokens - cache_tokens, 0
+             )
++
++    # langchain-google-genai counts thinking tokens in output_tokens, but our cost
++    # calculation adds reasoning on top of the output for Gemini, as the raw API
++    # reports them separately. Send the candidates only, like the Gemini wrapper.
++    if (
++        provider
++        and provider.lower() == "google_genai"
++        and _output_includes_reasoning(usage)
++    ):
++        normalized_usage.output_tokens = (normalized_usage.output_tokens or 0) - (
++            normalized_usage.reasoning_tokens or 0
++        )
+     return normalized_usage
+ 
+ 
+diff --git a/posthog/test/ai/langchain/test_callbacks.py b/posthog/test/ai/langchain/test_callbacks.py
+index b39d03e9c485a40aefbb2ed44f1846135d435cd5..2308c6124469473bff50e89701bd0980af75b973 100644
+--- a/posthog/test/ai/langchain/test_callbacks.py
++++ b/posthog/test/ai/langchain/test_callbacks.py
+@@ -1747,6 +1747,67 @@ def test_openai_reasoning_tokens(mock_client):
+     assert generation_props["$ai_reasoning_tokens"] == 15
+ 
+ 
++@pytest.mark.parametrize(
++    "provider,output_tokens,total_tokens,reasoning,expected_output",
++    [
++        # langchain-google-genai >= 2.1.7: output includes the thinking tokens
++        ("google_genai", 826, 833, 777, 49),
++        # Built-in tool tokens are only part of the total
++        ("google_genai", 826, 900, 777, 49),
++        # The whole output budget went to thinking
++        ("google_genai", 777, 784, 777, 0),
++        # langchain-google-genai < 2.1.7: output is already candidates only
++        ("google_genai", 49, 833, 777, 49),
++        ("google_genai", 800, 1584, 777, 800),
++        ("google_genai", 49, 56, None, 49),
++        ("openai", 826, 833, 777, 826),
++    ],
++)
++def test_gemini_output_tokens_exclude_reasoning(
++    mock_client, provider, output_tokens, total_tokens, reasoning, expected_output
++):
++    usage_metadata = {
++        "input_tokens": 7,
++        "output_tokens": output_tokens,
++        "total_tokens": total_tokens,
++    }
++    if reasoning is not None:
++        usage_metadata["output_token_details"] = {"reasoning": reasoning}
++    model = FakeMessagesListChatModel(
++        responses=[AIMessage(content="Hi", usage_metadata=usage_metadata)]
++    )
++    with patch.object(
++        FakeMessagesListChatModel,
++        "_get_ls_params",
++        return_value={"ls_provider": provider, "ls_model_name": "gemini-2.5-flash"},
++    ):
++        model.invoke("Hello", config={"callbacks": [CallbackHandler(mock_client)]})
++
++    props = mock_client.capture_ai.call_args_list[0][1]["properties"]
++    assert props["$ai_provider"] == provider
++    assert props["$ai_input_tokens"] == 7
++    assert props["$ai_output_tokens"] == expected_output
++    assert props.get("$ai_reasoning_tokens") == reasoning
++
++
++def test_gemini_raw_usage_metadata_is_unchanged():
++    """The raw Gemini API counts already keep candidates and thoughts apart."""
++    from posthog.ai.langchain.callbacks import _parse_usage_model
++
++    usage = _parse_usage_model(
++        {
++            "prompt_token_count": 7,
++            "candidates_token_count": 800,
++            "thoughts_token_count": 777,
++            "total_token_count": 1584,
++        },
++        "google_genai",
++        "gemini-2.5-flash",
++    )
++    assert usage.output_tokens == 800
++    assert usage.reasoning_tokens == 777
++
++
+ def test_anthropic_cache_write_and_read_tokens(mock_client):
+     """Test that Anthropic cache creation and read tokens are captured correctly."""
+     prompt = ChatPromptTemplate.from_messages([("user", "Analyze this large document")])

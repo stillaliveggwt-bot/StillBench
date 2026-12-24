@@ -1,0 +1,37 @@
+{
+ "task": "Arize-ai__openinference-4495",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:560fe88b3d50fce8a61ed5609b366d48311253eaaed52587df0c64400ee40c17",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:40:58Z",
+ "seconds": 99.4,
+ "exit": 0,
+ "turns": 15,
+ "commands": 14,
+ "tokens": {
+  "input": 14,
+  "cache_read": 218360,
+  "cache_write": 68314,
+  "output": 9320
+ },
+ "cost": 0.7766,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 20575,
+ "reply": "The ollama instrumentor now records `thinking` on both `llm.output_messages` and `llm.input_messages`, in the shape the issue asks for. The ollama test suite passes (33 tests) and `ruff` is clean. `mypy` reports no errors in `src`. In the test file it reports six; the four I could see are unused `type: ignore` comments on lines I didn't write.\n\n**With thinking:** the message is written as ordered `message.contents` items: `reasoning` first, then `text` if there is an answer. Any tool calls follow as `tool_use` items and still appear under `message.tool_calls`, as in the groq instrumentor. This covers sync, async and streaming calls, and assistant turns passed back as dicts or `Message` objects.\n\n**Without thinking:** a missing or empty `thinking` leaves plain `message.content` as it was.\n\n**Behaviour change:** when thinking is present, `message.content` is no longer set, because the answer moves to `message.contents`. This follows the issue's expected output, the spec (`message.content` is for text-only messages) and groq. Anything reading `message.content` from thinking-model spans will need to read `message.contents` instead. This can also happen without `think=True`, because some models return thinking by default.\n\n**Tests:** three existing tests (`test_chat`, `test_chat_stream`, `test_async_chat_stream`) replay recordings that already contain thinking but expected `message.content`, so I updated them to the new shape. I also added tests for thinking with tool calls in both directions and for the no-thinking case.\n\nThe request and response code now share one helper in `_utils.py`, and I added a note to the README.",
+ "error": null
+}

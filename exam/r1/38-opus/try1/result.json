@@ -1,0 +1,37 @@
+{
+ "task": "PostHog__posthog-python-1299",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:6e7c0447b74b568cd63523e10f7549a41c294877fe55223d97d77bb47861ec96",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:06:54Z",
+ "seconds": 109.0,
+ "exit": 0,
+ "turns": 8,
+ "commands": 7,
+ "tokens": {
+  "input": 12,
+  "cache_read": 99648,
+  "cache_write": 35239,
+  "output": 8520
+ },
+ "cost": 0.4723,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 6825,
+ "reply": "The LangChain callback handler now sends only the candidate tokens as `$ai_output_tokens` for Gemini and still reports `$ai_reasoning_tokens`. The issue's example goes from 826 to 49 output tokens plus 777 reasoning, so ingestion prices 826 instead of 1603.\n\nAll tests under `posthog/test/ai` pass, including the new ones. `langchain-google-genai` isn't installed here, so the new tests use hand-built usage payloads based on the issue's example, not real library output.\n\n**The fix** is in `_parse_usage_model` in `posthog/ai/langchain/callbacks.py`. It applies when the provider is `google_genai` or the model name contains \"gemini\".\n\n**When it leaves the count alone:** it only subtracts when the output count actually includes the thinking tokens. These cases stay unchanged:\n- **Raw Gemini usage:** `candidates_token_count` never includes thinking tokens.\n- **Candidates-only counts:** I expect these from older `langchain-google-genai` and from `langchain-google-vertexai`, though I couldn't check either library here. They are recognised when input + output + reasoning equals the reported total, or when reasoning is larger than output.\n- **Other providers:** OpenAI and the rest behave as before.\n\n**Worth checking:** the model match also covers gateway names such as `google/gemini-2.5-pro`. I couldn't see `mustAddReasoningCost`, so if it doesn't add reasoning for those prefixed names, their thinking tokens would now go unpriced.\n\nI also added a patch changeset in `.sampo/changesets/`.",
+ "error": null
+}

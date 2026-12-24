@@ -1,0 +1,181 @@
+diff --git a/packages/griffelib/src/griffe/_internal/finder.py b/packages/griffelib/src/griffe/_internal/finder.py
+index 8256f2fae7be3a28464b97e9d7d904ec3f7da344..640df11bdaca10ac831b42f3106002b6b3ab6fc6 100644
+--- a/packages/griffelib/src/griffe/_internal/finder.py
++++ b/packages/griffelib/src/griffe/_internal/finder.py
+@@ -197,23 +197,16 @@ class ModuleFinder:
+                 - or unsupported .pth file
+ 
+         Returns:
+-            The name of the module, and an instance representing its (namespace) package.
++            The full dotted name of the module, and an instance representing its top-level (namespace) package.
+         """
+-        module_path: Path | list[Path]
+         if isinstance(module, Path):
+-            module_name, module_path = self._module_name_path(module)
+-            top_module_name = self._top_module_name(module_path)
+-        elif try_relative_path:
+-            try:
+-                module_name, module_path = self._module_name_path(Path(module))
+-            except FileNotFoundError:
+-                module_name = module
+-                top_module_name = module.split(".", 1)[0]
+-            else:
+-                top_module_name = self._top_module_name(module_path)
++            module_name = self._module_name(module)
+         else:
+             module_name = module
+-            top_module_name = module.split(".", 1)[0]
++            if try_relative_path:
++                with suppress(FileNotFoundError):
++                    module_name = self._module_name(Path(module))
++        top_module_name = module_name.split(".", 1)[0]
+ 
+         # Only search for actual package, let exceptions bubble up.
+         if not find_stubs_package:
+@@ -374,20 +367,28 @@ class ModuleFinder:
+             key=_module_depth,
+         )
+ 
+-    def _module_name_path(self, path: Path) -> tuple[str, Path]:
+-        # Always return absolute paths to avoid working-directory-dependent issues.
+-        path = path.absolute()
++    def _module_name(self, path: Path) -> str:
++        # Represent packages by their directory and other modules by their file stem.
+         if path.is_dir():
+-            for ext in self.accepted_py_module_extensions:
+-                module_path = path / f"__init__{ext}"
+-                if module_path.exists():
+-                    return path.name, module_path
+-            return path.name, path
+-        if path.exists():
+-            if path.stem == "__init__":
+-                return path.parent.name, path
+-            return path.stem, path
+-        raise FileNotFoundError
++            module_path = path.resolve()
++        elif path.exists():
++            module_path = path.parent.resolve()
++            if path.stem != "__init__":
++                module_path /= path.stem
++        else:
++            raise FileNotFoundError
++
++        for search_path in self.search_paths:
++            if module_path != search_path and module_path.is_relative_to(search_path):
++                break
++        else:
++            # Outside the search paths, infer a root from the highest regular package.
++            search_path = module_path.parent
++            while search_path.parent != search_path and (search_path / "__init__.py").exists():
++                search_path = search_path.parent
++            self.insert_search_path(0, search_path)
++
++        return ".".join(module_path.relative_to(search_path).parts)
+ 
+     def _contents(self, path: Path) -> list[Path]:
+         if path not in self._paths_contents:
+@@ -414,22 +415,6 @@ class ModuleFinder:
+                 if os.path.splitext(relfile)[1] in self.extensions_set:  # noqa: PTH122
+                     yield Path(root, relfile)
+ 
+-    def _top_module_name(self, path: Path) -> str:
+-        # First find if a parent is in search paths.
+-        parent_path = path if path.is_dir() else path.parent
+-        # Always resolve parent path to compare for relativeness against resolved search paths.
+-        parent_path = parent_path.resolve()
+-        for search_path in self.search_paths:
+-            with suppress(ValueError, IndexError):
+-                rel_path = parent_path.relative_to(search_path.resolve())
+-                return rel_path.parts[0]
+-        # If not, get the highest directory with an `__init__` module,
+-        # add its parent to search paths and return it.
+-        while parent_path.parent != parent_path and (parent_path.parent / "__init__.py").exists():
+-            parent_path = parent_path.parent
+-        self.insert_search_path(0, parent_path.parent)
+-        return parent_path.name
+-
+ 
+ _re_pkgresources = re.compile(r"(?:__import__\([\"']pkg_resources[\"']\).declare_namespace\(__name__\))")
+ _re_pkgutil = re.compile(r"(?:__path__ = __import__\([\"']pkgutil[\"']\).extend_path\(__path__, __name__\))")
+diff --git a/packages/griffelib/tests/test_finder.py b/packages/griffelib/tests/test_finder.py
+index 1b2558b03343bf564cd09bc24572b8eaf01a24aa..2bdfacdfb601aea6bcfb6ee23ce99700954e62cb 100644
+--- a/packages/griffelib/tests/test_finder.py
++++ b/packages/griffelib/tests/test_finder.py
+@@ -29,19 +29,19 @@ from griffe._internal.finder import _handle_editable_module, _handle_pth_file
+ 
+ 
+ @pytest.mark.parametrize(
+-    ("pypackage", "module", "add_to_search_path", "expected_top_name", "expected_top_path"),
++    ("pypackage", "module", "add_to_search_path", "expected_name", "expected_top_path"),
+     [
+-        (("a", ["b.py"]), "a/b.py", True, "a", "a/__init__.py"),
+-        (("a", ["b.py"]), "a/b.py", False, "a", "a/__init__.py"),
+-        (("a/b", ["c.py"]), "a/b/c.py", True, "a", "a"),
+-        (("a/b", ["c.py"]), "a/b/c.py", False, "b", "a/b/__init__.py"),
++        (("a", ["b.py"]), "a/b.py", True, "a.b", "a/__init__.py"),
++        (("a", ["b.py"]), "a/b.py", False, "a.b", "a/__init__.py"),
++        (("a/b", ["c.py"]), "a/b/c.py", True, "a.b.c", "a"),
++        (("a/b", ["c.py"]), "a/b/c.py", False, "b.c", "a/b/__init__.py"),
+     ],
+ )
+ def test_find_module_with_path(
+     pypackage: tuple[str, list[str]],
+     module: str,
+     add_to_search_path: bool,
+-    expected_top_name: str,
++    expected_name: str,
+     expected_top_path: str,
+ ) -> None:
+     """Check that the finder can find modules using strings and Paths.
+@@ -50,13 +50,14 @@ def test_find_module_with_path(
+         pypackage: A temporary package (metadata) on the file system (parametrized).
+         module: The module path to load (parametrized).
+         add_to_search_path: Whether to add the temporary package parent path to the finder search paths (parametrized).
+-        expected_top_name: Expected top module name (parametrized).
++        expected_name: Expected full module name (parametrized).
+         expected_top_path: Expected top module path (parametrized).
+     """
+     with temporary_pypackage(*pypackage) as tmp_package:
+         finder = ModuleFinder(search_paths=[tmp_package.tmpdir] if add_to_search_path else None)
+-        _, package = finder.find_spec(tmp_package.tmpdir / module)
+-        assert package.name == expected_top_name
++        name, package = finder.find_spec(tmp_package.tmpdir / module)
++        assert name == expected_name
++        assert package.name == expected_name.split(".", 1)[0]
+         if isinstance(package, NamespacePackage):
+             assert package.path == [tmp_package.tmpdir / expected_top_path]
+         else:
+diff --git a/packages/griffelib/tests/test_loader.py b/packages/griffelib/tests/test_loader.py
+index 5b457820595c3e0b0b3e1c12b1669f0c406c1ce1..cc83f1ae564d75f7629b7a46974c06867c4cb01f 100644
+--- a/packages/griffelib/tests/test_loader.py
++++ b/packages/griffelib/tests/test_loader.py
+@@ -19,6 +19,7 @@
+ from __future__ import annotations
+ 
+ import logging
++from contextlib import chdir
+ from textwrap import dedent
+ from typing import TYPE_CHECKING
+ 
+@@ -29,6 +30,7 @@ from griffe import (
+     ExprName,
+     Extensions,
+     GriffeLoader,
++    load,
+     temporary_inspected_package,
+     temporary_pyfile,
+     temporary_pypackage,
+@@ -333,6 +335,13 @@ def test_skip_modules_with_dots_in_filename(caplog: pytest.LogCaptureFixture) ->
+     assert any("gunicorn.conf.py" in record.message and record.levelname == "DEBUG" for record in caplog.records)
+ 
+ 
++def test_loading_subpackage_by_path() -> None:
++    """Loading a subpackage directory should return the same module as its dotted name."""
++    with temporary_pypackage("pkg", ["sub"]) as package, chdir(package.tmpdir):
++        assert load(package.path / "sub", search_paths=["."]).path == "pkg.sub"
++        assert load("pkg/sub", search_paths=["."]).path == "pkg.sub"
++
++
+ def test_nested_namespace_packages() -> None:
+     """Load a deeply nested namespace package."""
+     with temporary_pypackage("a/b/c/d", ["mod.py"]) as tmp_folder:

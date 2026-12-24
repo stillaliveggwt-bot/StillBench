@@ -1,0 +1,222 @@
+diff --git a/changelog.d/1344.changed.rst b/changelog.d/1344.changed.rst
+index 9c076fdc3c06d7185a243a9904f34732833f2395..5718fd206f62fe915162b213cf24044e2ca9b4bf 100644
+--- a/changelog.d/1344.changed.rst
++++ b/changelog.d/1344.changed.rst
+@@ -1,6 +1,6 @@
+ Changed asyncio worker threads to use a shared pool across event loops. Workers now
+ remain available after an event loop closes and retire after 10 seconds of inactivity,
+ also fixing worker leaks with manually managed event loops. At interpreter shutdown,
+-idle workers exit immediately and busy workers finish their submitted work before
+-exiting. Other application threads can continue submitting work after the main thread
+-exits.
++idle workers exit immediately and busy non-daemon workers finish their submitted work
++before exiting. Other application threads can continue submitting work after the main
++thread exits.
+diff --git a/changelog.d/abandon_on_cancel.fixed.rst b/changelog.d/abandon_on_cancel.fixed.rst
+new file mode 100644
+index 0000000000000000000000000000000000000000..9d9722353035a2a7b998adbe951eee37f39d3515
+--- /dev/null
++++ b/changelog.d/abandon_on_cancel.fixed.rst
+@@ -0,0 +1,2 @@
++Fixed worker threads abandoned with ``abandon_on_cancel=True`` blocking interpreter
++shutdown on the asyncio backend.
+diff --git a/docs/threads.rst b/docs/threads.rst
+index 633e9a7a547003e89328d44418c2c3ce8f0e461a..88cdbf669780c68dbfb3f9c0d0f2d104170183a7 100644
+--- a/docs/threads.rst
++++ b/docs/threads.rst
+@@ -173,13 +173,13 @@ Closing an event loop does not stop its workers: they can be reused by another l
+ and exit automatically after being idle for 10 seconds. Each call uses the context,
+ cancellation scope and event loop of the task that submitted it.
+ 
+-On the asyncio backend, workers are non-daemon threads. At interpreter shutdown, idle
+-workers are signaled to exit immediately and busy workers finish their submitted work
+-before exiting. This also applies to calls abandoned on cancellation.
++By default, the asyncio backend uses non-daemon worker threads. At interpreter
++shutdown, idle workers are signaled to exit immediately and busy non-daemon workers
++finish their submitted work before exiting.
+ 
+-On the Trio backend, workers are daemon threads and do not keep the Python process
+-alive. If a call is abandoned on cancellation, interpreter shutdown can terminate its
+-work before it finishes.
++Calls with ``abandon_on_cancel=True`` use daemon threads on asyncio. Trio always
++uses daemon threads. These threads do not keep the Python process alive, so on either
++backend, interpreter shutdown can terminate abandoned work before it finishes.
+ 
+ Adjusting the default maximum worker thread count
+ -------------------------------------------------
+diff --git a/src/anyio/_backends/_asyncio.py b/src/anyio/_backends/_asyncio.py
+index fa7e82d674db72df92a63336bff290c01f9d652f..37819d77c779cc5d919a47ef5dd697785eb05d0e 100644
+--- a/src/anyio/_backends/_asyncio.py
++++ b/src/anyio/_backends/_asyncio.py
+@@ -882,25 +882,33 @@ class WorkerThreadPool:
+         self.lock = threading.Lock()
+         self.workers: set[WorkerThread] = set()
+         self.idle_workers: dict[WorkerThread, None] = {}
++        self.idle_daemon_workers: dict[WorkerThread, None] = {}
+         self.stopping = False
+         self.draining = False
+ 
++    def idle_workers_for(self, daemon: bool) -> dict[WorkerThread, None]:
++        # A thread's daemon flag cannot be changed after it starts.
++        return self.idle_daemon_workers if daemon else self.idle_workers
++
+     def submit(
+         self,
+         context: Context,
+         func: Callable[[Unpack[PosArgsT]], T_Retval],
+         args: tuple[*PosArgsT],
+         cancel_scope: CancelScope,
++        *,
++        daemon: bool,
+     ) -> asyncio.Future[T_Retval]:
+         future = asyncio.Future[T_Retval]()
+         with self.lock:
+             if self.stopping:
+                 raise RuntimeError("The worker thread pool is shutting down")
+ 
+-            if self.idle_workers:
+-                worker, _ = self.idle_workers.popitem()
++            idle_workers = self.idle_workers_for(daemon)
++            if idle_workers:
++                worker, _ = idle_workers.popitem()
+             else:
+-                worker = WorkerThread(self)
++                worker = WorkerThread(self, daemon=daemon)
+                 self.workers.add(worker)
+                 try:
+                     worker.start()
+@@ -921,6 +929,7 @@ class WorkerThreadPool:
+             if not self.stopping:
+                 self.stopping = True
+                 self.idle_workers.clear()
++                self.idle_daemon_workers.clear()
+                 for worker in workers:
+                     # A job may still be queued. Leave room for the shutdown command
+                     # behind it so submitted work can finish before the worker exits.
+@@ -933,20 +942,22 @@ class WorkerThreadPool:
+     def drain(self) -> None:
+         with self.lock:
+             self.draining = True
+-            for worker in self.idle_workers:
+-                worker.queue.put_nowait(None)
++            for idle_workers in (self.idle_workers, self.idle_daemon_workers):
++                for worker in idle_workers:
++                    worker.queue.put_nowait(None)
+ 
+-            self.idle_workers.clear()
++                idle_workers.clear()
+ 
+ 
+ class WorkerThread(Thread):
+-    def __init__(self, pool: WorkerThreadPool):
++    def __init__(self, pool: WorkerThreadPool, *, daemon: bool):
+         kwargs: dict[str, Any] = {}
+         if sys.version_info >= (3, 14):
+             kwargs["context"] = Context()
+ 
+-        super().__init__(name="AnyIO worker thread", daemon=False, **kwargs)
++        super().__init__(name="AnyIO worker thread", daemon=daemon, **kwargs)
+         self.pool = pool
++        self._idle_workers = pool.idle_workers_for(daemon)
+         self.queue: Queue[
+             tuple[Context, Callable, tuple, asyncio.Future, CancelScope] | None
+         ] = Queue(2)
+@@ -988,7 +999,7 @@ class WorkerThread(Thread):
+         with self.pool.lock:
+             retire = self.pool.stopping or self.pool.draining
+             if not retire:
+-                self.pool.idle_workers[self] = None
++                self._idle_workers[self] = None
+ 
+         try:
+             loop.call_soon_threadsafe(self._report_result, future, result, exception)
+@@ -1010,8 +1021,8 @@ class WorkerThread(Thread):
+                     # Assignment and retirement use the same lock: if a submitter
+                     # already selected us, its queued job must still be processed.
+                     with self.pool.lock:
+-                        if self in self.pool.idle_workers:
+-                            del self.pool.idle_workers[self]
++                        if self in self._idle_workers:
++                            del self._idle_workers[self]
+                             return
+ 
+                     continue
+@@ -1027,7 +1038,7 @@ class WorkerThread(Thread):
+                     self.queue.task_done()
+         finally:
+             with self.pool.lock:
+-                self.pool.idle_workers.pop(self, None)
++                self._idle_workers.pop(self, None)
+                 self.pool.workers.discard(self)
+ 
+ 
+@@ -2647,7 +2658,9 @@ class AsyncIOBackend(AsyncBackend):
+                 else:
+                     worker_scope = scope._parent_scope
+ 
+-                return await _threadpool.submit(context, func, args, worker_scope)
++                return await _threadpool.submit(
++                    context, func, args, worker_scope, daemon=abandon_on_cancel
++                )
+ 
+     @classmethod
+     def check_cancelled(cls) -> None:
+diff --git a/tests/test_to_thread.py b/tests/test_to_thread.py
+index dbc48948696b030b3c1b308bd0c087c2cb0cdf71..8cf5f5c314ffb7c351cf405f3fdf6c4b2fa52058 100644
+--- a/tests/test_to_thread.py
++++ b/tests/test_to_thread.py
+@@ -254,6 +254,26 @@ def test_asyncio_worker_pool_interpreter_shutdown(
+     assert "Exception in thread" not in process.stderr
+ 
+ 
++def test_asyncio_abandoned_worker_does_not_block_shutdown() -> None:
++    script = dedent("""
++        import threading
++        import anyio
++
++        def worker(scope):
++            anyio.from_thread.run_sync(scope.cancel)
++            threading.Event().wait()
++
++        async def main():
++            # Leave a non-daemon worker idle before submitting the abandonable job.
++            await anyio.to_thread.run_sync(int)
++            with anyio.CancelScope() as scope:
++                await anyio.to_thread.run_sync(worker, scope, abandon_on_cancel=True)
++
++        anyio.run(main)
++    """)
++    subprocess.run([sys.executable, "-c", script], check=True, timeout=10)
++
++
+ @pytest.mark.parametrize("anyio_backend", asyncio_params)
+ @pytest.mark.parametrize("queued_job", [False, True], ids=["running", "queued"])
+ async def test_asyncio_worker_pool_shutdown(
+@@ -437,6 +457,7 @@ def test_asyncio_worker_thread_loop_closed_during_result_report(
+     result_report_started = threading.Event()
+     release_result_report = threading.Event()
+     worker_threads: list[threading.Thread] = []
++    run_sync = partial(to_thread.run_sync, abandon_on_cancel=True)
+ 
+     def thread_worker() -> None:
+         worker_threads.append(threading.current_thread())
+@@ -462,9 +483,7 @@ def test_asyncio_worker_thread_loop_closed_during_result_report(
+             side_effect=synchronized_call_soon_threadsafe,
+         )
+         async with create_task_group() as task_group:
+-            task_group.start_soon(
+-                partial(to_thread.run_sync, thread_worker, abandon_on_cancel=True)
+-            )
++            task_group.start_soon(run_sync, thread_worker)
+             while not worker_started.is_set():
+                 await checkpoint()
+ 
+@@ -481,7 +500,7 @@ def test_asyncio_worker_thread_loop_closed_during_result_report(
+         release_result_report.set()
+ 
+     worker_threads[0].queue.join()  # type: ignore[attr-defined]
+-    assert anyio.run(to_thread.run_sync, threading.current_thread) is worker_threads[0]
++    assert anyio.run(run_sync, threading.current_thread) is worker_threads[0]
+ 
+ 
+ async def test_cancel_wait_on_thread() -> None:

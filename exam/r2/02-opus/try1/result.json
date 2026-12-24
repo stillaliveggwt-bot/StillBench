@@ -1,0 +1,37 @@
+{
+ "task": "googleapis__python-genai-3416",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:3976a8b6764580dcccc859790b8a0bd34b94df2e29811d91e8e77e2bd8fab8fe",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:19:09Z",
+ "seconds": 188.8,
+ "exit": 0,
+ "turns": 9,
+ "commands": 8,
+ "tokens": {
+  "input": 14,
+  "cache_read": 140580,
+  "cache_write": 32067,
+  "output": 10289
+ },
+ "cost": 0.4905,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 6156,
+ "reply": "I fixed the race by making the deferred Pydantic model builds in `google/genai/_common.py` run one thread at a time. `defer_build=True` stays, so imports are still fast.\n\n**Cause:** building a model on first use wasn't thread safe in the older Pydantic versions the SDK supports. From what I know of that older code, a second thread could delete the validator the first had just built. The model then fell back to one with no fields, which gives the \"Extra inputs are not permitted\" error.\n\n**Fix:**\n- The SDK's `BaseModel` now overrides `model_rebuild`, which Pydantic calls for every deferred build, and takes a lock around it. Models that are already built skip the lock.\n- If Pydantic has its own build lock, as the installed 2.14.4 does, the SDK shares it. This avoids deadlocks when a user's model refers to one of ours.\n- The names Pydantic looks up in the caller's scope still resolve as before.\n\n**Testing:**\n- **Reproduction:** I couldn't reproduce the error directly, because the installed Pydantic 2.14.4 already guards against it and no older version was available offline. The new test in `test_common.py` instead imitates the older behaviour with many threads; it fails without the fix and passes with it.\n- **Other new test:** a second test covers the name lookup.\n- **Common tests:** all of them pass.\n- **Wider suites:** the types, transformers, AFC, imports, chats, client, live and errors tests give the same results with and without the change. That includes 260 failures and 18 errors that were already there; at least one of those errors is a missing `PIL` package.\n- **Not run:** `mypy` isn't installed here, so the new type annotations haven't been checked.",
+ "error": null
+}

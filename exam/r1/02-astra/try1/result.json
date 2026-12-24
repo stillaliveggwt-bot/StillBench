@@ -1,0 +1,36 @@
+{
+ "task": "aws-powertools__powertools-lambda-python-8914",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:a92a5843819004f7334c14762a00dbd949c22a216aa9518f6f21696c1b53c682",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T05:54:16Z",
+ "seconds": 74.1,
+ "exit": 0,
+ "turns": 11,
+ "commands": 10,
+ "tokens": {
+  "input": 18257,
+  "cache_read": 100968,
+  "cache_write": 0,
+  "output": 2029
+ },
+ "cost": 0.2676,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 5992,
+ "reply": "Fixed `SNSMessage` to support both Lambda and SQS URL key spellings. Missing optional fields now return `None`, and missing message attributes return `{}`.\n\nAdded regression tests for standard and FIFO SNS-to-SQS notifications and updated documentation.\n\nAll 242 data class tests passed, along with lint and type checks.",
+ "error": null
+}

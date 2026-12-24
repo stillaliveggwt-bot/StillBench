@@ -1,0 +1,66 @@
+diff --git a/docs/run/opentelemetry.md b/docs/run/opentelemetry.md
+index 49bc2ea04b9ce5155a5fe2ce7e0ab717c2b0a882..f7262288a21a7b91e18dd1f99bff360779df6763 100644
+--- a/docs/run/opentelemetry.md
++++ b/docs/run/opentelemetry.md
+@@ -23,7 +23,9 @@ Each span carries a few attributes:
+ 
+ * `mcp.method.name` and `mcp.protocol.version`, on every span.
+ * `jsonrpc.request.id`, on a request (a notification has none).
+-* A handler that raises sets the span status to error. So does a tool result with `is_error=True`.
++* A handler that raises sets the span status to error. When a tool returns `is_error=True`,
++  both the client and server spans record status `ERROR` and `error.type` set to `tool_error`,
++  even though the JSON-RPC request succeeded.
+ 
+ And because tracing a tool call is such a common thing to want, `tools/call` spans speak
+ OpenTelemetry's [GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/):
+diff --git a/src/mcp/shared/jsonrpc_dispatcher.py b/src/mcp/shared/jsonrpc_dispatcher.py
+index 223373da0f69df50c94a15fd970b04ad3e433192..96f7e3fa8fc04ce5c585b5bb1f3b1bb272b6334b 100644
+--- a/src/mcp/shared/jsonrpc_dispatcher.py
++++ b/src/mcp/shared/jsonrpc_dispatcher.py
+@@ -418,6 +418,9 @@ class JSONRPCDispatcher(Dispatcher[TransportT]):
+                     code = str(outcome.code)
+                     span.set_attributes({"error.type": code, "rpc.response.status_code": code})
+                     span.set_status(StatusCode.ERROR, outcome.message)
++                elif method == "tools/call" and isinstance(outcome, dict) and outcome.get("isError") is True:
++                    span.set_attribute("error.type", "tool_error")
++                    span.set_status(StatusCode.ERROR)
+         except TimeoutError:
+             if not timeout_armed:
+                 # The clock starts only after the write, so this TimeoutError is the
+diff --git a/tests/shared/test_otel.py b/tests/shared/test_otel.py
+index a26d2fd40c4149ea1ae36420f8e97eab62ff9340..df0f27cc38ff521c83a77407d5b19e353e9d88a4 100644
+--- a/tests/shared/test_otel.py
++++ b/tests/shared/test_otel.py
+@@ -91,3 +91,32 @@ async def test_client_span_records_error_status_when_peer_answers_with_jsonrpc_e
+     assert failed.attributes is not None
+     assert failed.attributes["error.type"] == str(types.INVALID_PARAMS)
+     assert failed.attributes["rpc.response.status_code"] == str(types.INVALID_PARAMS)
++
++
++@pytest.mark.parametrize("is_error", [True, False])
++async def test_client_and_server_spans_reflect_tool_result_error(capfire: CaptureLogfire, is_error: bool) -> None:
++    """OTel MCP conventions distinguish tool errors from JSON-RPC errors on both ends of a call."""
++    server = MCPServer("test")
++
++    @server.tool()
++    def probe() -> types.CallToolResult:
++        return types.CallToolResult(content=[], is_error=is_error)
++
++    async with Client(server, mode="legacy") as client:
++        result = await client.call_tool("probe")
++
++    assert result.is_error is is_error
++    spans = {
++        span.name: span
++        for span in capfire.exporter.exported_spans
++        if (span.attributes or {}).get("logfire.span_type") != "pending_span"
++    }
++    for span in (spans["MCP send tools/call probe"], spans["tools/call probe"]):
++        assert span.attributes is not None
++        assert "rpc.response.status_code" not in span.attributes
++        if is_error:
++            assert span.status.status_code == StatusCode.ERROR
++            assert span.attributes["error.type"] == "tool_error"
++        else:
++            assert span.status.status_code == StatusCode.UNSET
++            assert "error.type" not in span.attributes

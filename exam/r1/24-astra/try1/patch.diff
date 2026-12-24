@@ -1,0 +1,60 @@
+diff --git a/piplicenses/output/tables.py b/piplicenses/output/tables.py
+index 8078d565ed805206e74ab0d6ea0ad25c455b2e7f..64e7f3b48b6ca1f6a5a431d4f0ae702ca26dff78 100644
+--- a/piplicenses/output/tables.py
++++ b/piplicenses/output/tables.py
+@@ -193,16 +193,10 @@ def create_licenses_table(
+                     cast(str, pkg["license_metadata"]),
+                     cast(str, pkg["license_expression"]),
+                 )
+-                _sorted_license_set = (
+-                    sorted(license_set) if license_set else []
++                licenses = sorted(
++                    name for name in license_set if name is not None
+                 )
+-                _normalized_license_set = {
+-                    normal_item
+-                    for normal_item in _sorted_license_set
+-                    if normal_item is not None
+-                }
+-                license_str = "; ".join(_normalized_license_set)
+-                row.append(license_str)
++                row.append("; ".join(licenses))
+             elif field == "License-Classifier":
+                 row.append(
+                     "; ".join(sorted(pkg["license_classifier"]))
+diff --git a/test_piplicenses.py b/test_piplicenses.py
+index 24acfc85357e4503681eede2bfe53172256a902a..57a7c55d1207547ca942aa92039b231cab32a937 100644
+--- a/test_piplicenses.py
++++ b/test_piplicenses.py
+@@ -1080,6 +1080,31 @@ class TestGetLicenses(CommandLineTestCase):
+         expected_header = '"Name","Version","License","Author"'
+         self.assertEqual(obtained_header, expected_header)
+ 
++    def test_csv_mixed_licenses_are_sorted_and_unique(self) -> None:
++        args = self.parser.parse_args(["--from=mixed", "--format=csv"])
++        package = {
++            "name": "example",
++            "version": "1.0",
++            "license_classifier": [
++                "Mozilla Public License 2.0 (MPL 2.0)",
++                "MIT License",
++                "BSD License",
++                "Apache Software License",
++            ],
++            "license_metadata": "MIT License",
++            "license_expression": LICENSE_UNKNOWN,
++        }
++        with patch(
++            "piplicenses.output.tables.get_packages", return_value=[package]
++        ):
++            output = create_output_string(args)
++
++        self.assertEqual(
++            output.splitlines()[1],
++            '"example","1.0","Apache Software License; BSD License; '
++            'MIT License; Mozilla Public License 2.0 (MPL 2.0)"',
++        )
++
+     def test_summary(self) -> None:
+         summary_args = ["--summary"]
+         args = self.parser.parse_args(summary_args)

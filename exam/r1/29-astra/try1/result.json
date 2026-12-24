@@ -1,0 +1,36 @@
+{
+ "task": "miso-belica__jusText-96",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:0260a6e758098ad3e1bca6138cb3fa4ccfb71f1bf640cf182bffd8e588201f26",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:44:03Z",
+ "seconds": 198.5,
+ "exit": 0,
+ "turns": 25,
+ "commands": 24,
+ "tokens": {
+  "input": 32545,
+  "cache_read": 495842,
+  "cache_write": 0,
+  "output": 5897
+ },
+ "cost": 0.6946,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 12722,
+ "reply": "Fixed paragraph separation around HTML5 block elements, `<ol>`, `<hr>`, and removed elements. Added regression tests and updated the documentation and Unreleased changelog.\n\nAll 187 tests pass, and lint and formatting checks pass.",
+ "error": null
+}

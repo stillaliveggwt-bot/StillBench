@@ -1,0 +1,123 @@
+diff --git a/aws_lambda_powertools/utilities/data_classes/sns_event.py b/aws_lambda_powertools/utilities/data_classes/sns_event.py
+index 828b6e18264d30034253c240439e6261c170b2dc..22cf0e7bfd2335de3494b0d66db8000651d7b781 100644
+--- a/aws_lambda_powertools/utilities/data_classes/sns_event.py
++++ b/aws_lambda_powertools/utilities/data_classes/sns_event.py
+@@ -23,9 +23,9 @@ class SNSMessageAttribute(DictWrapper):
+ 
+ class SNSMessage(DictWrapper):
+     @property
+-    def signature_version(self) -> str:
++    def signature_version(self) -> str | None:
+         """Version of the Amazon SNS signature used."""
+-        return self["SignatureVersion"]
++        return self.get("SignatureVersion")
+ 
+     @property
+     def timestamp(self) -> str:
+@@ -33,14 +33,16 @@ class SNSMessage(DictWrapper):
+         return self["Timestamp"]
+ 
+     @property
+-    def signature(self) -> str:
++    def signature(self) -> str | None:
+         """Base64-encoded "SHA1withRSA" signature of the Message, MessageId, Type, Timestamp, and TopicArn values."""
+-        return self["Signature"]
++        return self.get("Signature")
+ 
+     @property
+-    def signing_cert_url(self) -> str:
++    def signing_cert_url(self) -> str | None:
+         """The URL to the certificate that was used to sign the message."""
+-        return self["SigningCertUrl"]
++        if "SigningCertUrl" in self:
++            return self["SigningCertUrl"]
++        return self.get("SigningCertURL")
+ 
+     @property
+     def message_id(self) -> str:
+@@ -56,7 +58,8 @@ class SNSMessage(DictWrapper):
+ 
+     @property
+     def message_attributes(self) -> dict[str, SNSMessageAttribute]:
+-        return {k: SNSMessageAttribute(v) for (k, v) in self["MessageAttributes"].items()}
++        attributes = self.get("MessageAttributes") or {}
++        return {k: SNSMessageAttribute(v) for k, v in attributes.items()}
+ 
+     @property
+     def get_type(self) -> str:
+@@ -71,7 +74,9 @@ class SNSMessage(DictWrapper):
+         """A URL that you can use to unsubscribe the endpoint from this topic.
+ 
+         If you visit this URL, Amazon SNS unsubscribes the endpoint and stops sending notifications to this endpoint."""
+-        return self["UnsubscribeUrl"]
++        if "UnsubscribeUrl" in self:
++            return self["UnsubscribeUrl"]
++        return self["UnsubscribeURL"]
+ 
+     @property
+     def topic_arn(self) -> str:
+@@ -79,9 +84,9 @@ class SNSMessage(DictWrapper):
+         return self["TopicArn"]
+ 
+     @property
+-    def subject(self) -> str:
++    def subject(self) -> str | None:
+         """The Subject parameter specified when the notification was published to the topic."""
+-        return self["Subject"]
++        return self.get("Subject")
+ 
+ 
+ class SNSEventRecord(DictWrapper):
+diff --git a/docs/utilities/data_classes.md b/docs/utilities/data_classes.md
+index 2f580c1686274a9c2dd818a312a93f60c9892316..228de350f667034577786b70bcd419d017b51f31 100644
+--- a/docs/utilities/data_classes.md
++++ b/docs/utilities/data_classes.md
+@@ -818,6 +818,10 @@ The integration with Simple Queue Service (SQS) enables serverless queue process
+     --8<-- "tests/events/sqsEvent.json"
+     ```
+ 
++If an SNS subscription delivers notifications to the queue with raw message delivery disabled, use `record.decoded_nested_sns_event` to read the `SNSMessage`. When the publisher omits the subject or message attributes, `subject` returns `None` and `message_attributes` returns an empty dictionary.
++
++For FIFO topics with content-based deduplication, SNS omits the signing information. In that case, `signature`, `signature_version`, and `signing_cert_url` return `None`.
++
+ ### VPC Lattice V2
+ 
+ You can register your Lambda functions as targets within an Amazon VPC Lattice service network. By doing this, your Lambda function becomes a service within the network, and clients that have access to the VPC Lattice service network can call your service using [Payload V2](https://docs.aws.amazon.com/lambda/latest/dg/services-vpc-lattice.html#vpc-lattice-receiving-events){target="_blank"}.
+diff --git a/examples/event_sources/src/sqs_event.py b/examples/event_sources/src/sqs_event.py
+index b38e214fbcaf2eabf8bd941fa939e975b791b136..7b490278dcf6cc0066420f51047f2dcb4792f54d 100644
+--- a/examples/event_sources/src/sqs_event.py
++++ b/examples/event_sources/src/sqs_event.py
+@@ -13,6 +13,7 @@ def lambda_handler(event: SQSEvent, context):
+ 
+ 
+ def process_record(record: SQSRecord):
++    # For SNS notifications with raw message delivery disabled, use record.decoded_nested_sns_event.message instead.
+     message = record.body
+     message_id = record.message_id
+     return message, message_id
+diff --git a/tests/unit/data_classes/required_dependencies/test_sqs_event.py b/tests/unit/data_classes/required_dependencies/test_sqs_event.py
+index 7ac420939881daa14f9012598652f3ad823a9cc2..60e10b60926f2a2b9189709488b70e0cb97293b5 100644
+--- a/tests/unit/data_classes/required_dependencies/test_sqs_event.py
++++ b/tests/unit/data_classes/required_dependencies/test_sqs_event.py
+@@ -166,6 +166,21 @@ def test_decode_nested_sns_event():
+     assert message["username"] == raw_message["username"]
+ 
+ 
++@pytest.mark.parametrize("event_name", ["snsSqsEvent.json", "snsSqsFifoEvent.json"])
++def test_nested_sns_notification_urls_and_optional_fields(event_name):
++    raw_event = load_event(event_name)
++    raw_body = json.loads(raw_event["Records"][0]["body"])
++
++    sns_message = next(SQSEvent(raw_event).records).decoded_nested_sns_event
++
++    assert sns_message.unsubscribe_url == raw_body["UnsubscribeURL"]
++    assert sns_message.signing_cert_url == raw_body.get("SigningCertURL")
++    assert sns_message.signature == raw_body.get("Signature")
++    assert sns_message.signature_version == raw_body.get("SignatureVersion")
++    assert sns_message.subject is None
++    assert sns_message.message_attributes == {}
++
++
+ def test_sqs_event_typing():
+     attributes = SQSMessageAttributes({"key": {"stringValue": "value", "dataType": "String"}})
+ 

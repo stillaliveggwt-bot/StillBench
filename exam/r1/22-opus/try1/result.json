@@ -1,0 +1,37 @@
+{
+ "task": "Arize-ai__openinference-4617",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:cfb1dd646141d6d38690ba08243f7afc5a0cdaf012f1ed946fc1c4fd667e366f",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:35:24Z",
+ "seconds": 44.7,
+ "exit": 0,
+ "turns": 5,
+ "commands": 4,
+ "tokens": {
+  "input": 8,
+  "cache_read": 35441,
+  "cache_write": 22356,
+  "output": 3884
+ },
+ "cost": 0.2636,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 6595,
+ "reply": "Streamed smolagents runs now record the final answer as the AGENT span's `output.value`, the same as non-streaming runs. All 60 tests in the package pass, along with the `ruff` checks. I didn't get a type check: `mypy src` stopped on a duplicate module path error before checking anything.\n\n**Fix (`_wrappers.py`)**\n- The stream wrapper now picks out the `FinalAnswerStep` event and records `str(step.output)`. Empty and `None` answers are handled too.\n- If a run ends without a final answer, such as an error or a stream closed early, it still falls back to the old behaviour. In those cases `output.value` still contains the joined event text, which can include prompt content.\n- I match the step by class name instead of importing it, because the instrumentor also declares support for older smolagents versions that may not have that class.\n\n**Tests**\n- I tightened the streaming assertion in `test_streaming_and_non_streaming_code_agent_runs` to expect the exact answer.\n- New tests check that streaming and non-streaming runs record the same output for several answer types, and that closing a stream early uses the fallback.\n\nThe early-close test prints a \"generator ignored GeneratorExit\" warning. It comes from smolagents' own `_run_stream` generator when it is closed partway through, not from this change.",
+ "error": null
+}

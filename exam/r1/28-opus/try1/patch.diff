@@ -1,0 +1,79 @@
+diff --git a/docs/changelog/pep723-dependency-spans-lines.bugfix.rst b/docs/changelog/pep723-dependency-spans-lines.bugfix.rst
+new file mode 100644
+index 0000000000000000000000000000000000000000..08871c3e80eddb453cbdfedb675d2827feb20489
+--- /dev/null
++++ b/docs/changelog/pep723-dependency-spans-lines.bugfix.rst
+@@ -0,0 +1,2 @@
++Reject a :PEP:`723` script dependency that contains a line break or ends in a backslash. A direct URL ending in a
++backslash merged with the next entry, so pip received one mangled requirement.
+diff --git a/docs/explanation.rst b/docs/explanation.rst
+index 998cef9c1c343f3ae29f241bc402d6466a5c15bc..b9566db9aa58c798f5c41a5b1bd4a28cf097e012 100644
+--- a/docs/explanation.rst
++++ b/docs/explanation.rst
+@@ -323,8 +323,9 @@ key — no ``deps`` or ``base_python`` duplication. Both ``requires-python`` and
+ 723 spec; omitting ``requires-python`` uses the host Python, and omitting ``dependencies`` installs nothing. Removing
+ the last dependency from a previously used script recreates its environment on the next run.
+ 
+-Before installing, tox checks that ``dependencies`` is a list of valid :PEP:`508` requirement strings. Invalid entries
+-fail before tox passes the dependencies to pip. ``--skip-env-install`` bypasses installation and this check.
++Before installing, tox checks that ``dependencies`` is a list of valid :PEP:`508` requirement strings, none of which
++contains a line break or ends in a backslash. Invalid entries fail before tox passes the dependencies to pip.
++``--skip-env-install`` bypasses installation and this check.
+ 
+ **How it differs from the default runner:** the ``virtualenv-pep-723`` runner skips ``PythonRun`` in the class
+ hierarchy. Config keys like ``deps``, ``extras``, ``dependency_groups``, and ``pylock`` are structurally absent — they
+diff --git a/src/tox/tox_env/python/pep723.py b/src/tox/tox_env/python/pep723.py
+index dafc017ca0e8d8015405361c711f7d6a87bab5b2..23de5f96fc6b3a5074c10e4e99b50306f1b0b6d5 100644
+--- a/src/tox/tox_env/python/pep723.py
++++ b/src/tox/tox_env/python/pep723.py
+@@ -11,6 +11,7 @@ __lazy_modules__ = [
+     "tomllib",
+     "tox.config.types",
+     "tox.tox_env.errors",
++    f"{__spec__.parent}.pip.req.file",  # ty: ignore[missing-union-attribute]  # imported modules have a spec
+     f"{__spec__.parent}.pip.req_file",  # ty: ignore[missing-union-attribute]  # imported modules have a spec
+     f"{__spec__.parent}.runner",  # ty: ignore[missing-union-attribute]  # imported modules have a spec
+ ]
+@@ -32,6 +33,7 @@ from tox.tox_env.runner import RunToxEnv
+ from tox.util.typing_compat import override
+ 
+ from .api import Python
++from .pip.req.file import spans_lines
+ from .pip.req_file import PythonDeps
+ from .runner import add_skip_missing_interpreters_to_core, add_skip_missing_interpreters_to_env
+ 
+@@ -128,6 +130,13 @@ class Pep723Mixin(Python, RunToxEnv):
+             except (InvalidRequirement, TypeError) as exc:
+                 msg = f"invalid dependency {dependency!r} in {self.conf['script']}: {exc}"
+                 raise Fail(msg) from exc
++            # packaging can accept these in a direct URL, but pip reads the entries as requirements file lines
++            if spans_lines(dependency):
++                msg = (
++                    f"invalid dependency {dependency!r} in {self.conf['script']}: "
++                    "a dependency cannot contain a line break or end in a backslash"
++                )
++                raise Fail(msg)
+         section = type(self).__name__
+         if dependencies or self.cache.has(section, "deps"):
+             requirements = PythonDeps(
+diff --git a/tests/tox_env/python/virtual_env/test_pep723.py b/tests/tox_env/python/virtual_env/test_pep723.py
+index 21f95683c82b15177ab9f09512dab67a664ea018..fa4d907b9674c5c227ddaf1e014f59f3ccce7b5b 100644
+--- a/tests/tox_env/python/virtual_env/test_pep723.py
++++ b/tests/tox_env/python/virtual_env/test_pep723.py
+@@ -155,11 +155,15 @@ def test_invalid_script_metadata(tox_project: ToxProjectCreator, script: str) ->
+         pytest.param("--find-links http://127.0.0.1:18931/stolen/${DEPLOY_TOKEN}/", id="option-with-env-var"),
+         pytest.param("-e .", id="editable"),
+         pytest.param("demo-pkg\n--index-url http://127.0.0.1:18931/simple", id="line-break"),
++        pytest.param("demo-pkg @ https://example.com/demo_pkg-1.0-py3-none-any.whl\nother>=2", id="url-line-break"),
++        pytest.param("demo-pkg @ https://example.com/demo_pkg-1.0-py3-none-any.whl\\", id="url-trailing-backslash"),
++        pytest.param("demo-pkg\n", id="trailing-line-break"),
+         pytest.param(42, id="non-string"),
+     ],
+ )
+ def test_invalid_dependency_fails_before_install(tox_project: ToxProjectCreator, dependency: str | int) -> None:
+-    script: Final[str] = f"# /// script\n# dependencies = {json.dumps(['demo-pkg', dependency])}\n# ///\nprint('ok')\n"
++    dependencies: Final[str] = json.dumps(["demo-pkg", dependency, "last-pkg"])
++    script: Final[str] = f"# /// script\n# dependencies = {dependencies}\n# ///\nprint('ok')\n"
+     result, execute_calls = _run(tox_project, {"tox.ini": _tox_ini(), "check.py": script})
+     result.assert_failed(1)
+     assert f"invalid dependency {dependency!r}" in result.out, result.out

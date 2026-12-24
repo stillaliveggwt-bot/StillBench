@@ -1,0 +1,37 @@
+{
+ "task": "tox-dev__tox-4696",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:0ee6a2070f54117b56b3ebdac99f33174283a31c04cc12ecd6b5e7000717c5fa",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:04:16Z",
+ "seconds": 98.4,
+ "exit": 0,
+ "turns": 8,
+ "commands": 7,
+ "tokens": {
+  "input": 8,
+  "cache_read": 43308,
+  "cache_write": 32419,
+  "output": 4776
+ },
+ "cost": 0.3636,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 7183,
+ "reply": "I fixed the bug: a key set after several env files now beats all of them, in both TOML and INI. A key set between two files still loses to the later file if that file sets it too.\n\n- **Fix** (`src/tox/config/set_env.py`): tox now records how many file entries come before each key's last assignment. A file can only set a key if it comes after that assignment. This replaces the per-file `keys_after_file` sets, which only recorded a key against the last file before it.\n- **Tests** (`tests/config/test_set_env.py`): I added a parametrized test for INI and TOML with keys before, between and after two or three files.\n- **Changelog**: I added `docs/changelog/set-env-multiple-files-later-key.bugfix.rst`.\n\nWith the issue's two-file setup, `tox config` now shows `SUITE=unit` in both formats. It also does when the TOML list starts with a `ref`, or when an INI environment includes another one's `set_env`. I checked this through `tox config` rather than the issue's `tox run` commands.\n\nIn `tests/config`, 2524 tests passed and 8 were skipped. `test_argcomplete.py` and `test_completion_expansion.py` couldn't be loaded because `argcomplete` isn't installed here. I didn't run the rest of the test suite.\n\nWhile testing, I found that a TOML `ref` inside a `set_env` list fails to load if it points to a `set_env` that is itself a list. It is a type error about nested lists, separate from this issue, so I left it alone.",
+ "error": null
+}

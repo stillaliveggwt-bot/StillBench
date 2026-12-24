@@ -1,0 +1,276 @@
+diff --git a/aws_lambda_powertools/utilities/parameters/base.py b/aws_lambda_powertools/utilities/parameters/base.py
+index 348d6342de63ac4f0f22b38b11e6312627c7f327..b336eac5efb69898344da9d67416f4522f632cb0 100644
+--- a/aws_lambda_powertools/utilities/parameters/base.py
++++ b/aws_lambda_powertools/utilities/parameters/base.py
+@@ -15,6 +15,7 @@ from datetime import datetime, timedelta
+ from typing import TYPE_CHECKING, Any, NamedTuple, cast, overload
+ 
+ from aws_lambda_powertools.shared import constants, user_agent
++from aws_lambda_powertools.shared.functions import strtobool
+ from aws_lambda_powertools.utilities.parameters.exceptions import GetParameterError, TransformParameterError
+ from aws_lambda_powertools.warnings import PowertoolsUserWarning
+ 
+@@ -308,6 +309,40 @@ def resolve_parameters_max_age(choice: int | None) -> int:
+         return int(DEFAULT_MAX_AGE_SECS)
+ 
+ 
++def resolve_parameters_ssm_decrypt(choice: bool | None) -> bool:
++    """
++    Resolve the SSM decrypt option against the ``POWERTOOLS_PARAMETERS_SSM_DECRYPT`` environment variable.
++
++    An explicit ``choice`` always wins. Otherwise the environment variable is used, and an
++    empty or non-boolean value is ignored with a :class:`PowertoolsUserWarning`, falling back
++    to no decryption, rather than crashing every lookup (ADR 0006: warn now, harden in a future major).
++
++    Parameters
++    ----------
++    choice : bool | None
++        Explicit decrypt option passed by the caller, taking precedence over the environment.
++
++    Returns
++    -------
++    bool
++        Whether SSM parameters should be decrypted.
++    """
++    if choice is not None:
++        return choice
++
++    env = os.getenv(constants.PARAMETERS_SSM_DECRYPT_ENV, "false")
++    try:
++        return strtobool(env)
++    except ValueError:
++        warnings.warn(
++            f"Ignoring invalid {constants.PARAMETERS_SSM_DECRYPT_ENV} value {env!r}; "
++            "falling back to the default of False (no decryption).",
++            category=PowertoolsUserWarning,
++            stacklevel=3,
++        )
++        return False
++
++
+ def get_transform_method(value: str, transform: TransformOptions = None) -> Callable[..., Any]:
+     """
+     Determine the transform method
+diff --git a/aws_lambda_powertools/utilities/parameters/ssm.py b/aws_lambda_powertools/utilities/parameters/ssm.py
+index 35b56d4c0891cc19be353c71d894e32c03d5dfc4..4219f649938630ba362c0a7ed8cad83015e32a9f 100644
+--- a/aws_lambda_powertools/utilities/parameters/ssm.py
++++ b/aws_lambda_powertools/utilities/parameters/ssm.py
+@@ -5,20 +5,16 @@ AWS SSM Parameter retrieval and caching utility
+ from __future__ import annotations
+ 
+ import logging
+-import os
+ import warnings
+ from typing import TYPE_CHECKING, Any, Literal, overload
+ 
+ import boto3
+ 
+-from aws_lambda_powertools.shared import constants
+-from aws_lambda_powertools.shared.functions import (
+-    resolve_truthy_env_var_choice,
+-    slice_dictionary,
+-)
++from aws_lambda_powertools.shared.functions import slice_dictionary
+ from aws_lambda_powertools.utilities.parameters.base import (
+     BaseProvider,
+     resolve_parameters_max_age,
++    resolve_parameters_ssm_decrypt,
+     transform_value,
+ )
+ from aws_lambda_powertools.utilities.parameters.constants import (
+@@ -183,10 +179,7 @@ class SSMProvider(BaseProvider):
+         max_age = resolve_parameters_max_age(choice=max_age)
+ 
+         # If decrypt is not set, resolve it from the environment variable, defaulting to False
+-        decrypt = resolve_truthy_env_var_choice(
+-            env=os.getenv(constants.PARAMETERS_SSM_DECRYPT_ENV, "false"),
+-            choice=decrypt,
+-        )
++        decrypt = resolve_parameters_ssm_decrypt(choice=decrypt)
+ 
+         sdk_options["decrypt"] = decrypt
+         sdk_options["recursive"] = recursive
+@@ -237,10 +230,7 @@ class SSMProvider(BaseProvider):
+         max_age = resolve_parameters_max_age(choice=max_age)
+ 
+         # If decrypt is not set, resolve it from the environment variable, defaulting to False
+-        decrypt = resolve_truthy_env_var_choice(
+-            env=os.getenv(constants.PARAMETERS_SSM_DECRYPT_ENV, "false"),
+-            choice=decrypt,
+-        )
++        decrypt = resolve_parameters_ssm_decrypt(choice=decrypt)
+ 
+         # Add to `decrypt` sdk_options to we can have an explicit option for this
+         sdk_options["decrypt"] = decrypt
+@@ -492,10 +482,7 @@ class SSMProvider(BaseProvider):
+         max_age = resolve_parameters_max_age(choice=max_age)
+ 
+         # If decrypt is not set, resolve it from the environment variable, defaulting to False
+-        decrypt = resolve_truthy_env_var_choice(
+-            env=os.getenv(constants.PARAMETERS_SSM_DECRYPT_ENV, "false"),
+-            choice=decrypt,
+-        )
++        decrypt = resolve_parameters_ssm_decrypt(choice=decrypt)
+ 
+         # Init potential batch/decrypt batch responses and errors
+         batch_ret: dict[str, Any] = {}
+@@ -883,10 +870,7 @@ def get_parameter(
+     max_age = resolve_parameters_max_age(choice=max_age)
+ 
+     # If decrypt is not set, resolve it from the environment variable, defaulting to False
+-    decrypt = resolve_truthy_env_var_choice(
+-        env=os.getenv(constants.PARAMETERS_SSM_DECRYPT_ENV, "false"),
+-        choice=decrypt,
+-    )
++    decrypt = resolve_parameters_ssm_decrypt(choice=decrypt)
+ 
+     return DEFAULT_PROVIDERS["ssm"].get(
+         name=name,
+@@ -1021,10 +1005,7 @@ def get_parameters(
+     max_age = resolve_parameters_max_age(choice=max_age)
+ 
+     # If decrypt is not set, resolve it from the environment variable, defaulting to False
+-    decrypt = resolve_truthy_env_var_choice(
+-        env=os.getenv(constants.PARAMETERS_SSM_DECRYPT_ENV, "false"),
+-        choice=decrypt,
+-    )
++    decrypt = resolve_parameters_ssm_decrypt(choice=decrypt)
+ 
+     return DEFAULT_PROVIDERS["ssm"].get_multiple(
+         path=path,
+@@ -1217,10 +1198,7 @@ def get_parameters_by_name(
+     max_age = resolve_parameters_max_age(choice=max_age)
+ 
+     # If decrypt is not set, resolve it from the environment variable, defaulting to False
+-    decrypt = resolve_truthy_env_var_choice(
+-        env=os.getenv(constants.PARAMETERS_SSM_DECRYPT_ENV, "false"),
+-        choice=decrypt,
+-    )
++    decrypt = resolve_parameters_ssm_decrypt(choice=decrypt)
+ 
+     # Only create the provider if this function is called at least once
+     if "ssm" not in DEFAULT_PROVIDERS:
+diff --git a/tests/functional/parameters/_boto3/test_utilities_parameters.py b/tests/functional/parameters/_boto3/test_utilities_parameters.py
+index a7482896988165d6c2bf2c9fdbb271f8ca78c6b1..d7bb296096df2b5b2d67bfdb4e452747ebb5cb31 100644
+--- a/tests/functional/parameters/_boto3/test_utilities_parameters.py
++++ b/tests/functional/parameters/_boto3/test_utilities_parameters.py
+@@ -5,6 +5,7 @@ import json
+ import random
+ import string
+ import uuid
++import warnings
+ from datetime import datetime, timedelta
+ from io import BytesIO
+ from typing import Any
+@@ -618,6 +619,111 @@ def test_ssm_provider_get_with_invalid_max_age_env_var(mock_name, mock_value, mo
+         stubber.deactivate()
+ 
+ 
++@pytest.fixture(
++    params=[
++        "SSMProvider.get",
++        "SSMProvider.get_multiple",
++        "SSMProvider.get_parameters_by_name",
++        "get_parameter",
++        "get_parameters",
++        "get_parameters_by_name",
++    ],
++)
++def ssm_decrypt_lookup(request, monkeypatch, config):
++    """Call an SSM entry point, asserting the decryption flag that reaches the SSM client"""
++    provider = parameters.SSMProvider(boto_config=config)
++    monkeypatch.setitem(parameters.base.DEFAULT_PROVIDERS, "ssm", provider)
++
++    parameter = {
++        "Name": "/param/a",
++        "Type": "String",
++        "Value": "value",
++        "Version": 1,
++        "LastModifiedDate": datetime(2015, 1, 1),
++        "ARN": "arn:aws:ssm:us-east-2:111122223333:parameter/param/a",
++    }
++    entry_point = request.param
++    target = provider if entry_point.startswith("SSMProvider.") else parameters
++    function = getattr(target, entry_point.split(".")[-1])
++
++    def lookup(expected_decrypt: bool, **kwargs):
++        if entry_point.endswith("get_parameters_by_name"):
++            # WithDecryption is only sent to GetParameters when enabled
++            decryption = {"WithDecryption": True} if expected_decrypt else {}
++            call = (
++                {"/param/a": {}},
++                "get_parameters",
++                build_get_parameters_stub(params={"/param/a": "value"}),
++                {"Names": ["/param/a"], **decryption},
++                {"/param/a": "value"},
++            )
++        elif entry_point.endswith(("get_multiple", "get_parameters")):
++            kwargs["recursive"] = False
++            call = (
++                "/param",
++                "get_parameters_by_path",
++                {"Parameters": [parameter]},
++                {"Path": "/param", "Recursive": False, "WithDecryption": expected_decrypt},
++                {"a": "value"},
++            )
++        else:
++            call = (
++                "/param/a",
++                "get_parameter",
++                {"Parameter": parameter},
++                {"Name": "/param/a", "WithDecryption": expected_decrypt},
++                "value",
++            )
++
++        argument, method, response, expected_params, expected_value = call
++        with stub.Stubber(provider.client) as stubber:
++            stubber.add_response(method, response, expected_params)
++            assert function(argument, **kwargs) == expected_value
++            stubber.assert_no_pending_responses()
++
++    return lookup
++
++
++@pytest.mark.parametrize("env_value", ["", "maybe"])
++def test_ssm_invalid_decrypt_env_var_warns_and_does_not_decrypt(ssm_decrypt_lookup, monkeypatch, env_value):
++    # GIVEN a malformed decrypt environment variable
++    monkeypatch.setenv(constants.PARAMETERS_SSM_DECRYPT_ENV, env_value)
++
++    # WHEN looking up parameters without an explicit decrypt option
++    # THEN the lookup continues without decryption, and a single warning names the ignored value
++    with pytest.warns(PowertoolsUserWarning) as record:
++        ssm_decrypt_lookup(expected_decrypt=False)
++
++    messages = [str(w.message) for w in record if w.category is PowertoolsUserWarning]
++    assert len(messages) == 1
++    assert f"{constants.PARAMETERS_SSM_DECRYPT_ENV} value {env_value!r}" in messages[0]
++
++
++@pytest.mark.parametrize(
++    "env_value,expected",
++    [(None, False), ("true", True), ("1", True), ("ON", True), ("false", False), ("0", False)],
++)
++def test_ssm_valid_decrypt_env_var(ssm_decrypt_lookup, monkeypatch, env_value, expected):
++    if env_value is None:
++        monkeypatch.delenv(constants.PARAMETERS_SSM_DECRYPT_ENV, raising=False)
++    else:
++        monkeypatch.setenv(constants.PARAMETERS_SSM_DECRYPT_ENV, env_value)
++
++    with warnings.catch_warnings():
++        warnings.simplefilter("error", PowertoolsUserWarning)
++        ssm_decrypt_lookup(expected_decrypt=expected)
++
++
++@pytest.mark.parametrize("env_value", ["", "maybe", "true", "false"])
++@pytest.mark.parametrize("decrypt", [True, False])
++def test_ssm_explicit_decrypt_takes_precedence_over_env_var(ssm_decrypt_lookup, monkeypatch, env_value, decrypt):
++    monkeypatch.setenv(constants.PARAMETERS_SSM_DECRYPT_ENV, env_value)
++
++    with warnings.catch_warnings():
++        warnings.simplefilter("error", PowertoolsUserWarning)
++        ssm_decrypt_lookup(expected_decrypt=decrypt, decrypt=decrypt)
++
++
+ def test_set_parameter(monkeypatch, mock_name, mock_value):
+     """
+     Test set_parameter()

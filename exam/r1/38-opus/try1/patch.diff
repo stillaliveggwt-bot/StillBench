@@ -1,0 +1,187 @@
+diff --git a/.sampo/changesets/gemini-langchain-reasoning.md b/.sampo/changesets/gemini-langchain-reasoning.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..3eef0d3519833650189bde138777a230927f0b34
+--- /dev/null
++++ b/.sampo/changesets/gemini-langchain-reasoning.md
+@@ -0,0 +1,5 @@
++---
++pypi/posthog: patch
++---
++
++fix(ai): stop double-counting Gemini reasoning tokens in the LangChain callback handler's `$ai_output_tokens`
+diff --git a/posthog/ai/langchain/callbacks.py b/posthog/ai/langchain/callbacks.py
+index e673b88988b8298fc78b233a69d83d0f66fd8fe7..1f1bd95fff7caca3fb0db09a619a5b9b8280b081 100644
+--- a/posthog/ai/langchain/callbacks.py
++++ b/posthog/ai/langchain/callbacks.py
+@@ -1055,9 +1055,41 @@ def _parse_usage_model(
+             normalized_usage.input_tokens = max(
+                 normalized_usage.input_tokens - cache_tokens, 0
+             )
++
++    # For Gemini, our cost calculation adds reasoning tokens on top of output tokens,
++    # as Gemini's raw API reports them separately. LangChain's standard usage includes
++    # them in output_tokens, so we subtract them to report the candidates only.
++    if _is_gemini(provider, model) and _output_includes_reasoning(usage):
++        normalized_usage.output_tokens = (normalized_usage.output_tokens or 0) - (
++            normalized_usage.reasoning_tokens or 0
++        )
+     return normalized_usage
+ 
+ 
++def _is_gemini(provider: Optional[str], model: Optional[str]) -> bool:
++    if provider and provider.lower() == "google_genai":
++        return True
++    return bool(model and "gemini" in model.lower())
++
++
++def _output_includes_reasoning(usage: dict) -> bool:
++    """
++    Whether the output tokens of a Gemini usage already contain its reasoning tokens.
++
++    Only LangChain's standard usage can: the raw API shape (`candidates_token_count`)
++    never does. langchain-google-genai before 2.1.7 and langchain-google-vertexai fill
++    the standard usage with the candidates only, which the total gives away.
++    """
++    details = usage.get("output_token_details")
++    reasoning = details.get("reasoning") if isinstance(details, dict) else None
++    output = usage.get("output_tokens")
++    if not reasoning or not output or reasoning > output:
++        return False
++
++    total = usage.get("total_tokens")
++    return total != (usage.get("input_tokens") or 0) + output + reasoning
++
++
+ def _parse_usage(
+     response: LLMResult, provider: Optional[str] = None, model: Optional[str] = None
+ ) -> ModelUsage:
+diff --git a/posthog/test/ai/langchain/test_callbacks.py b/posthog/test/ai/langchain/test_callbacks.py
+index b39d03e9c485a40aefbb2ed44f1846135d435cd5..f3794aa1cab9893325d7b49067ee8501b0d5bbc9 100644
+--- a/posthog/test/ai/langchain/test_callbacks.py
++++ b/posthog/test/ai/langchain/test_callbacks.py
+@@ -2297,6 +2297,125 @@ def test_combined_reasoning_and_cache_tokens(mock_client):
+     assert generation_props["$ai_reasoning_tokens"] == 60
+ 
+ 
++def _standard_usage(input_tokens, output_tokens, total_tokens, reasoning):
++    return {
++        "input_tokens": input_tokens,
++        "output_tokens": output_tokens,
++        "total_tokens": total_tokens,
++        "output_token_details": {"reasoning": reasoning},
++    }
++
++
++@pytest.mark.parametrize(
++    "provider,model,usage,expected_output,expected_reasoning",
++    [
++        pytest.param(
++            "google_genai",
++            "gemini-2.5-flash",
++            _standard_usage(19, 826, 845, 777),
++            49,
++            777,
++            id="gemini",
++        ),
++        pytest.param(
++            None,
++            "models/gemini-3-pro-preview",
++            _standard_usage(19, 826, 845, 777),
++            49,
++            777,
++            id="gemini-by-model-only",
++        ),
++        pytest.param(
++            "google_genai",
++            "gemini-2.5-flash",
++            # The total also counts tool use prompt tokens
++            _standard_usage(19, 826, 945, 777),
++            49,
++            777,
++            id="gemini-total-with-tool-use",
++        ),
++        pytest.param(
++            "google_genai",
++            "gemini-2.5-flash",
++            _standard_usage(19, 777, 796, 777),
++            0,
++            777,
++            id="gemini-only-thinking",
++        ),
++        pytest.param(
++            "google_genai",
++            "gemini-2.5-flash",
++            _standard_usage(19, 49, 68, 0),
++            49,
++            0,
++            id="gemini-no-thinking",
++        ),
++        pytest.param(
++            "google_vertexai",
++            "gemini-2.5-flash",
++            _standard_usage(19, 900, 1696, 777),
++            900,
++            777,
++            id="candidates-only-by-total",
++        ),
++        pytest.param(
++            "google_genai",
++            "gemini-2.5-flash",
++            _standard_usage(19, 49, 845, 777),
++            49,
++            777,
++            id="candidates-only-smaller-than-reasoning",
++        ),
++        pytest.param(
++            "google_vertexai",
++            "gemini-2.5-flash",
++            {
++                "prompt_token_count": 19,
++                "candidates_token_count": 900,
++                "thoughts_token_count": 777,
++                "total_token_count": 1696,
++            },
++            900,
++            777,
++            id="raw-api-usage",
++        ),
++        pytest.param(
++            "openai",
++            "o4-mini",
++            _standard_usage(19, 826, 845, 777),
++            826,
++            777,
++            id="openai",
++        ),
++    ],
++)
++def test_gemini_output_tokens_exclude_reasoning(
++    mock_client, provider, model, usage, expected_output, expected_reasoning
++):
++    """Ingestion adds reasoning to Gemini's output cost, so output must exclude it."""
++    from langchain_core.outputs import ChatGeneration, LLMResult
++
++    is_standard = "output_tokens" in usage
++    generation = ChatGeneration(
++        message=AIMessage(content="Hi", usage_metadata=usage if is_standard else None),
++        generation_info=None if is_standard else {"usage_metadata": usage},
++    )
++    callbacks = CallbackHandler(mock_client)
++    run_id = uuid.uuid4()
++    callbacks.on_chat_model_start(
++        {},
++        [[HumanMessage(content="Hello")]],
++        run_id=run_id,
++        metadata={"ls_provider": provider, "ls_model_name": model},
++    )
++    callbacks.on_llm_end(LLMResult(generations=[[generation]]), run_id=run_id)
++
++    props = mock_client.capture_ai.call_args_list[0][1]["properties"]
++    assert props["$ai_input_tokens"] == 19
++    assert props["$ai_output_tokens"] == expected_output
++    assert props["$ai_reasoning_tokens"] == expected_reasoning
++
++
+ @pytest.mark.skipif(not OPENAI_API_KEY, reason="OPENAI_API_KEY is not set")
+ def test_openai_reasoning_tokens_o4_mini(mock_client):
+     model = ChatOpenAI(

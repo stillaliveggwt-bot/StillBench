@@ -1,0 +1,36 @@
+{
+ "task": "modelcontextprotocol__python-sdk-4031",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:2ecdd0621739f255224cfb5292e32441bd5d10cd5aa5f7611789eb463eeb57e2",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:27:19Z",
+ "seconds": 64.8,
+ "exit": 0,
+ "turns": 10,
+ "commands": 9,
+ "tokens": {
+  "input": 25210,
+  "cache_read": 95725,
+  "cache_write": 0,
+  "output": 1644
+ },
+ "cost": 0.3057,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 8851,
+ "reply": "Fixed OAuth token requests to send `Accept: application/json` while preserving form-encoded request bodies. This applies to token exchanges, refreshes, and OAuth extension providers.\n\nAdded regression assertions and updated documentation. All 300 relevant tests passed, with one expected failure.",
+ "error": null
+}

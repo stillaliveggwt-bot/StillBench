@@ -1,0 +1,36 @@
+{
+ "task": "poetry-in-the-code__pip-licenses-466",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:60f8e7c1900f2800c71a0bf1800ab3d33363797154eb07e3ed6272ff5d32ab1e",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:37:34Z",
+ "seconds": 94.2,
+ "exit": 0,
+ "turns": 12,
+ "commands": 11,
+ "tokens": {
+  "input": 19124,
+  "cache_read": 125207,
+  "cache_write": 0,
+  "output": 1424
+ },
+ "cost": 0.26,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 2616,
+ "reply": "Fixed non-deterministic license ordering by preserving alphabetical order when formatting multiple licenses. Duplicate licenses remain removed.\n\nAdded a CSV regression test and verified it across multiple hash seeds.\n\nFull test suite: 351 passed, 1 skipped, 1 expected failure.",
+ "error": null
+}

@@ -1,0 +1,124 @@
+diff --git a/google/genai/_common.py b/google/genai/_common.py
+index 184270c005dd9fcc1406d60662bdff2b0f71ba82..323ab8609283141681e1a089efc69e6aef3d7374 100644
+--- a/google/genai/_common.py
++++ b/google/genai/_common.py
+@@ -23,6 +23,7 @@ import functools
+ import logging
+ import re
+ import sys
++import threading
+ import typing
+ from typing import Any, Callable, FrozenSet, Optional, Union, get_args, get_origin
+ import uuid
+@@ -597,6 +598,10 @@ def _format_collection(
+   return f'{brackets[0]}\n' + ',\n'.join(elements) + f',\n{indent}{brackets[1]}'
+ 
+ 
++# Rebuilding a model may in turn build other models it references.
++_MODEL_REBUILD_LOCK = threading.RLock()
++
++
+ class BaseModel(pydantic.BaseModel):
+ 
+   model_config = pydantic.ConfigDict(
+@@ -617,6 +622,31 @@ class BaseModel(pydantic.BaseModel):
+       defer_build=True,
+   )
+ 
++  @classmethod
++  def model_rebuild(
++      cls,
++      *,
++      force: bool = False,
++      raise_errors: bool = True,
++      _parent_namespace_depth: int = 2,
++      _types_namespace: Optional[typing.Mapping[str, Any]] = None,
++  ) -> Optional[bool]:
++    # Older Pydantic versions can race when multiple threads first use a
++    # deferred model. Serialize rebuilds, not validation of built models.
++    if cls.__pydantic_complete__ and not force:
++      return None
++
++    # Account for this extra frame when resolving forward references.
++    if _parent_namespace_depth > 0:
++      _parent_namespace_depth += 1
++    with _MODEL_REBUILD_LOCK:
++      return super().model_rebuild(
++          force=force,
++          raise_errors=raise_errors,
++          _parent_namespace_depth=_parent_namespace_depth,
++          _types_namespace=_types_namespace,
++      )
++
+   @pydantic.model_validator(mode='before')
+   @classmethod
+   def _check_field_type_mismatches(cls, data: Any) -> Any:
+diff --git a/google/genai/tests/common/test_common.py b/google/genai/tests/common/test_common.py
+index 435c9582e4123690c39b1f0806e2564c4040ee7d..82647862b2d39b4389f5b0681fe745ba5473fbc8 100644
+--- a/google/genai/tests/common/test_common.py
++++ b/google/genai/tests/common/test_common.py
+@@ -16,10 +16,13 @@
+ 
+ """Tests tools in the _common module."""
+ 
++import concurrent.futures
+ from enum import Enum
+ import inspect
+ import logging
+ import textwrap
++import threading
++import time
+ import typing
+ from typing import List, Optional
+ import warnings
+@@ -954,6 +957,50 @@ def test_check_field_type_mismatches_generic_type_no_error(caplog):
+   assert len(caplog.records) == 0
+ 
+ 
++def test_concurrent_first_use_builds_model_once(monkeypatch):
++  # Use a fresh subclass so earlier tests cannot have built its validator.
++  class Config(types.GenerateContentConfig):
++    pass
++
++  builds = []
++  rebuild = pydantic.BaseModel.model_rebuild.__func__
++
++  @classmethod
++  def slow_rebuild(cls, **kwargs):
++    # Simulate the unprotected build window in older Pydantic versions.
++    if cls is Config and not cls.__pydantic_complete__:
++      builds.append(cls)
++      time.sleep(0.01)
++    return rebuild(cls, **kwargs)
++
++  monkeypatch.setattr(pydantic.BaseModel, 'model_rebuild', slow_rebuild)
++  start = threading.Barrier(8)
++
++  def create_config(seed):
++    start.wait(timeout=5)
++    if seed % 2:
++      return Config(max_output_tokens=32768, seed=seed)
++    return Config.model_validate({'maxOutputTokens': 32768, 'seed': seed})
++
++  with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
++    configs = list(executor.map(create_config, range(8)))
++
++  assert builds == [Config]
++  assert [config.seed for config in configs] == list(range(8))
++  assert all(config.max_output_tokens == 32768 for config in configs)
++
++
++def test_model_rebuild_resolves_caller_local_types():
++  class Outer(_common.BaseModel):
++    nested: 'Inner'
++
++  class Inner(_common.BaseModel):
++    value: int
++
++  assert Outer.model_rebuild() is True
++  assert Outer(nested={'value': 1}).nested == Inner(value=1)
++
++
+ class _ForwardRefOuterModel(_common.BaseModel):
+   # Declared before the model it points at, the way the generated types
+   # sometimes are, so the annotation is a forward reference.

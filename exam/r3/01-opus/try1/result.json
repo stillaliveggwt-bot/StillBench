@@ -1,0 +1,37 @@
+{
+ "task": "tox-dev__tox-4696",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:0ee6a2070f54117b56b3ebdac99f33174283a31c04cc12ecd6b5e7000717c5fa",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:38:47Z",
+ "seconds": 198.1,
+ "exit": 0,
+ "turns": 9,
+ "commands": 8,
+ "tokens": {
+  "input": 14,
+  "cache_read": 137073,
+  "cache_write": 30682,
+  "output": 4721
+ },
+ "cost": 0.3673,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 8472,
+ "reply": "A key set after several env files in `set_env` now wins over all of them, in both INI and TOML. A TOML version of the issue's two-file setup now gives `SUITE=unit`.\n\n**Fix (`src/tox/config/set_env.py`)**: each key is now recorded against every file listed before it, not just the last one. A key set between two files still loses to the second file if that file sets it too.\n\n**Side effect:** if a later file's name depends on such a key, as in `file|{env:SUITE}.env`, tox now uses the final value of the key to pick the file. That already happened with a single file before the key.\n\n**Tests:** I added tests covering six orderings of files and keys, each in INI, a TOML list, and a TOML list that also includes another section's `set_env`. The cases with a key after both files fail without the fix and pass with it.\n\nThe `tests/config` and `tests/session` suites pass, except for shell-completion tests. `argcomplete` isn't installed here, so five tests in `test_env_completer.py` fail and I had to leave out two completion test files. `ruff` isn't available here either, so linting and formatting are unchecked.\n\nI also added a changelog entry, `docs/changelog/set-env-key-after-several-files.bugfix.rst`. You may want to rename it to the issue number.",
+ "error": null
+}

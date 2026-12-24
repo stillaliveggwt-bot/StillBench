@@ -1,0 +1,37 @@
+{
+ "task": "strands-agents__harness-sdk-5792",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:a827061a9d030a86ebf91a511effd1f07516503a0d52149e4d19831053ec0335",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:42:08Z",
+ "seconds": 74.9,
+ "exit": 0,
+ "turns": 8,
+ "commands": 7,
+ "tokens": {
+  "input": 10,
+  "cache_read": 67709,
+  "cache_write": 26463,
+  "output": 3844
+ },
+ "cost": 0.3022,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 46516,
+ "reply": "The truncation fallback now shrinks messages made of many mid-sized text blocks, so the 80 × 5,000-char case from the issue no longer fails on the first overflow. All the agent and session unit tests pass. I didn't run it against a real model or run the integration tests. `mypy` stopped on a syntax error in an installed package, so the change isn't type-checked.\n\n**The fix** is in `strands-py/src/strands/agent/conversation_manager/compression/truncate_text.py`:\n- **Preview size:** each end of a truncated block now keeps `min(preserve_chars, len // 4)` characters, so every truncation removes at least half of the original text.\n- **Which blocks qualify:** only blocks of `preserve_chars` (2,000) characters or fewer are skipped; before, anything up to 6,000 was.\n- **Unchanged:** the largest-first order, budget doubling, marker format, skipping of pinned messages and no re-truncation. Blocks of 8,000 characters or more get exactly the same output as before, while blocks between 6,000 and 8,000 now keep slightly shorter ends.\n\n**Tests:**\n- I added tests for the quarter-size previews (including inside `toolResult`) and for the 2,000-character cutoff.\n- Another new test checks that the 80-block message is fully truncated in 7 rounds. If it still overflows after that, the original error is raised.\n- I removed `test_requires_a_meaningful_saving`, because it checked the old 6,000-character minimum that caused this bug.\n\nAs the issue notes, repository session managers still don't save the truncated text, so with those the rounds repeat on every turn.",
+ "error": null
+}

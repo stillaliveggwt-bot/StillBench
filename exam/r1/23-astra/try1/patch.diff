@@ -1,0 +1,247 @@
+diff --git a/msoffcrypto/format/ppt97.py b/msoffcrypto/format/ppt97.py
+index 4cfb2d55c647c9c03cffe79171c3461cd6a95a0d..ae1b12dea7e4c3233b1dbffbd86b96a1efcd0fe8 100644
+--- a/msoffcrypto/format/ppt97.py
++++ b/msoffcrypto/format/ppt97.py
+@@ -33,13 +33,13 @@ def _parseRecordHeader(blob):
+ 
+     blob.seek(0)
+ 
+-    (buf,) = unpack("<H", blob.read(2))
++    header = blob.read(8)
++    if len(header) != 8:
++        raise exceptions.ParseError("Incomplete PowerPoint record header")
++    buf, recType, recLen = unpack("<HHI", header)
+     recVer = getBitSlice(buf, 0, 4)
+     recInstance = getBitSlice(buf, 4, 12)
+ 
+-    (recType,) = unpack("<H", blob.read(2))
+-    (recLen,) = unpack("<I", blob.read(4))
+-
+     rh = RecordHeader(
+         recVer=recVer,
+         recInstance=recInstance,
+@@ -50,6 +50,13 @@ def _parseRecordHeader(blob):
+     return rh
+ 
+ 
++def _parseAtomHeader(blob, name, recType):
++    rh = _parseRecordHeader(io.BytesIO(blob.read(8)))
++    if rh.recVer != 0 or rh.recInstance != 0 or rh.recType != recType:
++        raise exceptions.ParseError(f"Invalid {name} header: {rh}")
++    return rh
++
++
+ def _packRecordHeader(rh):
+     setBitSlice = lambda bits, i, w, v: (bits & ~((2**w - 1) << i)) | (
+         (v & (2**w - 1)) << i
+@@ -96,21 +103,14 @@ CurrentUserAtom = namedtuple(
+ def _parseCurrentUserAtom(blob):
+     # CurrentUserAtom: https://docs.microsoft.com/en-us/openspecs/office_file_formats/ms-ppt/940d5700-e4d7-4fc0-ab48-fed5dbc48bc1
+ 
+-    # rh (8 bytes): A RecordHeader structure...
+-    buf = io.BytesIO(blob.read(8))
+-    rh = _parseRecordHeader(buf)
+-    # logger.debug(rh)
+-
+-    # ...Sub-fields are further specified in the following table.
+-    assert rh.recVer == 0x0
+-    assert rh.recInstance == 0x000
+-    assert rh.recType == 0x0FF6
++    rh = _parseAtomHeader(blob, "CurrentUserAtom", 0x0FF6)
+ 
+     (size,) = unpack("<I", blob.read(4))
+     # logger.debug(hex(size))
+ 
+     # size (4 bytes): ...It MUST be 0x00000014.
+-    assert size == 0x00000014
++    if size != 0x00000014:
++        raise exceptions.ParseError(f"Invalid CurrentUserAtom size: {size}")
+ 
+     # headerToken (4 bytes): An unsigned integer that specifies
+     # a token used to identify whether the file is encrypted.
+@@ -220,18 +220,10 @@ UserEditAtom = namedtuple(
+ def _parseUserEditAtom(blob):
+     # UserEditAtom: https://docs.microsoft.com/en-us/openspecs/office_file_formats/ms-ppt/3ffb3fab-95de-4873-98aa-d508fbbac981
+ 
+-    # rh (8 bytes): A RecordHeader structure...
+-    buf = io.BytesIO(blob.read(8))
+-    rh = _parseRecordHeader(buf)
+-    # logger.debug(rh)
+-
+-    # ...Sub-fields are further specified in the following table.
+-    assert rh.recVer == 0x0
+-    assert rh.recInstance == 0x000
+-    assert rh.recType == 0x0FF5
+-    assert (
+-        rh.recLen == 0x0000001C or rh.recLen == 0x00000020
+-    )  # 0x0000001c + len(encryptSessionPersistIdRef)
++    rh = _parseAtomHeader(blob, "UserEditAtom", 0x0FF5)
++    # The optional encryptSessionPersistIdRef adds four bytes.
++    if rh.recLen not in (0x1C, 0x20):
++        raise exceptions.ParseError(f"Invalid UserEditAtom recLen: {rh.recLen}")
+ 
+     (lastSlideIdRef,) = unpack("<I", blob.read(4))
+     (version,) = unpack("<H", blob.read(2))
+@@ -377,15 +369,7 @@ PersistDirectoryAtom = namedtuple(
+ def _parsePersistDirectoryAtom(blob):
+     # PersistDirectoryAtom: https://docs.microsoft.com/en-us/openspecs/office_file_formats/ms-ppt/d10a093d-860f-409c-b065-aeb24b830505
+ 
+-    # rh (8 bytes): A RecordHeader structure...
+-    buf = io.BytesIO(blob.read(8))
+-    rh = _parseRecordHeader(buf)
+-    # logger.debug(rh)
+-
+-    # ...Sub-fields are further specified in the following table.
+-    assert rh.recVer == 0x0
+-    assert rh.recInstance == 0x000
+-    assert rh.recType == 0x1772
++    rh = _parseAtomHeader(blob, "PersistDirectoryAtom", 0x1772)
+ 
+     _rgPersistDirEntry = blob.read(rh.recLen)
+     _rgPersistDirEntry = io.BytesIO(_rgPersistDirEntry)
+@@ -430,16 +414,10 @@ def _parseCryptSession10Container(blob):
+         ],
+     )
+ 
+-    # rh (8 bytes): A RecordHeader structure...
+-    buf = io.BytesIO(blob.read(8))
+-    rh = _parseRecordHeader(buf)
+-    # logger.debug(rh)
+-
+-    # ...Sub-fields are further specified in the following table.
+-    assert rh.recVer == 0xF
+-    # The specified value fails
+-    # assert rh.recInstance == 0x000
+-    assert rh.recType == 0x2F14
++    rh = _parseRecordHeader(io.BytesIO(blob.read(8)))
++    # Some files use a nonzero recInstance despite the specification.
++    if rh.recVer != 0xF or rh.recType != 0x2F14:
++        raise exceptions.ParseError(f"Invalid CryptSession10Container header: {rh}")
+ 
+     data = blob.read(rh.recLen)
+ 
+@@ -587,7 +565,8 @@ class Ppt97File(base.BaseOfficeFile):
+         vMajor, vMinor = unpack("<HH", encryptionVersionInfo)
+         logger.debug("[*] encryption version: {} {}".format(vMajor, vMinor))
+ 
+-        assert vMajor in [0x0002, 0x0003, 0x0004] and vMinor == 0x0002  # RC4 CryptoAPI
++        if vMajor not in (0x0002, 0x0003, 0x0004) or vMinor != 0x0002:
++            raise exceptions.ParseError(f"Unsupported RC4 CryptoAPI version: {vMajor}.{vMinor}")
+ 
+         info = _parse_header_RC4CryptoAPI(encryptionInfo)
+         if DocumentRC4CryptoAPI.verifypw(
+diff --git a/msoffcrypto/format/xls97.py b/msoffcrypto/format/xls97.py
+index d98d33a835d3cc66568680ed2de4a2e470790b72..5736c52c52fba9229c033dca17cc43693663c9bf 100644
+--- a/msoffcrypto/format/xls97.py
++++ b/msoffcrypto/format/xls97.py
+@@ -393,6 +393,17 @@ class _BIFFStream:
+     def __init__(self, data):
+         self.data = data
+ 
++    def skip_bof(self):
++        # The Workbook stream must begin with BOF (MS-XLS 2.1.7.20).
++        header = self.data.read(4)
++        if len(header) != 4:
++            raise exceptions.ParseError("Incomplete Workbook BOF header")
++        num, size = unpack("<HH", header)
++        if num != recordNameNum["BOF"]:
++            raise exceptions.ParseError(f"Expected Workbook BOF record, got 0x{num:04X}")
++        if len(self.data.read(size)) != size:
++            raise exceptions.ParseError("Incomplete Workbook BOF payload")
++
+     def has_record(self, target):
+         """Search the current substream, preserving the stream position."""
+         pos = self.data.tell()
+@@ -479,19 +490,7 @@ class Xls97File(base.BaseOfficeFile):
+     def load_key(self, password=None):
+         self.data.workbook.seek(0)
+         workbook = _BIFFStream(self.data.workbook)
+-
+-        # workbook stream consists of records, each of which begins with its ID number.
+-        # Record IDs (in decimal) are listed here: https://msdn.microsoft.com/en-us/library/dd945945(v=office.12).aspx
+-        # workbook stream's structure is WORKBOOK = BOF WORKBOOKCONTENT and so forth
+-        # as in https://msdn.microsoft.com/en-us/library/dd952177(v=office.12).aspx
+-        # A record begins with its length (in bytes).
+-
+-        (num,) = unpack("<H", workbook.data.read(2))
+-
+-        assert num == 2057  # BOF
+-
+-        (size,) = unpack("<H", workbook.data.read(2))
+-        workbook.data.read(size)  # Skip BOF
++        workbook.skip_bof()
+ 
+         num, size = workbook.skip_to(
+             recordNameNum["FilePass"]
+@@ -669,12 +668,7 @@ class Xls97File(base.BaseOfficeFile):
+         # Utilising the method above, check for encryption type.
+         self.data.workbook.seek(0)
+         workbook = _BIFFStream(self.data.workbook)
+-
+-        (num,) = unpack("<H", workbook.data.read(2))
+-        assert num == 2057
+-
+-        (size,) = unpack("<H", workbook.data.read(2))
+-        workbook.data.read(size)
++        workbook.skip_bof()
+ 
+         # FilePass belongs to the Globals substream (MS-XLS 2.1.7.20.3).
+         # https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/ca4c1748-8729-4a93-abb9-4602b3a01fb1
+diff --git a/tests/test_malformed_records.py b/tests/test_malformed_records.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..496453cd8ec2d3313be136dbd9763bfc72a38c31
+--- /dev/null
++++ b/tests/test_malformed_records.py
+@@ -0,0 +1,52 @@
++"""Malformed legacy Office records should raise ParseError even with python -O."""
++
++import unittest
++from pathlib import Path
++
++from msoffcrypto import OfficeFile, exceptions
++from msoffcrypto.format import ppt97
++
++DATA_DIR = Path(__file__).parent / "inputs"
++
++
++class MalformedRecordTest(unittest.TestCase):
++    def test_invalid_workbook_bof(self):
++        with (DATA_DIR / "plain.xls").open("rb") as f:
++            office = OfficeFile(f)
++            office.data.workbook.write(b"\x00\x00")  # Replace BOF record ID.
++            with self.assertRaisesRegex(exceptions.ParseError, "BOF"):
++                office.is_encrypted()
++            with self.assertRaisesRegex(exceptions.ParseError, "BOF"):
++                office.load_key(password="test")
++
++    def test_invalid_current_user_atom(self):
++        for offset, value in ((0, b"\x01"), (8, b"\x00")):  # recVer, size
++            with self.subTest(offset=offset), (DATA_DIR / "plain.ppt").open("rb") as f:
++                office = OfficeFile(f)
++                office.data.currentuser.seek(offset)
++                office.data.currentuser.write(value)
++                with self.assertRaisesRegex(exceptions.ParseError, "CurrentUserAtom"):
++                    office.is_encrypted()
++
++    def test_invalid_user_edit_length(self):
++        with (DATA_DIR / "plain.ppt").open("rb") as f:
++            office = OfficeFile(f)
++            current = ppt97._parseCurrentUserAtom(office.data.currentuser)
++            office.data.powerpointdocument.seek(current.offsetToCurrentEdit + 4)
++            office.data.powerpointdocument.write(b"\x1d\x00\x00\x00")
++            with self.assertRaisesRegex(exceptions.ParseError, "UserEditAtom"):
++                office.is_encrypted()
++
++    def test_invalid_encryption_version(self):
++        with (DATA_DIR / "rc4cryptoapi_password.ppt").open("rb") as f:
++            office = OfficeFile(f)
++            data = office.data
++            current = ppt97._parseCurrentUserAtom(data.currentuser)
++            data.powerpointdocument.seek(current.offsetToCurrentEdit)
++            edit = ppt97._parseUserEditAtom(data.powerpointdocument)
++            directory = ppt97.construct_persistobjectdirectory(data)
++            # The encryption version follows the CryptSession10Container header.
++            data.powerpointdocument.seek(directory[edit.encryptSessionPersistIdRef] + 8)
++            data.powerpointdocument.write(b"\x00\x00")
++            with self.assertRaisesRegex(exceptions.ParseError, "version"):
++                office.load_key(password="Password1234_")

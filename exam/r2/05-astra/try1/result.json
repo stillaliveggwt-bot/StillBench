@@ -1,0 +1,36 @@
+{
+ "task": "a2aproject__a2a-python-1587",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:30ef3ce2523244449a68745d284aa2ed54ebf72634ba2548ba36c8ac3ecb07de",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:22:37Z",
+ "seconds": 146.4,
+ "exit": 0,
+ "turns": 16,
+ "commands": 15,
+ "tokens": {
+  "input": 26238,
+  "cache_read": 208407,
+  "cache_write": 0,
+  "output": 2719
+ },
+ "cost": 0.402,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 8317,
+ "reply": "Fixed all three modifier call sites to receive a per-request deep copy of the `AgentCard`. In-place changes no longer accumulate, and requests without modifiers retain their existing behavior.\n\nUpdated docstrings and added regression coverage for repeated signing and nested card mutations.\n\n**Validation:** All 286 targeted tests passed. The full suite had 2,926 passing tests; five cross-version tests were blocked by missing `uv`. Lint and type checks reported pre-existing issues.",
+ "error": null
+}

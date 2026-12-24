@@ -1,0 +1,259 @@
+diff --git a/HISTORY.md b/HISTORY.md
+index 3e2a19235667a4ed928443aa5cef86b6e65ac461..720ef765a8238c2b94ab51168052f7cfda9c66ee 100644
+--- a/HISTORY.md
++++ b/HISTORY.md
+@@ -13,6 +13,7 @@ Major changes:
+ - Python API: `ValueError` for unknown output formats, `url` argument applies with `options`, by @adbar
+ - Metadata: OpenGraph, sitenames, title site suffixes, tags, relative images, wrapped JSON-LD, more JSON-LD article types, author names and faster author search, by @adbar
+ - Metadata: partial `date_extraction_params` and `date_config` of `extract_metadata()` are merged over the defaults, sitenames are only capitalized when fully lowercase ("eBay" stays), by @adbar
++- Deduplication: a text checked several times during one extraction counts as a single repetition
+ 
+ 
+ ## 2.3.1
+diff --git a/docs/deduplication.rst b/docs/deduplication.rst
+index b5a9665befbc8009ddf7e3de0783761386fa28f0..47ad20ad4caa698ef799b7d7bb939529ca65453f 100644
+--- a/docs/deduplication.rst
++++ b/docs/deduplication.rst
+@@ -53,6 +53,8 @@ By default, duplicate tracking uses a cache shared across all extractions in the
+     >>> result = extract(document, deduplicate=LRUCache(maxsize=1024))  # doctest: +SKIP
+ 
+ 
++Each occurrence of a segment in a page counts as one repetition, no matter how many times it is examined during the extraction. With the default ``MAX_REPETITIONS = 2``, a segment is kept three times and discarded from the fourth occurrence on, within a document as well as across documents.
++
+ A cache instance is only shared within a process: with a ``ProcessPoolExecutor``, each submitted task receives a pickled copy of the cache, so duplicates are not tracked across documents. Cross-document deduplication requires processing the documents in the same process.
+ 
+ 
+diff --git a/tests/deduplication_tests.py b/tests/deduplication_tests.py
+index f340e15ef3ba52d8a109032c9ddb943d5d996513..af2c0a0efa5e710ded638fb009968e0d8ff5c1ee 100644
+--- a/tests/deduplication_tests.py
++++ b/tests/deduplication_tests.py
+@@ -162,6 +162,56 @@ def test_dedup_wrapper_div(body):
+     assert extract(doc, deduplicate=True) == extract(doc)
+ 
+ 
++DEDUP_P = "This paragraph is on the page exactly once and it is long enough to be checked by the cache. " * 2
++
++
++@pytest.mark.parametrize(
++    "body",
++    [
++        f"<p>{DEDUP_P}</p>",
++        f"<p><b>{DEDUP_P}</b></p>",
++        f"<div>{DEDUP_P}</div>",
++        f"<div><p>{DEDUP_P}</p></div>",
++        f"<ul><li>{DEDUP_P}</li></ul>",
++        f"<blockquote><div><p>{DEDUP_P}</p></div> tail</blockquote>",
++        f"{DEDUP_P}<p>Short.</p>",
++        f"<p>{DEDUP_P}</p><p>{DEDUP_P[::-1]}</p>",
++    ],
++)
++@pytest.mark.parametrize("kwargs", [{}, {"fast": True}, {"favor_recall": True}, {"favor_precision": True}])
++@pytest.mark.parametrize("formatting", [False, True])
++def test_dedup_counts_once_per_extraction(body, kwargs, formatting):
++    "Repeated checks of the same paragraph within an extraction are not repetitions."
++    doc = f"<html><body><article>{body}</article></body></html>"
++    expected = extract(doc, include_formatting=formatting, **kwargs)
++    assert expected is not None
++    cache = LRUCache(maxsize=1024)
++    results = [extract(doc, deduplicate=cache, include_formatting=formatting, **kwargs) for _ in range(4)]
++    assert results == [expected] * 3 + [None]
++    assert max(cache.cache.values()) == 4
++
++
++def test_dedup_shared_options():
++    "The options given by the caller are left untouched and can be reused."
++    doc = f"<html><body><article><p>{DEDUP_P}</p></article></body></html>"
++    options = Extractor(dedup=LRUCache(maxsize=1024))
++    assert [extract(doc, options=options) is not None for _ in range(4)] == [True, True, True, False]
++    assert options.seen_texts is None
++
++
++@pytest.mark.parametrize("max_repetitions", [0, 2])
++def test_dedup_within_document(max_repetitions):
++    "Distinct copies of a paragraph in the same page are still repetitions."
++    unique = [f"<p>Unique paragraph {i}: " + f"word{i} other{i} " * 30 + "</p>" for i in range(6)]
++    doc = "<html><body><article>" + "".join(f"<p>{DEDUP_P}</p>{u}" for u in unique) + "</article></body></html>"
++    options = Extractor(dedup=LRUCache(maxsize=1024))
++    options.max_repetitions = max_repetitions
++    result = extract(doc, options=options)
++    assert result.count(DEDUP_P.strip()) == max_repetitions + 1
++    assert all(f"Unique paragraph {i}" in result for i in range(6))
++    assert options.dedup.get(DEDUP_P.strip()) == 6
++
++
+ def test_lrucache_api():
+     "Direct coverage of the LRUCache public API."
+     with pytest.raises(ValueError):
+diff --git a/trafilatura/core.py b/trafilatura/core.py
+index 840591fe9c5e9a3252191fc73a1d7f1b1ff50613..7f5e4f6e8a0f32b4c2f2af8f7d85cbdfb1ea8c9b 100644
+--- a/trafilatura/core.py
++++ b/trafilatura/core.py
+@@ -16,7 +16,7 @@ from lxml.html import HtmlElement
+ 
+ # own
+ from .baseline import baseline, html2txt
+-from .deduplication import LRUCache, content_fingerprint, duplicate_test
++from .deduplication import LRUCache, SeenTexts, content_fingerprint, duplicate_test, new_walk
+ from .external import compare_extraction, justext_rescue
+ from .htmlprocessing import (
+     build_html_output,
+@@ -144,6 +144,7 @@ def _forum_thread_page(tree: HtmlElement) -> bool:
+ 
+ def _prepare_tree(tree: HtmlElement, options: Extractor, url: str | None) -> HtmlElement:
+     "Clean and convert a copy of the raw tree."
++    new_walk(options)
+     return convert_tags(tree_cleaning(copy(tree), options), options, url)
+ 
+ 
+@@ -392,6 +393,11 @@ def bare_extraction(
+         options.url = url
+     url = options.url
+ 
++    # count repetitions once per extraction, on a copy as the options may be shared
++    if options.dedup:
++        options = copy(options)
++        options.seen_texts = SeenTexts()
++
+     try:
+         # load the HTML tree
+         tree = load_html(filecontent, options.max_file_size)
+@@ -465,6 +471,7 @@ def bare_extraction(
+             raise ValueError
+ 
+         # check duplicates at body level
++        new_walk(options)
+         if options.dedup and duplicate_test(postbody, options) is True:
+             LOGGER.debug("discarding duplicate document: %s", options.source)
+             raise ValueError
+diff --git a/trafilatura/deduplication.py b/trafilatura/deduplication.py
+index 1f2d84994156a3b54c998117983e5fbdf680d116..af67e8a9aba6b956b5d8c5393601003ee7e55624 100644
+--- a/trafilatura/deduplication.py
++++ b/trafilatura/deduplication.py
+@@ -203,9 +203,57 @@ class LRUCache:
+ LRU_TEST = LRUCache(maxsize=LRU_SIZE)
+ 
+ 
++class SeenTexts:
++    """Texts already counted during a single extraction.
++
++    The page is walked several times (main extraction, wild text recovery, recall retry,
++    document check). Each occurrence of a text in the page counts as one repetition, no matter
++    how often it is checked: the n-th occurrence of a walk is the n-th one of the other walks.
++    """
++
++    __slots__ = ("counts", "walk")
++
++    def __init__(self) -> None:
++        # text -> cache count found before each of its occurrences
++        self.counts: dict[str, list[int]] = {}
++        # text -> elements holding it in the current walk, with the rank of the occurrence
++        self.walk: dict[str, dict[_Element, int]] = {}
++
++    def new_walk(self) -> None:
++        "Start over: the elements to come may be copies of those already checked."
++        self.walk = {}
++
++    def increment(self, element: _Element, text: str, lru: LRUCache) -> int:
++        "Return the count preceding this occurrence, the cache is only updated if it is a new one."
++        counts = self.counts.setdefault(text, [])
++        known = self.walk.setdefault(text, {})
++        rank = None
++        if known:
++            # same element, or nested in an element with the same text
++            rank = known.get(element)
++            if rank is None:
++                rank = next((known[a] for a in element.iterancestors() if a in known), None)
++        if rank is None:
++            rank = len(known)
++            known[element] = rank
++            if rank == len(counts):
++                counts.append(lru.increment(text))
++        return counts[rank]
++
++
++def new_walk(options: Extractor) -> None:
++    "Signal that the content of the page is about to be examined anew."
++    if options.seen_texts is not None:
++        options.seen_texts.new_walk()
++
++
+ def duplicate_test(element: _Element, options: Extractor) -> bool:
+-    "Check for duplicate text with LRU cache."
++    """Check for duplicate text with LRU cache.
++    Within an extraction, an occurrence is counted only once even if it is checked repeatedly."""
+     teststring = trim(" ".join(element.itertext()))
+     lru = options.dedup if isinstance(options.dedup, LRUCache) else LRU_TEST
+-    previous = lru.increment(teststring)
++    if options.seen_texts is None:
++        previous = lru.increment(teststring)
++    else:
++        previous = options.seen_texts.increment(element, teststring, lru)
+     return len(teststring) > options.min_duplcheck_size and previous > options.max_repetitions
+diff --git a/trafilatura/main_extractor.py b/trafilatura/main_extractor.py
+index b414ff2306940b874cb0f0d24b7a29a760bc31c1..c3430f2519126bc03839e57d39983f1b6dd23f55 100644
+--- a/trafilatura/main_extractor.py
++++ b/trafilatura/main_extractor.py
+@@ -12,6 +12,7 @@ from lxml.etree import Element, SubElement, _Element, strip_elements, strip_tags
+ from lxml.html import HtmlElement
+ 
+ # own
++from .deduplication import new_walk
+ from .htmlprocessing import (
+     delete_by_link_density,
+     handle_textnode,
+@@ -725,7 +726,6 @@ def _extract(tree: HtmlElement, options: Extractor) -> tuple[_Element, str, set[
+         if subelems != [subtree] and text_chars_test(subtree.text):
+             lead = Element("p")
+             lead.text = subtree.text
+-            lead = process_node(lead, options)
+         # extract content
+         for elem in subelems:
+             # handle_other_elements() emits a text-bearing div as-is, children and all, and
+@@ -756,7 +756,8 @@ def _extract(tree: HtmlElement, options: Extractor) -> tuple[_Element, str, set[
+         # exit once there is real content, not just a lone image
+         if sum(e.tag != "graphic" for e in result_body) > 1:
+             LOGGER.debug(trim(str(expr)))
+-            if lead is not None:
++            # checked here only, a rejected frame must not count as a repetition
++            if lead is not None and (lead := process_node(lead, options)) is not None:
+                 result_body.insert(start, lead)
+             break
+     temp_text = " ".join(result_body.itertext()).strip()
+@@ -779,6 +780,7 @@ def extract_content(cleaned_tree: HtmlElement, options: Extractor) -> tuple[_Ele
+     if len(result_body) == 0 or len(temp_text) < options.min_extracted_size:
+         # copies of what the main pass consumed are not recovered again
+         consumed: set[_Element] = {twin for elem, twin in zip(order, backup_tree.iter(), strict=True) if elem.tag == "done"}
++        new_walk(options)
+         result_body = recover_wild_text(backup_tree, result_body, options, potential_tags, consumed)
+         temp_text = " ".join(result_body.itertext()).strip()
+         # the recovered lists are left out of the rescue lengths only if the rest is long enough on its own
+diff --git a/trafilatura/settings.py b/trafilatura/settings.py
+index b4c54347171c853276ae1b80cbe2cc5cfa879b1c..73db91aa63eac7277d9ddd9b0435c5477e6a0755 100644
+--- a/trafilatura/settings.py
++++ b/trafilatura/settings.py
+@@ -17,7 +17,7 @@ from lxml.etree import Element, XPath, _Element
+ from .utils import as_list, line_processing
+ 
+ if TYPE_CHECKING:
+-    from .deduplication import LRUCache
++    from .deduplication import LRUCache, SeenTexts
+ 
+ LOGGER = logging.getLogger(__name__)
+ 
+@@ -88,6 +88,7 @@ class Extractor:
+         # deduplication
+         "min_duplcheck_size",
+         "max_repetitions",
++        "seen_texts",
+         # rest
+         "max_file_size",
+         "min_file_size",
+@@ -156,6 +157,8 @@ class Extractor:
+         self.images: bool = images
+         self.tables: bool = tables
+         self.dedup: bool | LRUCache = dedup
++        # internal: set by bare_extraction() on its own copy of the options
++        self.seen_texts: SeenTexts | None = None
+         self.lang: str | None = lang
+         self.url: str | None = url
+         self.only_with_metadata: bool = only_with_metadata

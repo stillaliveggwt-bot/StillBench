@@ -1,0 +1,37 @@
+{
+ "task": "PostHog__posthog-python-1299",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:6e7c0447b74b568cd63523e10f7549a41c294877fe55223d97d77bb47861ec96",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:38:27Z",
+ "seconds": 102.5,
+ "exit": 0,
+ "turns": 7,
+ "commands": 6,
+ "tokens": {
+  "input": 10,
+  "cache_read": 56332,
+  "cache_write": 28786,
+  "output": 6893
+ },
+ "cost": 0.3795,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 6458,
+ "reply": "The LangChain callback handler no longer double-counts Gemini thinking tokens. `$ai_output_tokens` is now candidates only, matching the Gemini wrapper, and `$ai_reasoning_tokens` is still reported. The issue's example (826 output tokens, 777 of them thinking) now sends 49 output and 777 reasoning. All the LangChain tests pass, including the new ones, and mypy shows no new errors in the changed file.\n\n**How it decides:** not every LangChain package includes thinking tokens in the output count. As I recall, `langchain-google-genai` before 2.1.7 and `langchain-google-vertexai` report candidates only; neither package's code was checked here. Always subtracting would under-count those, so the handler in `posthog/ai/langchain/callbacks.py` compares against `total_tokens`:\n- **Subtracts** when input + output equals the total, because thinking is already included.\n- **Leaves the count alone** when input + output + reasoning equals the total, or when output is smaller than reasoning.\n- **If the total matches neither** (for example, tool-use prompt tokens are counted in it), it subtracts unless the provider is `google_vertexai`.\n\nThis only applies to models with \"gemini\" in the name, or to the `google_genai` provider when no model name is available. Other models, such as OpenAI and Claude, are unchanged.\n\nI added tests for these cases using constructed usage data, since I didn't run it against a real Gemini response. I also added a patch changeset in `.sampo/changesets/`.",
+ "error": null
+}

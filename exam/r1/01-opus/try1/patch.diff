@@ -1,0 +1,262 @@
+diff --git a/msoffcrypto/format/ooxml.py b/msoffcrypto/format/ooxml.py
+index b7c821d2e32d61c255a82dbc8666d6ffa910a117..a682f97cd131c4a156b35a05c8e51109dc38d362 100644
+--- a/msoffcrypto/format/ooxml.py
++++ b/msoffcrypto/format/ooxml.py
+@@ -257,6 +257,20 @@ class OOXMLFile(base.BaseOfficeFile):
+         else:
+             raise exceptions.DecryptionError("No key specified")
+ 
++    def _check_package_size(self, stream):
++        """
++        Raise DecryptionError if EncryptedPackage is shorter than its directory entry declares.
++        """
++        declared = self.file.get_size("EncryptedPackage")
++        actual = stream.seek(0, io.SEEK_END)
++        stream.seek(0)
++        if actual < declared:
++            raise exceptions.DecryptionError(
++                "The file is damaged: EncryptedPackage stream is {} bytes long, but {} bytes are declared".format(
++                    actual, declared
++                )
++            )
++
+     def decrypt(self, outfile, verify_integrity=False):
+         """
+         >>> from msoffcrypto import exceptions
+@@ -270,6 +284,7 @@ class OOXMLFile(base.BaseOfficeFile):
+         """
+         if self.type == "agile":
+             with self.file.openstream("EncryptedPackage") as stream:
++                self._check_package_size(stream)
+                 if verify_integrity:
+                     verified = ECMA376Agile.verify_integrity(
+                         self.secret_key,
+@@ -294,6 +309,7 @@ class OOXMLFile(base.BaseOfficeFile):
+             outfile.write(obuf)
+         elif self.type == "standard":
+             with self.file.openstream("EncryptedPackage") as stream:
++                self._check_package_size(stream)
+                 obuf = ECMA376Standard.decrypt(self.secret_key, stream)
+             outfile.write(obuf)
+         elif self.type == "plain":
+diff --git a/msoffcrypto/method/container/ecma376_encrypted.py b/msoffcrypto/method/container/ecma376_encrypted.py
+index a5818de948f2b4faa9b2c2b0451f89246af39a36..5d637fa1d561316986857604d7fbd6a629d55ec0 100644
+--- a/msoffcrypto/method/container/ecma376_encrypted.py
++++ b/msoffcrypto/method/container/ecma376_encrypted.py
+@@ -90,6 +90,7 @@ class DefaultContent:
+ 
+ class Header:
+     FIRSTNUMDIFAT = 109
++    MINI_STREAM_CUTOFF = 0x1000  # Streams strictly smaller live in the mini stream
+     BUFFER_SIZE = 512  # Size taken when writing out to disk/buffer
+ 
+     def __init__(self):
+@@ -113,7 +114,6 @@ class Header:
+ 
+         byteOrder = 0xFFFE  # Little-Endian
+         miniSectorShift = 6
+-        miniStreamCutoffSize = 0x1000
+         reserved = 0
+ 
+         obuf.write(
+@@ -131,7 +131,7 @@ class Header:
+                 self.numFatSectors,
+                 self.firstDirectorySectorLocation,
+                 self.transactionSignatureNumber,
+-                miniStreamCutoffSize,
++                Header.MINI_STREAM_CUTOFF,
+                 self.firstMiniFatSectorLocation,
+                 self.numMiniFatSectors,
+                 self.firstDifatSectorLocation,
+@@ -493,9 +493,12 @@ class ECMA376Encrypted:
+ 
+         self._dirs[DSPos.iRoot].StartingSectorLocation = layout.miniFatDataPos
+         self._dirs[DSPos.iRoot].Content = b"\0" * (64 * layout.miniFatNum)
+-        self._dirs[
+-            DSPos.iEncryptionPackage
+-        ].StartingSectorLocation = layout.encryptionPackagePos
++
++        # A small package lives in the mini stream; its location was already set along with the other small streams.
++        if not self._is_mini_stream(self._dirs[DSPos.iEncryptionPackage]):
++            self._dirs[
++                DSPos.iEncryptionPackage
++            ].StartingSectorLocation = layout.encryptionPackagePos
+ 
+         for i in range(min(layout.fatSectorNum, Header.FIRSTNUMDIFAT)):
+             self._header.difat.append(layout.fatPos + i)
+@@ -534,10 +537,14 @@ class ECMA376Encrypted:
+ 
+     def _write_Content(self, obuf, layout: ECMA376EncryptedLayout):
+         for d in self._dirs:
++            # The root's content is the mini stream itself: already zeroed out, and filled by the small streams below
++            if d.Type == DirectoryEntryType.ROOT_STORAGE:
++                continue
++
+             size = len(d.Content)
+ 
+             if size:
+-                if size <= 4096:  # Small content goes in the minifat section
++                if self._is_mini_stream(d):
+                     obuf.seek(layout.offsetMiniData(d.StartingSectorLocation))
+                     obuf.write(d.Content)
+                 else:
+@@ -552,9 +559,12 @@ class ECMA376Encrypted:
+             layout.numMiniFatSectors,
+             layout.directoryEntrySectorNum,
+             layout.miniFatDataSectorNum,
+-            layout.encryptionPackageSectorNum,
+         ]
+ 
++        # No chain at all when the package is in the mini stream
++        if layout.encryptionPackageSectorNum:
++            v.append(layout.encryptionPackageSectorNum)
++
+         obuf.seek(layout.offsetFat)
+         self._write_FAT(obuf, v, layout.fatSectorNum * layout.sectorSize)
+ 
+@@ -654,11 +664,15 @@ class ECMA376Encrypted:
+         )
+ 
+     def _set_sector_locations_of_streams(self, layout: ECMA376EncryptedLayout):
+-        # Use all streams, except the encrypted package which is special (and the main reason why we're doing all this!)
++        # Use all streams, except the encrypted package when it is too large for the mini stream (it then gets its own
++        # chain of regular sectors).
++        package = self._dirs[DSPos.iEncryptionPackage]
++        isMiniPackage = self._is_mini_stream(package)
++
+         streamsOfInterest = list(
+             filter(
+                 lambda d: d.Type == DirectoryEntryType.STREAM
+-                and d.Name != "EncryptedPackage",
++                and (d is not package or isMiniPackage),
+                 self._dirs,
+             )
+         )
+@@ -671,6 +685,10 @@ class ECMA376Encrypted:
+         for s in streamsOfInterest:
+             n = self._get_MiniFAT_sector_number(len(s.Content))
+ 
++            if not n:  # Empty streams have no chain
++                s.StartingSectorLocation = SectorTypes.ENDOFCHAIN
++                continue
++
+             miniFatSectors.append(n)
+ 
+             s.StartingSectorLocation = pos
+@@ -689,10 +707,15 @@ class ECMA376Encrypted:
+         layout.miniFatSectors = miniFatSectors
+ 
+         layout.directoryEntrySectorNum = self._get_block_num(len(self._dirs), 4)
+-        layout.encryptionPackageSectorNum = self._get_block_num(
+-            len(self._dirs[DSPos.iEncryptionPackage].Content), layout.sectorSize
++        layout.encryptionPackageSectorNum = (
++            0
++            if isMiniPackage
++            else self._get_block_num(len(package.Content), layout.sectorSize)
+         )
+ 
++    def _is_mini_stream(self, d: DirectoryEntry):
++        return len(d.Content) < Header.MINI_STREAM_CUTOFF
++
+     def _get_MiniFAT_sector_number(self, size):
+         return self._get_block_num(size, 64)
+ 
+diff --git a/tests/test_encrypt_small.py b/tests/test_encrypt_small.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f4837d8153c5259f67de2cfd9b506b7adca0572a
+--- /dev/null
++++ b/tests/test_encrypt_small.py
+@@ -0,0 +1,93 @@
++"""Check containers whose EncryptedPackage is small enough for the CFB mini stream."""
++
++import io
++import unittest
++import zipfile
++from os.path import dirname, join
++
++import olefile
++
++from msoffcrypto import OfficeFile, exceptions
++from msoffcrypto.method.container.ecma376_encrypted import ECMA376Encrypted
++
++#: directory with input
++DATA_DIR = join(dirname(__file__), "inputs")
++
++PASSWORD = "pw"
++
++CONTENT_TYPES = (
++    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>'
++)
++
++
++def make_ooxml(size):
++    """Return a minimal OOXML file of exactly the given size."""
++
++    def build(pad):
++        buf = io.BytesIO()
++        with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
++            z.writestr("[Content_Types].xml", CONTENT_TYPES)
++            z.writestr("pad", b"x" * pad)
++        return buf.getvalue()
++
++    data = build(size - len(build(0)))
++    assert len(data) == size
++    return data
++
++
++class EncryptSmallTest(unittest.TestCase):
++    """See module doc."""
++
++    def test_round_trip(self):
++        for size in (300, 1000, 1464, 4000, 4080, 4081, 4096, 5000, 10000):
++            with self.subTest(size=size):
++                plain = make_ooxml(size)
++                encrypted = io.BytesIO()
++                OfficeFile(io.BytesIO(plain)).encrypt(PASSWORD, encrypted)
++
++                ofile = OfficeFile(encrypted)
++                ofile.load_key(password=PASSWORD, verify_password=True)
++                decrypted = io.BytesIO()
++                ofile.decrypt(decrypted, verify_integrity=True)
++                self.assertEqual(decrypted.getvalue(), plain)
++
++    def test_container_streams(self):
++        info = b"i" * 1441
++        for size in (0, 1, 64, 120, 1472, 4088, 4095, 4096, 4097, 4104, 100000):
++            with self.subTest(size=size):
++                package = (bytes(range(1, 252)) * (size // 251 + 1))[:size]
++                buf = io.BytesIO()
++                ECMA376Encrypted(package, info).write_to(buf)
++
++                with olefile.OleFileIO(
++                    buf.getvalue(), raise_defects=olefile.DEFECT_POTENTIAL
++                ) as ole:
++                    for d in ole.listdir():
++                        self.assertEqual(
++                            len(ole.openstream(d).read()), ole.get_size(d), d
++                        )
++                    self.assertEqual(ole.openstream("EncryptedPackage").read(), package)
++                    self.assertEqual(ole.openstream("EncryptionInfo").read(), info)
++                    self.assertEqual(ole.parsing_issues, [])
++
++                    # The file holds exactly the allocated sectors
++                    self.assertEqual(len(buf.getvalue()) % 512, 0)
++                    sectors = len(buf.getvalue()) // 512 - 1
++                    fat = list(ole.fat)
++                    self.assertNotIn(olefile.FREESECT, fat[:sectors])
++                    self.assertEqual(set(fat[sectors:]) - {olefile.FREESECT}, set())
++
++    def test_short_package(self):
++        for name in ("example_password.xlsx", "ecma376standard_password.docx"):
++            with self.subTest(name), open(join(DATA_DIR, name), "rb") as f:
++                ofile = OfficeFile(f)
++                ofile.load_key(password="Password1234_")
++                ole = ofile.file
++                # Declare more than the chain of sectors holds
++                ole.direntries[ole._find("EncryptedPackage")].size += 4096
++                with self.assertRaisesRegex(exceptions.DecryptionError, "damaged"):
++                    ofile.decrypt(io.BytesIO())
++
++
++if __name__ == "__main__":
++    unittest.main()

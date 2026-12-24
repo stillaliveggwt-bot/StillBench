@@ -1,0 +1,37 @@
+{
+ "task": "tox-dev__tox-4688",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:973730b920977fc4c2992ad19aa810c74044bc9f02bd60d017285cedab3d7477",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:43:23Z",
+ "seconds": 241.8,
+ "exit": 0,
+ "turns": 7,
+ "commands": 6,
+ "tokens": {
+  "input": 10,
+  "cache_read": 83507,
+  "cache_write": 35672,
+  "output": 4817
+ },
+ "cost": 0.3985,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 5231,
+ "reply": "The `virtualenv-pep-723` runner now rejects a dependency entry that contains a line break or ends in a backslash. It fails before the installer starts, with `invalid dependency '…' in check.py: a dependency cannot contain a line break or end in a backslash`.\n\n- **Fix:** in `Pep723Mixin._setup_env` (`src/tox/tox_env/python/pep723.py`), each entry that passes `Requirement(...)` is now also checked with `spans_lines`, the same test the guard from #4295 uses. The check doesn't depend on which packaging version accepts the entry.\n- **Tests:** I added cases for a direct URL with a line break, a direct URL with a trailing backslash, and a trailing line break. The backslash case fails without the fix. All tests in `tests/tox_env/python` pass, and a real tox run with a backslash-ended entry fails with the new error.\n- **Not tested:** only packaging 26.4 is installed here, and it already rejects the line break case itself. I haven't run that case against 26.3, where the new check is what catches it. `ruff` isn't available here either, so linting hasn't been run.\n- **Docs:** I updated `docs/explanation.rst` and added a changelog entry.\n\n**Plain `deps` lists are unchanged:** the same two strings in a TOML `deps` list still merge. Those entries are requirements-file lines, where a trailing backslash can be a deliberate continuation, and the issue only asks for the PEP 723 cases to fail.",
+ "error": null
+}

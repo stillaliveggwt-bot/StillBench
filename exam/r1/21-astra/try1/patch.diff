@@ -1,0 +1,168 @@
+diff --git a/benchmark/sketches/minhash_gpu_benchmark.py b/benchmark/sketches/minhash_gpu_benchmark.py
+index e4d18582df5aa0096af3b86534fb98c23ad3da4b..6ae86d66cc8f41892656d80e352bd8b450e3cc7b 100644
+--- a/benchmark/sketches/minhash_gpu_benchmark.py
++++ b/benchmark/sketches/minhash_gpu_benchmark.py
+@@ -19,13 +19,7 @@ import os
+ import time
+ from typing import Dict, List, Optional, Tuple
+ 
+-import matplotlib
+-
+-# non-interactive backend for CI/docs builds
+-matplotlib.use("Agg")
+-import matplotlib.pyplot as plt  # noqa: E402
+-
+-from datasketch.minhash import MinHash  # noqa: E402
++from datasketch.minhash import MinHash, _gpu_available
+ 
+ MODE_LABEL = {
+     "disable": "CPU (disable)",
+@@ -49,22 +43,24 @@ def bench_once(n: int, num_perm: int, mode: str) -> float:
+ 
+ 
+ def bench_avg(n: int, num_perm: int, mode: str, repeats: int, warmup: bool) -> Optional[float]:
++    if mode == "always" and not _gpu_available():
++        return None
+     if warmup:
+-        try:
+-            bench_once(n, num_perm, mode)
+-        except Exception:
+-            # GPU may be unavailable; ignore warmup failures
+-            pass
+-    times: List[float] = []
+-    for _ in range(repeats):
+-        try:
+-            times.append(bench_once(n, num_perm, mode))
+-        except Exception:
+-            # Treat GPU-unavailable as None so plots show NaN
+-            return None
++        bench_once(n, num_perm, mode)
++    times = [bench_once(n, num_perm, mode) for _ in range(repeats)]
+     return sum(times) / len(times)
+ 
+ 
++def _get_pyplot():
++    # Only plotting requires matplotlib. Use a non-interactive backend for CI/docs.
++    import matplotlib
++
++    matplotlib.use("Agg")
++    import matplotlib.pyplot as plt
++
++    return plt
++
++
+ def plot_overview_vs_numperm(
+     results: Dict[Tuple[int, int], Dict[str, Optional[float]]],
+     sizes: List[int],
+@@ -73,6 +69,7 @@ def plot_overview_vs_numperm(
+ ) -> None:
+     if not sizes or not num_perms:
+         return
++    plt = _get_pyplot()
+     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
+ 
+     n = max(sizes)
+@@ -131,6 +128,7 @@ def plot_runtime_vs_size(
+     out_path: str,
+ ) -> None:
+     """Runtime vs n for a single num_perm across CPU/GPU/Auto."""
++    plt = _get_pyplot()
+     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
+ 
+     xs: List[int] = []
+@@ -169,6 +167,7 @@ def plot_per_size_panels(
+     out_dir: str,
+ ) -> None:
+     """One figure per n: runtime vs num_perm."""
++    plt = _get_pyplot()
+     os.makedirs(out_dir, exist_ok=True)
+     for n in sizes:
+         xs: List[int] = []
+@@ -199,20 +198,31 @@ def plot_per_size_panels(
+         plt.close(fig)
+ 
+ 
++def _positive_int(value: str) -> int:
++    message = f"expected a positive integer, got {value!r}"
++    try:
++        number = int(value)
++    except ValueError as exc:
++        raise argparse.ArgumentTypeError(message) from exc
++    if number <= 0:
++        raise argparse.ArgumentTypeError(message)
++    return number
++
++
+ def main() -> None:
+     p = argparse.ArgumentParser(
+         description="Benchmark MinHash.update_batch across CPU / GPU / Auto backends."
+     )
+-    p.add_argument("--sizes", type=int, nargs="+",
++    p.add_argument("--sizes", type=_positive_int, nargs="+",
+                    default=[1_000, 10_000, 50_000])
+-    p.add_argument("--num-perm", type=int, nargs="+", default=[128, 256, 512])
+-    p.add_argument("--repeats", type=int, default=5)
++    p.add_argument("--num-perm", type=_positive_int, nargs="+", default=[128, 256, 512])
++    p.add_argument("--repeats", type=_positive_int, default=5)
+     p.add_argument("--warmup", action="store_true")
+     p.add_argument("--out-dir", default="benchmark_out")
+     p.add_argument("--plot", action="store_true")
+     p.add_argument(
+         "--fixed-num-perm",
+-        type=int,
++        type=_positive_int,
+         default=256,
+         help="num_perm used for the runtime-vs-size figure",
+     )
+diff --git a/test/test_minhash_gpu_benchmark.py b/test/test_minhash_gpu_benchmark.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..aebd10b5952917af1dd49c986b8f350fb6ff4c9f
+--- /dev/null
++++ b/test/test_minhash_gpu_benchmark.py
+@@ -0,0 +1,46 @@
++import sys
++from unittest.mock import Mock
++
++import pytest
++
++from benchmark.sketches import minhash_gpu_benchmark as benchmark
++
++
++@pytest.mark.parametrize("option", ["--sizes", "--num-perm", "--repeats", "--fixed-num-perm"])
++@pytest.mark.parametrize("value", ["-1", "0", "1.5"])
++def test_cli_rejects_invalid_integers(monkeypatch, capsys, option, value):
++    monkeypatch.setattr(sys, "argv", ["benchmark", option, value])
++    with pytest.raises(SystemExit) as exc:
++        benchmark.main()
++    assert exc.value.code == 2
++    output = capsys.readouterr()
++    assert output.out == ""
++    assert option in output.err
++    assert "positive integer" in output.err
++
++
++def test_unavailable_gpu_skips_only_always_mode(monkeypatch, capsys, tmp_path):
++    monkeypatch.setattr(benchmark, "_gpu_available", lambda: False)
++    # Each active backend gets one discarded warmup and two timed runs.
++    bench_once = Mock(side_effect=[100.0, 1.0, 3.0, 100.0, 2.0, 4.0])
++    monkeypatch.setattr(benchmark, "bench_once", bench_once)
++    args = ["benchmark", "--sizes", "10", "--num-perm", "8", "--repeats", "2", "--warmup", "--out-dir", str(tmp_path)]
++    monkeypatch.setattr(sys, "argv", args)
++    benchmark.main()
++    assert capsys.readouterr().out.splitlines() == [
++        "n,num_perm,backend,ms",
++        "10,8,CPU (disable),2.00",
++        "10,8,Auto (detect),3.00",
++        "10,8,GPU (always),NaN",
++    ]
++
++
++@pytest.mark.parametrize("mode", ["disable", "detect", "always"])
++@pytest.mark.parametrize("warmup", [False, True])
++def test_benchmark_errors_propagate(monkeypatch, mode, warmup):
++    monkeypatch.setattr(benchmark, "_gpu_available", lambda: True)
++    bench_once = Mock(side_effect=[RuntimeError("unexpected failure"), 1.0])
++    monkeypatch.setattr(benchmark, "bench_once", bench_once)
++    with pytest.raises(RuntimeError, match="unexpected failure"):
++        benchmark.bench_avg(10, 8, mode, repeats=1, warmup=warmup)
++    bench_once.assert_called_once_with(10, 8, mode)

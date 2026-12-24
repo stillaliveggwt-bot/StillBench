@@ -1,0 +1,281 @@
+diff --git a/src/a2a/client/transports/grpc.py b/src/a2a/client/transports/grpc.py
+index 9b52af35d361e19378342e2a2984ddac5830b2cb..3fcd59f7d8a14889ca36c226b2bd8742d32fa5c1 100644
+--- a/src/a2a/client/transports/grpc.py
++++ b/src/a2a/client/transports/grpc.py
+@@ -20,6 +20,7 @@ except ImportError as e:
+ 
+ from google.rpc import (  # type: ignore[reportMissingModuleSource]
+     error_details_pb2,
++    status_pb2,
+ )
+ 
+ from a2a.client.client import ClientConfig
+@@ -54,29 +55,37 @@ from a2a.utils.telemetry import SpanKind, trace_class
+ logger = logging.getLogger(__name__)
+ 
+ 
++def _a2a_error_from_status(status: status_pb2.Status) -> A2AError | None:
++    """Builds the A2A error named by the status `ErrorInfo`, if there is one."""
++    exception_cls: type[A2AError] | None = None
++    data = None
++
++    for detail in status.details:
++        # `.DESCRIPTOR` is typed as a py/C union; `.Is` wants a Descriptor.
++        if detail.Is(error_details_pb2.ErrorInfo.DESCRIPTOR):  # ty: ignore[invalid-argument-type]
++            error_info = error_details_pb2.ErrorInfo()
++            detail.Unpack(error_info)
++            if error_info.domain == 'a2a-protocol.org':
++                exception_cls = A2A_REASON_TO_ERROR.get(error_info.reason)
++        elif detail.Is(error_details_pb2.BadRequest.DESCRIPTOR):  # ty: ignore[invalid-argument-type]
++            bad_request = error_details_pb2.BadRequest()
++            detail.Unpack(bad_request)
++            data = {'errors': bad_request_to_validation_errors(bad_request)}
++
++    if exception_cls is None:
++        return None
++    return exception_cls(status.message, data=data)
++
++
+ def _map_grpc_error(e: grpc.aio.AioRpcError) -> NoReturn:
+     if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+         raise A2AClientTimeoutError('Client Request timed out') from e
+ 
+     status = status_from_call(cast('grpc.Call', e))
+-    data = None
+-
+     if status is not None:
+-        exception_cls: type[A2AError] | None = None
+-        for detail in status.details:
+-            # `.DESCRIPTOR` is typed as a py/C union; `.Is` wants a Descriptor.
+-            if detail.Is(error_details_pb2.ErrorInfo.DESCRIPTOR):  # ty: ignore[invalid-argument-type]
+-                error_info = error_details_pb2.ErrorInfo()
+-                detail.Unpack(error_info)
+-                if error_info.domain == 'a2a-protocol.org':
+-                    exception_cls = A2A_REASON_TO_ERROR.get(error_info.reason)
+-            elif detail.Is(error_details_pb2.BadRequest.DESCRIPTOR):  # ty: ignore[invalid-argument-type]
+-                bad_request = error_details_pb2.BadRequest()
+-                detail.Unpack(bad_request)
+-                data = {'errors': bad_request_to_validation_errors(bad_request)}
+-
+-        if exception_cls:
+-            raise exception_cls(status.message, data=data) from e
++        error = _a2a_error_from_status(status)
++        if error is not None:
++            raise error from e
+ 
+     raise A2AClientError(f'gRPC Error {e.code().name}: {e.details()}') from e
+ 
+diff --git a/src/a2a/compat/v0_3/grpc_transport.py b/src/a2a/compat/v0_3/grpc_transport.py
+index 26faaa3d3e5ad06d5768aa818250e213a48d3cdc..b415ae17db0152025bb89357b7935718faba2bc0 100644
+--- a/src/a2a/compat/v0_3/grpc_transport.py
++++ b/src/a2a/compat/v0_3/grpc_transport.py
+@@ -2,10 +2,11 @@ import logging
+ 
+ from collections.abc import AsyncGenerator, Callable
+ from functools import wraps
+-from typing import Any, NoReturn
++from typing import Any, NoReturn, cast
+ 
+ from a2a.client.errors import A2AClientError, A2AClientTimeoutError
+-from a2a.utils.errors import JSON_RPC_ERROR_CODE_MAP
++from a2a.utils.errors import JSON_RPC_ERROR_CODE_MAP, A2AError
++from a2a.utils.grpc_status import status_from_call
+ 
+ 
+ try:
+@@ -18,9 +19,12 @@ except ImportError as e:
+     ) from e
+ 
+ 
++from google.protobuf.message import DecodeError
++
+ from a2a.client.client import ClientCallContext, ClientConfig
+ from a2a.client.optionals import Channel
+ from a2a.client.transports.base import ClientTransport
++from a2a.client.transports.grpc import _a2a_error_from_status
+ from a2a.compat.v0_3 import (
+     a2a_v0_3_pb2,
+     a2a_v0_3_pb2_grpc,
+@@ -43,6 +47,17 @@ _A2A_ERROR_NAME_TO_CLS = {
+ }
+ 
+ 
++def _error_from_status_details(e: grpc.aio.AioRpcError) -> A2AError | None:
++    """Reads the A2A error from the rich gRPC status, if it carries one."""
++    try:
++        status = status_from_call(cast('grpc.Call', e))
++        return _a2a_error_from_status(status) if status is not None else None
++    except (ValueError, DecodeError):
++        # Malformed details must not hide the original gRPC error.
++        logger.warning('Ignoring malformed gRPC status details', exc_info=True)
++        return None
++
++
+ def _map_grpc_error(e: grpc.aio.AioRpcError) -> NoReturn:
+     if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+         raise A2AClientTimeoutError('Client Request timed out') from e
+@@ -53,6 +68,13 @@ def _map_grpc_error(e: grpc.aio.AioRpcError) -> NoReturn:
+         exception_cls = _A2A_ERROR_NAME_TO_CLS.get(error_type_name)
+         if exception_cls:
+             raise exception_cls(error_message) from e
++
++    # Other v0.3 servers (e.g. a2a-go) send a plain message and name the error
++    # in `ErrorInfo.reason`.
++    error = _error_from_status_details(e)
++    if error is not None:
++        raise error from e
++
+     raise A2AClientError(f'gRPC Error {e.code().name}: {e.details()}') from e
+ 
+ 
+diff --git a/tests/compat/v0_3/test_grpc_transport.py b/tests/compat/v0_3/test_grpc_transport.py
+index c9a3c665f94f8ded0113309a9bffc050d18f771e..7a7b9a6657086ffb7f127903a4d76ed4f40695ba 100644
+--- a/tests/compat/v0_3/test_grpc_transport.py
++++ b/tests/compat/v0_3/test_grpc_transport.py
+@@ -1,17 +1,27 @@
+ from unittest.mock import AsyncMock, MagicMock
+ 
++import grpc
+ import pytest
+ 
+ from a2a.client.client import ClientCallContext
++from a2a.client.errors import A2AClientError, A2AClientTimeoutError
+ from a2a.client.optionals import Channel
+ from a2a.compat.v0_3 import a2a_v0_3_pb2
+ from a2a.compat.v0_3.grpc_transport import CompatGrpcTransport
+ from a2a.types.a2a_pb2 import (
++    GetTaskRequest,
+     Message,
+     Role,
+     SendMessageRequest,
+     SendMessageResponse,
+ )
++from a2a.utils.errors import (
++    A2A_ERROR_REASONS,
++    InvalidParamsError,
++    TaskNotFoundError,
++)
++from google.protobuf import any_pb2
++from google.rpc import error_details_pb2, status_pb2
+ 
+ 
+ @pytest.mark.asyncio
+@@ -69,3 +79,118 @@ def test_compat_grpc_transport_no_extension_metadata():
+ 
+     assert 'a2a-extensions' not in metadata
+     assert 'x-a2a-extensions' not in metadata
++
++
++def _rpc_error(
++    message: str,
++    *details,
++    code: grpc.StatusCode = grpc.StatusCode.NOT_FOUND,
++    raw: bytes | None = None,
++) -> grpc.aio.AioRpcError:
++    status = status_pb2.Status(code=code.value[0], message=message)
++    for detail in details:
++        packed = any_pb2.Any()
++        packed.Pack(detail)
++        status.details.append(packed)
++    trailing = grpc.aio.Metadata()
++    if details or raw is not None:
++        trailing.add(
++            'grpc-status-details-bin',
++            status.SerializeToString() if raw is None else raw,
++        )
++    return grpc.aio.AioRpcError(
++        code=code,
++        initial_metadata=grpc.aio.Metadata(),
++        trailing_metadata=trailing,
++        details=message,
++    )
++
++
++def _error_info(reason: str, domain: str = 'a2a-protocol.org'):
++    return error_details_pb2.ErrorInfo(reason=reason, domain=domain)
++
++
++async def _get_task_error(error: Exception) -> Exception:
++    transport = CompatGrpcTransport(
++        channel=AsyncMock(spec=Channel), agent_card=None
++    )
++    transport.stub = MagicMock(GetTask=AsyncMock(side_effect=error))
++    with pytest.raises(Exception) as excinfo:
++        await transport.get_task(GetTaskRequest(id='missing'))
++    return excinfo.value
++
++
++@pytest.mark.parametrize(('error_cls', 'reason'), A2A_ERROR_REASONS.items())
++@pytest.mark.asyncio
++async def test_error_info_reason_is_mapped(error_cls, reason):
++    """a2a-go sends a plain message and names the error in ErrorInfo."""
++    message = 'failed to get task: task not found'
++    err = await _get_task_error(_rpc_error(message, _error_info(reason)))
++    assert type(err) is error_cls
++    assert str(err) == message
++
++
++@pytest.mark.asyncio
++async def test_error_info_reason_is_mapped_for_streams():
++    transport = CompatGrpcTransport(
++        channel=AsyncMock(spec=Channel), agent_card=None
++    )
++    stream = MagicMock()
++    stream.read = AsyncMock(
++        side_effect=_rpc_error('no task', _error_info('TASK_NOT_FOUND'))
++    )
++    transport.stub = MagicMock()
++    transport.stub.SendStreamingMessage.return_value = stream
++    req = SendMessageRequest(
++        message=Message(message_id='msg-1', role=Role.ROLE_USER)
++    )
++    with pytest.raises(TaskNotFoundError, match='no task'):
++        async for _ in transport.send_message_streaming(req):
++            pass
++
++
++@pytest.mark.asyncio
++async def test_bad_request_details_are_exposed():
++    bad_request = error_details_pb2.BadRequest()
++    bad_request.field_violations.add(field='id', description='required')
++    err = await _get_task_error(
++        _rpc_error('bad', _error_info('INVALID_PARAMS'), bad_request)
++    )
++    assert type(err) is InvalidParamsError
++    assert err.data == {'errors': [{'field': 'id', 'message': 'required'}]}
++
++
++@pytest.mark.asyncio
++async def test_error_name_prefix_is_still_mapped():
++    for details in ((), (_error_info('TASK_NOT_FOUND'),)):
++        err = await _get_task_error(
++            _rpc_error('TaskNotFoundError: gone', *details)
++        )
++        assert type(err) is TaskNotFoundError
++        assert str(err) == 'gone'
++
++
++@pytest.mark.parametrize(
++    'error',
++    [
++        _rpc_error('boom'),
++        _rpc_error('boom', _error_info('SOMETHING_ELSE')),
++        _rpc_error('boom', _error_info('TASK_NOT_FOUND', 'example.com')),
++        _rpc_error('boom', raw=b'\xff\xff'),
++        _rpc_error('boom', raw=status_pb2.Status(code=3).SerializeToString()),
++    ],
++    ids=['plain', 'reason', 'domain', 'undecodable', 'mismatched'],
++)
++@pytest.mark.asyncio
++async def test_unrecognized_error_is_client_error(error):
++    err = await _get_task_error(error)
++    assert type(err) is A2AClientError
++    assert str(err) == 'gRPC Error NOT_FOUND: boom'
++
++
++@pytest.mark.asyncio
++async def test_deadline_exceeded_is_timeout():
++    err = await _get_task_error(
++        _rpc_error('late', code=grpc.StatusCode.DEADLINE_EXCEEDED)
++    )
++    assert type(err) is A2AClientTimeoutError

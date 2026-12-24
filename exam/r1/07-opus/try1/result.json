@@ -1,0 +1,37 @@
+{
+ "task": "strands-agents__harness-sdk-6538",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:31c9f6fcc6efd6e5eef30cdae33e9915b8793fe9261fc28daf15ad5985d3c649",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:08:07Z",
+ "seconds": 186.2,
+ "exit": 0,
+ "turns": 14,
+ "commands": 13,
+ "tokens": {
+  "input": 16,
+  "cache_read": 336579,
+  "cache_write": 77026,
+  "output": 12117
+ },
+ "cost": 0.9259,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 529753,
+ "reply": "I fixed the bug in both SDKs. In Python, a stubbed version of the issue's script now shows one conversation cache point on turn 3: `[txt document, text, cachePoint]`.\n\nThe Python model, event-loop and agent tests pass, along with ruff and mypy. **The TypeScript change hasn't been compiled or tested**, because the container has no Node.js; it follows the same logic as the Python one. Nothing was run against live Bedrock.\n\n**What changed on Claude** (`bedrock.py` and `bedrock.ts`):\n- **Placement:** the automatic cache point goes at the end of the last user message. It moves back only over non-PDF documents directly before that spot, so documents earlier in the message no longer matter.\n- **Fallback:** if the last user message has nothing that can be cached, such as only non-PDF documents, the point goes on the nearest earlier user message that can take one. The conversation history is then still read from the cache.\n- **Content that changes every call:** the cache point never lands after content marked as rebuilt on each call. For `[document, cachePoint, text]`, the text you put after your own point stays out of the cache, and the point goes on an earlier message.\n\nThe fallback goes slightly beyond the issue: it also applies when the whole last message is rebuilt on every call. Those requests used to get no conversation cache point at all.\n\nNova placement is unchanged.\n\nI replaced the two tests that expected the old skip with tests for the new placement and fallback in both languages. I also added a short note on documents to the prompt-caching docs page.",
+ "error": null
+}

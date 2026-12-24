@@ -1,0 +1,36 @@
+{
+ "task": "Arize-ai__openinference-4617",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:cfb1dd646141d6d38690ba08243f7afc5a0cdaf012f1ed946fc1c4fd667e366f",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:35:24Z",
+ "seconds": 141.2,
+ "exit": 0,
+ "turns": 12,
+ "commands": 11,
+ "tokens": {
+  "input": 21981,
+  "cache_read": 134038,
+  "cache_write": 0,
+  "output": 2769
+ },
+ "cost": 0.3402,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 4911,
+ "reply": "Fixed streamed smolagents runs to record the final answer in the AGENT span’s `output.value`, preserving the existing fallback when no final answer is emitted.\n\nStrengthened the regression test to verify that streaming and non-streaming outputs match exactly.\n\nAll 55 tests pass, along with linting and type checks.",
+ "error": null
+}

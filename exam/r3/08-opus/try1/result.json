@@ -1,0 +1,37 @@
+{
+ "task": "tox-dev__python-discovery-227",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:3ad59838ac43e1c79122a148da73e7cf3a939f7e5d0081e427cfc148a4fbc813",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:55:47Z",
+ "seconds": 99.3,
+ "exit": 0,
+ "turns": 10,
+ "commands": 9,
+ "tokens": {
+  "input": 12,
+  "cache_read": 132323,
+  "cache_write": 42658,
+  "output": 5343
+ },
+ "cost": 0.4746,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 8260,
+ "reply": "`==3.11` now finds a uv-managed Python 3.11.2, the same as it does from `PATH`. I checked this with a scaled-down version of your reproduction (`==3.11`, empty `PATH`, a fake uv store holding 3.11.2). I didn't run the Docker script itself. The full test suite passes.\n\n**Cause:** the filter on uv directory names compared the full patch version against the spec. The check used for `PATH` interpreters compares only as many version parts as the spec gives.\n\n**Fix:** I moved that check out of `PythonInfo` into a shared function, `version_satisfies_specifier` in `_py_info.py`. The uv filter in `_discovery.py` now calls it too, so the two can't disagree on versions. The logic itself is unchanged, so `PATH` results stay the same.\n\n**Other specs affected in the uv store:**\n- `<=3.11` now accepts 3.11.2.\n- `>=3.15` now accepts pre-releases such as 3.15.0b3, as `PATH` already did.\n- `!=3.11` now skips 3.11.x installs by name. Before, they were launched and then rejected.\n- Three-part specs such as `==3.11.1` still compare the patch version.\n\nI added six test cases for these; four of them fail without the fix. I also added a changelog entry, `docs/changelog/+uv-specifier-precision.bugfix.rst`, which you may want to rename once there's an issue number.",
+ "error": null
+}

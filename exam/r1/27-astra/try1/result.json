@@ -1,0 +1,36 @@
+{
+ "task": "Arize-ai__openinference-4495",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:560fe88b3d50fce8a61ed5609b366d48311253eaaed52587df0c64400ee40c17",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:40:58Z",
+ "seconds": 179.1,
+ "exit": 0,
+ "turns": 17,
+ "commands": 16,
+ "tokens": {
+  "input": 38803,
+  "cache_read": 313897,
+  "cache_write": 0,
+  "output": 5049
+ },
+ "cost": 0.6379,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 20939,
+ "reply": "Fixed Ollama tracing to record thinking as ordered reasoning content in both input and output messages, including streamed responses. Plain `message.content` remains unchanged when thinking is absent.\n\nAll 29 Ollama tests pass, along with linting and source type checks.",
+ "error": null
+}

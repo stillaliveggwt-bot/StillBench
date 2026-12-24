@@ -1,0 +1,36 @@
+{
+ "task": "googleapis__python-genai-3281",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:a55a5fdf8fc0daa9ae069728d280b49235d94cd1e73ff75fc3709e49d41b679e",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:25:06Z",
+ "seconds": 294.9,
+ "exit": 0,
+ "turns": 24,
+ "commands": 23,
+ "tokens": {
+  "input": 34843,
+  "cache_read": 505030,
+  "cache_write": 0,
+  "output": 9024
+ },
+ "cost": 0.8417,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 8937,
+ "reply": "Fixed streamed JSON parsing for synchronous and asynchronous clients. The parser now ignores braces inside quoted strings, handles escaped characters, and safely separates concatenated JSON objects while preserving SSE behavior.\n\nAdded regression tests for the reported failure.\n\nValidation: 232 tests passed, 35 skipped.",
+ "error": null
+}

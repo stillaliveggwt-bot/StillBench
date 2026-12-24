@@ -1,0 +1,531 @@
+{
+  "main": {
+    "total_tasks": 40,
+    "X": {
+      "rule_a": {
+        "passed": 37,
+        "total": 40,
+        "percent": 92.5
+      },
+      "rule_b": {
+        "passed": 38,
+        "total": 40,
+        "percent": 95.0
+      }
+    },
+    "Y": {
+      "rule_a": {
+        "passed": 35,
+        "total": 40,
+        "percent": 87.5
+      },
+      "rule_b": {
+        "passed": 37,
+        "total": 40,
+        "percent": 92.5
+      }
+    }
+  },
+  "difference": {
+    "method": "Tango (1998) asymptotic score 95% confidence interval for paired binomial proportions",
+    "rule_a": {
+      "method": "Tango (1998) asymptotic score 95% confidence interval for paired binomial proportions",
+      "x_minus_y_pp": 5.0,
+      "ci_95_pp": [
+        -8.5527,
+        19.2246
+      ],
+      "paired_counts": {
+        "n": 40,
+        "both_pass": 33,
+        "x_only": 4,
+        "y_only": 2,
+        "neither": 1
+      }
+    },
+    "rule_b": {
+      "method": "Tango (1998) asymptotic score 95% confidence interval for paired binomial proportions",
+      "x_minus_y_pp": 2.5,
+      "ci_95_pp": [
+        -10.535,
+        15.9703
+      ],
+      "paired_counts": {
+        "n": 40,
+        "both_pass": 35,
+        "x_only": 3,
+        "y_only": 2,
+        "neither": 0
+      }
+    }
+  },
+  "repeats": {
+    "a2a-python-1518": {
+      "X": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      },
+      "Y": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      }
+    },
+    "a2a-python-1587": {
+      "X": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      },
+      "Y": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      }
+    },
+    "anyio-1550": {
+      "X": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      },
+      "Y": {
+        "round_1": "not_passed",
+        "round_2": "not_passed",
+        "round_3": "not_passed",
+        "consistent": true
+      }
+    },
+    "harness-sdk-5792": {
+      "X": {
+        "round_1": "not_passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": false
+      },
+      "Y": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      }
+    },
+    "posthog-python-1299": {
+      "X": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      },
+      "Y": {
+        "round_1": "not_passed",
+        "round_2": "not_passed",
+        "round_3": "not_passed",
+        "consistent": true
+      }
+    },
+    "python-discovery-227": {
+      "X": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      },
+      "Y": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      }
+    },
+    "python-genai-3281": {
+      "X": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      },
+      "Y": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      }
+    },
+    "python-genai-3416": {
+      "X": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      },
+      "Y": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      }
+    },
+    "strawberry-django-979": {
+      "X": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      },
+      "Y": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      }
+    },
+    "tox-4696": {
+      "X": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      },
+      "Y": {
+        "round_1": "passed",
+        "round_2": "passed",
+        "round_3": "passed",
+        "consistent": true
+      }
+    }
+  },
+  "not_passed": [
+    {
+      "round": 1,
+      "number": 16,
+      "task_id": "python-sdk-4031",
+      "model": "Y",
+      "non_passing_tests": [
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "tests/test_examples.py::test_docs_examples[docs/client/oauth-clients.md:112-114]",
+          "check1": "absent",
+          "check2": "absent"
+        }
+      ],
+      "rule_b": "passed",
+      "rule_b_reason": "all target tests passed in both checks; all non-P keep tests were absent and verified at exact shifted line numbers with status P in both checks: suite:tests/test_examples.py::test_docs_examples[docs/client/oauth-clients.md:112-114] -> tests/test_examples.py::test_docs_examples[docs/client/oauth-clients.md:114-116] (shift +2)"
+    },
+    {
+      "round": 1,
+      "number": 17,
+      "task_id": "python-sdk-331",
+      "model": "Y",
+      "non_passing_tests": [
+        {
+          "role": "keep",
+          "part": "pr",
+          "test_id": "test/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once",
+          "check1": "F",
+          "check2": "F"
+        },
+        {
+          "role": "keep",
+          "part": "pr",
+          "test_id": "test/sync/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once",
+          "check1": "F",
+          "check2": "F"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "test/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once",
+          "check1": "F",
+          "check2": "F"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "test/sync/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once",
+          "check1": "F",
+          "check2": "F"
+        }
+      ],
+      "rule_b": "not_passed",
+      "rule_b_reason": "keep test pr:test/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once is F (not absent) in check1; keep test pr:test/sync/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once is F (not absent) in check1; keep test suite:test/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once is F (not absent) in check1; keep test suite:test/sync/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once is F (not absent) in check1; keep test pr:test/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once is F (not absent) in check2; keep test pr:test/sync/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once is F (not absent) in check2; keep test suite:test/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once is F (not absent) in check2; keep test suite:test/sync/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once is F (not absent) in check2"
+    },
+    {
+      "round": 1,
+      "number": 25,
+      "task_id": "trafilatura-1164",
+      "model": "X",
+      "non_passing_tests": [
+        {
+          "role": "target",
+          "part": "pr",
+          "test_id": "tests/deduplication_tests.py::test_dedup_counted_once_per_extraction[<p>{a}</p><p>{b}</p><p>{a}</p>]",
+          "check1": "F",
+          "check2": "F"
+        }
+      ],
+      "rule_b": "not_passed",
+      "rule_b_reason": "target test pr:tests/deduplication_tests.py::test_dedup_counted_once_per_extraction[<p>{a}</p><p>{b}</p><p>{a}</p>] is F in check1; target test pr:tests/deduplication_tests.py::test_dedup_counted_once_per_extraction[<p>{a}</p><p>{b}</p><p>{a}</p>] is F in check2"
+    },
+    {
+      "round": 1,
+      "number": 28,
+      "task_id": "tox-4688",
+      "model": "X",
+      "non_passing_tests": [
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:541]",
+          "check1": "absent",
+          "check2": "absent"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:549]",
+          "check1": "absent",
+          "check2": "absent"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:749]",
+          "check1": "absent",
+          "check2": "absent"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:759]",
+          "check1": "absent",
+          "check2": "absent"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:953]",
+          "check1": "absent",
+          "check2": "absent"
+        }
+      ],
+      "rule_b": "passed",
+      "rule_b_reason": "all target tests passed in both checks; all non-P keep tests were absent and verified at exact shifted line numbers with status P in both checks: suite:tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:541] -> tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:542] (shift +1); suite:tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:549] -> tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:550] (shift +1); suite:tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:749] -> tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:750] (shift +1); suite:tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:759] -> tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:760] (shift +1); suite:tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:953] -> tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:954] (shift +1)"
+    },
+    {
+      "round": 1,
+      "number": 28,
+      "task_id": "tox-4688",
+      "model": "Y",
+      "non_passing_tests": [
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:541]",
+          "check1": "absent",
+          "check2": "absent"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:549]",
+          "check1": "absent",
+          "check2": "absent"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:749]",
+          "check1": "absent",
+          "check2": "absent"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:759]",
+          "check1": "absent",
+          "check2": "absent"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:953]",
+          "check1": "absent",
+          "check2": "absent"
+        }
+      ],
+      "rule_b": "passed",
+      "rule_b_reason": "all target tests passed in both checks; all non-P keep tests were absent and verified at exact shifted line numbers with status P in both checks: suite:tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:541] -> tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:542] (shift +1); suite:tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:549] -> tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:550] (shift +1); suite:tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:749] -> tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:750] (shift +1); suite:tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:759] -> tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:760] (shift +1); suite:tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:953] -> tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:954] (shift +1)"
+    },
+    {
+      "round": 1,
+      "number": 33,
+      "task_id": "anyio-1550",
+      "model": "Y",
+      "non_passing_tests": [
+        {
+          "role": "keep",
+          "part": "pr",
+          "test_id": "tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report",
+          "check1": "F",
+          "check2": "F"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report",
+          "check1": "F",
+          "check2": "F"
+        }
+      ],
+      "rule_b": "not_passed",
+      "rule_b_reason": "keep test pr:tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report is F (not absent) in check1; keep test suite:tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report is F (not absent) in check1; keep test pr:tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report is F (not absent) in check2; keep test suite:tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report is F (not absent) in check2"
+    },
+    {
+      "round": 1,
+      "number": 38,
+      "task_id": "posthog-python-1299",
+      "model": "Y",
+      "non_passing_tests": [
+        {
+          "role": "keep",
+          "part": "pr",
+          "test_id": "posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept",
+          "check1": "F",
+          "check2": "F"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept",
+          "check1": "F",
+          "check2": "F"
+        }
+      ],
+      "rule_b": "not_passed",
+      "rule_b_reason": "keep test pr:posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept is F (not absent) in check1; keep test suite:posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept is F (not absent) in check1; keep test pr:posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept is F (not absent) in check2; keep test suite:posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept is F (not absent) in check2"
+    },
+    {
+      "round": 1,
+      "number": 39,
+      "task_id": "harness-sdk-5792",
+      "model": "X",
+      "non_passing_tests": [
+        {
+          "role": "target",
+          "part": "pr",
+          "test_id": "strands-py::tests/strands/agent/conversation_manager/test_truncate_text.py::TestTruncateLargestTextBlocks::test_zero_keep_width_drops_the_whole_text",
+          "check1": "F",
+          "check2": "F"
+        }
+      ],
+      "rule_b": "not_passed",
+      "rule_b_reason": "target test pr:strands-py::tests/strands/agent/conversation_manager/test_truncate_text.py::TestTruncateLargestTextBlocks::test_zero_keep_width_drops_the_whole_text is F in check1; target test pr:strands-py::tests/strands/agent/conversation_manager/test_truncate_text.py::TestTruncateLargestTextBlocks::test_zero_keep_width_drops_the_whole_text is F in check2"
+    },
+    {
+      "round": 2,
+      "number": 4,
+      "task_id": "anyio-1550",
+      "model": "Y",
+      "non_passing_tests": [
+        {
+          "role": "keep",
+          "part": "pr",
+          "test_id": "tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report",
+          "check1": "F",
+          "check2": "F"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report",
+          "check1": "F",
+          "check2": "F"
+        }
+      ],
+      "rule_b": "not_passed",
+      "rule_b_reason": "keep test pr:tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report is F (not absent) in check1; keep test suite:tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report is F (not absent) in check1; keep test pr:tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report is F (not absent) in check2; keep test suite:tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report is F (not absent) in check2"
+    },
+    {
+      "round": 2,
+      "number": 10,
+      "task_id": "posthog-python-1299",
+      "model": "Y",
+      "non_passing_tests": [
+        {
+          "role": "keep",
+          "part": "pr",
+          "test_id": "posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept",
+          "check1": "F",
+          "check2": "F"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept",
+          "check1": "F",
+          "check2": "F"
+        }
+      ],
+      "rule_b": "not_passed",
+      "rule_b_reason": "keep test pr:posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept is F (not absent) in check1; keep test suite:posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept is F (not absent) in check1; keep test pr:posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept is F (not absent) in check2; keep test suite:posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept is F (not absent) in check2"
+    },
+    {
+      "round": 3,
+      "number": 2,
+      "task_id": "anyio-1550",
+      "model": "Y",
+      "non_passing_tests": [
+        {
+          "role": "keep",
+          "part": "pr",
+          "test_id": "tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report",
+          "check1": "F",
+          "check2": "F"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report",
+          "check1": "F",
+          "check2": "F"
+        }
+      ],
+      "rule_b": "not_passed",
+      "rule_b_reason": "keep test pr:tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report is F (not absent) in check1; keep test suite:tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report is F (not absent) in check1; keep test pr:tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report is F (not absent) in check2; keep test suite:tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report is F (not absent) in check2"
+    },
+    {
+      "round": 3,
+      "number": 9,
+      "task_id": "posthog-python-1299",
+      "model": "Y",
+      "non_passing_tests": [
+        {
+          "role": "keep",
+          "part": "pr",
+          "test_id": "posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept",
+          "check1": "F",
+          "check2": "F"
+        },
+        {
+          "role": "keep",
+          "part": "suite",
+          "test_id": "posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept",
+          "check1": "F",
+          "check2": "F"
+        }
+      ],
+      "rule_b": "not_passed",
+      "rule_b_reason": "keep test pr:posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept is F (not absent) in check1; keep test suite:posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept is F (not absent) in check1; keep test pr:posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept is F (not absent) in check2; keep test suite:posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept is F (not absent) in check2"
+    }
+  ],
+  "checks_disagree": [],
+  "problems": []
+}

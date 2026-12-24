@@ -1,0 +1,28 @@
+{
+ "verdict": "other tests broke",
+ "patch_error": null,
+ "container": "false 0",
+ "again": null,
+ "parts": {
+  "pr": {
+   "seconds": 9.9,
+   "finished": true,
+   "targets_not_passing": [],
+   "keep_not_passing": [],
+   "tests": 41
+  },
+  "suite": {
+   "seconds": 383.5,
+   "finished": true,
+   "targets_not_passing": [],
+   "keep_not_passing": [
+    "tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:541]",
+    "tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:549]",
+    "tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:749]",
+    "tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:759]",
+    "tests/docs/test_doc_config_examples.py::test_doc_config_valid[docs/explanation.rst:953]"
+   ],
+   "tests": 5651
+  }
+ }
+}

@@ -1,0 +1,34 @@
+You are the independent recounter of a coding benchmark. Two AI systems, called X and Y here, fixed real bugs in Python projects. You are not told who they are. Another party has already counted the results. You are not told their numbers. Write your own counting program from the rules below; it will be run unchanged on the raw files.
+
+DATA
+argv[1] is manifest.json: a list of 120 objects, one per answer:
+  {"round": 1|2|3, "number": int, "model": "X"|"Y", "task_id": str, "task": path, "check1": path, "check2": path, "patch": path}
+Round 1 is the main round: 40 tasks, each answered once by X and once by Y. Rounds 2 and 3 repeat 10 of those tasks (match them by task_id, "number" differs between rounds) to see how stable the systems are. They never count towards the main score.
+- task: JSON (utf-8). task["targets"] and task["keep"] are objects {part: [test id, ...]}, where part is "pr" or "suite". A part may be absent from either of them.
+- check1, check2: .tar.gz archives, two separate runs of the same tests on the same answer. Each holds exactly one file whose name ends in "/result.json": JSON with ["parts"][part]["tests"] = {test id: "P" | "F" | "S"} (passed, failed, skipped). A test that did not run under that id is absent.
+- patch: the answer, a unified git diff (utf-8, may hold odd bytes: read with errors="replace"). It may contain several files, new files and binary files.
+
+RULE A (strict)
+An answer passes a check if every id in task["targets"][part] and in task["keep"][part] is "P" under the same part of that check. Failed, skipped and absent all count as not passing. Report every answer where check1 and check2 lead to different outcomes.
+
+RULE B (amended, added after part of the results had been seen)
+Some test ids contain a file name and line number(s) in square brackets at the end, for example
+  tests/test_examples.py::test_docs[docs/guide.md:112-114]      or      tests/test_docs.py::test_valid[docs/a.rst:541]
+If an answer adds or removes lines higher up in that file, the same test runs under a new id and RULE A sees the old id as absent. RULE B turns "not passed" into "passed" only if ALL of this holds in BOTH checks:
+ 1. every target test is "P";
+ 2. every keep test that is not "P" is absent (not "F", not "S") and has such a file and line number(s) in its id;
+ 3. the patch changes that file, and the numbered lines themselves are untouched by the patch: they only moved. Work out the exact shift from the patch hunks;
+ 4. a test with the same id except for exactly the shifted line number(s) exists in the same part and is "P".
+
+WRITE
+One Python 3.12 program, standard library only. It only reads the files named above and writes one JSON file to argv[2]. No network, no subprocess, no other files. It must finish in about a minute and must not hide problems: if something in the data is not as described, record it in "problems" instead of skipping it silently.
+argv[2] must contain:
+  "main": for X and Y, the number passed out of 40 under RULE A and under RULE B
+  "difference": X minus Y in percentage points under each rule, with a 95% interval for paired data (choose a sound method and name it)
+  "repeats": for each of the 10 repeated tasks and each model, the RULE B outcome in rounds 1, 2 and 3
+  "not_passed": every answer that fails RULE A: round, number, task_id, model, the tests that were not passing with their code (or "absent"), and the RULE B outcome with the reason
+  "checks_disagree": list
+  "problems": list
+Also print a short readable summary to stdout.
+
+Reply with the program in one ```python block and nothing else.

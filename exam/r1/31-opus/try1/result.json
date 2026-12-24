@@ -1,0 +1,37 @@
+{
+ "task": "googleapis__python-genai-3281",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:a55a5fdf8fc0daa9ae069728d280b49235d94cd1e73ff75fc3709e49d41b679e",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:48:04Z",
+ "seconds": 189.9,
+ "exit": 0,
+ "turns": 10,
+ "commands": 9,
+ "tokens": {
+  "input": 16,
+  "cache_read": 158095,
+  "cache_write": 40017,
+  "output": 11510
+ },
+ "cost": 0.582,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 9883,
+ "reply": "I fixed the `JSONDecodeError: Extra data` failure. Streamed raw JSON lines now parse correctly even when a string contains unmatched `{` or `}`, and the issue's two-event scenario now returns both events.\n\n**Cause:** `HttpResponse` decided where a JSON object ended by counting every brace, including those inside strings. An unmatched brace in tool output kept the count above zero, so the next event was joined onto the same buffer.\n\n**Fix (`google/genai/_api_client.py`):**\n- A small `_JsonStreamSplitter` helper now ignores braces inside strings and handles escaped quotes.\n- It also separates objects that arrive joined on one line (`{...}{...}`), without splitting inside a top-level array.\n- All three streaming paths use it: sync, async httpx and async aiohttp. SSE `data:` handling and pretty-printed multi-line errors work as before.\n\n**Testing:**\n- **New tests:** I added cases to `test_async_stream.py` for JSON lines, joined objects, pretty-printed objects, objects split across lines, arrays, and raw JSON mixed with SSE. They pass for sync and async httpx.\n- **Random inputs:** 20,000 rounds of random JSON split correctly. Where strings held no braces, the output matched the old code exactly.\n- **Existing client tests:** the same 25 failures and 3 collection errors appear with and without my change. At least some of the failures are async tests, which can't run here because the pytest async plugin isn't installed. With a small stand-in for the plugin, every async httpx test in `test_async_stream.py` passes.\n- **aiohttp:** it isn't installed here, so its tests are skipped. I only checked that path with a stand-in response class, so run those tests in your CI.",
+ "error": null
+}

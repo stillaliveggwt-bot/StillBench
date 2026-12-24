@@ -1,0 +1,37 @@
+{
+ "task": "a2aproject__a2a-python-1587",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:30ef3ce2523244449a68745d284aa2ed54ebf72634ba2548ba36c8ac3ecb07de",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:22:37Z",
+ "seconds": 77.7,
+ "exit": 0,
+ "turns": 7,
+ "commands": 6,
+ "tokens": {
+  "input": 12,
+  "cache_read": 92634,
+  "cache_write": 29817,
+  "output": 3712
+ },
+ "cost": 0.3314,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 9959,
+ "reply": "I fixed the bug: `card_modifier` and `extended_card_modifier` now get their own copy of the card on each request. A modifier that signs in place gives one signature per response, and the stored card stays unchanged.\n\n**The fix:** the card is deep-copied just before the modifier is called, and only when a modifier is configured. I changed all three places named in the issue and added a docstring note to each:\n- `create_agent_card_routes` in `agent_card_routes.py`\n- `LegacyRequestHandler` in `default_request_handler.py`\n- `DefaultRequestHandlerV2` in `default_request_handler_v2.py`\n\n**Tests:** I added one regression test for each of the three; they fail without the fix and pass with it. In the full suite, 2927 tests pass. One failure and four errors remain, all in `tests/integration/cross_version`. The same five occur without my change, because those tests need the `uv` tool, which isn't installed here.\n\n**Behaviour change:** as the issue points out, a modifier that relied on its in-place edits carrying over to later requests will no longer work that way. Whether that is acceptable on `main` or should wait for the next major version is still the maintainers' decision.",
+ "error": null
+}

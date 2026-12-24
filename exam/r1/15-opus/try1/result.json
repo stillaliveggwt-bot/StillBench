@@ -1,0 +1,37 @@
+{
+ "task": "a2aproject__a2a-python-1466",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:1230143cc4a075486fe993c8bed40e642bf7d8703e210cc4efc4a7984a30a612",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:26:41Z",
+ "seconds": 84.0,
+ "exit": 0,
+ "turns": 6,
+ "commands": 5,
+ "tokens": {
+  "input": 10,
+  "cache_read": 65454,
+  "cache_write": 37734,
+  "output": 7316
+ },
+ "cost": 0.4613,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 10607,
+ "reply": "The v0.3 gRPC client now raises the specific error (`TaskNotFoundError`, `InvalidParamsError`, `UnsupportedOperationError` and so on) when a server names it in `ErrorInfo.reason`, as a2a-go does. I tested this with simulated gRPC errors shaped as the issue describes, not against a real a2a-go server.\n\n**The fix**\n- **`compat/v0_3/grpc_transport.py`**: `_map_grpc_error` still checks for the `\"TaskNotFoundError: ...\"` message format first, so errors from a2a-python's own v0.3 server behave as before. If that doesn't match, it reads `ErrorInfo.reason` from the gRPC status details. This covers both normal and streaming calls.\n- **`client/transports/grpc.py`**: I moved the v1 client's existing `ErrorInfo` reading into a small helper that both clients now share. The v1 client's behaviour is unchanged.\n\n**Details to know**\n- **Domain check:** like the v1 client, it only accepts reasons whose `ErrorInfo` domain is `a2a-protocol.org`.\n- **Validation errors:** field-level details sent with an error are now available on its `data`.\n- **Fallback:** unknown reasons, other domains and malformed status details still give the original `A2AClientError`.\n\n**Tests**\nI added tests for every mapped reason, streaming, validation details, the old message format, the fallback cases and timeouts. All 655 client and compat tests pass. In the wider run, one failure and four errors remain in `tests/integration/cross_version`; the same five appear without my change.",
+ "error": null
+}

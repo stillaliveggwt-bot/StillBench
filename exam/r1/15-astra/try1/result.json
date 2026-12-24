@@ -1,0 +1,36 @@
+{
+ "task": "a2aproject__a2a-python-1466",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:1230143cc4a075486fe993c8bed40e642bf7d8703e210cc4efc4a7984a30a612",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:26:41Z",
+ "seconds": 223.6,
+ "exit": 0,
+ "turns": 22,
+ "commands": 21,
+ "tokens": {
+  "input": 42004,
+  "cache_read": 465322,
+  "cache_write": 0,
+  "output": 6207
+ },
+ "cost": 0.7704,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 10947,
+ "reply": "Fixed the v0.3 gRPC client to map structured `ErrorInfo.reason` values to specific A2A exceptions, using the same logic as v1. Legacy Python error messages and timeout handling remain supported.\n\nAll 47 targeted tests passed. The full suite had 2,621 passing tests; five cross-version tests were blocked by missing `uv`.",
+ "error": null
+}

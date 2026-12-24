@@ -1,0 +1,182 @@
+diff --git a/docs/changelog/+uv-specifier-precision.bugfix.rst b/docs/changelog/+uv-specifier-precision.bugfix.rst
+new file mode 100644
+index 0000000000000000000000000000000000000000..49d22c6eebf4410eff3fdb810f0424585e3cd3a1
+--- /dev/null
++++ b/docs/changelog/+uv-specifier-precision.bugfix.rst
+@@ -0,0 +1,2 @@
++Accept a uv-managed interpreter whose patch release matches a two-part version specifier, such as ``==3.11`` finding
++``3.11.2``, as already happens for interpreters on ``PATH``.
+diff --git a/src/python_discovery/_discovery.py b/src/python_discovery/_discovery.py
+index 5f82233deab33ff011b0388ecb176eeb8ee10acd..bb4e99b3ea48c9e81916b2f449149f6dc610188b 100644
+--- a/src/python_discovery/_discovery.py
++++ b/src/python_discovery/_discovery.py
+@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Final
+ from ._compat import fs_path_id
+ from ._py_info import PythonInfo
+ from ._py_spec import PythonSpec
+-from ._specifier import DC_KW, SimpleVersion
++from ._specifier import DC_KW, SimpleVersion, interpreter_satisfies
+ 
+ if TYPE_CHECKING:
+     from collections.abc import Callable, Generator, Iterable, Iterator, Mapping, Sequence
+@@ -383,9 +383,12 @@ def _uv_version_matches(key: _UvKey, spec: PythonSpec) -> bool:
+     # GraalPy keys carry the GraalVM version in older uv releases, so only CPython and PyPy state a Python version
+     if key.implementation not in {"cpython", "pypy"}:
+         return True
+-    if spec.version_specifier is not None and not spec.version_specifier.contains(str(key.version)):
+-        return False
+-    return all(req is None or our == req for our, req in zip(key.version.release, (spec.major, spec.minor, spec.micro)))
++    version = key.version
++    if spec.version_specifier is not None:
++        pre = "" if version.pre_type is None else f"{version.pre_type}{version.pre_num}"
++        if not interpreter_satisfies(spec.version_specifier, version.release, pre):
++            return False
++    return all(req is None or our == req for our, req in zip(version.release, (spec.major, spec.minor, spec.micro)))
+ 
+ 
+ def _uv_sort_key(install: _UvInstall) -> tuple[int, ...]:
+diff --git a/src/python_discovery/_py_info.py b/src/python_discovery/_py_info.py
+index a85b4b9a7825da3a9865150956f0af1b65ea66cc..484b0a1385af6653bd9f99ba67f3358589ff2a87 100644
+--- a/src/python_discovery/_py_info.py
++++ b/src/python_discovery/_py_info.py
+@@ -15,6 +15,7 @@ from string import digits
+ from typing import TYPE_CHECKING, ClassVar, Final, NamedTuple, TypedDict
+ 
+ from ._py_info_collect import PythonInfoCollector
++from ._specifier import interpreter_satisfies
+ 
+ if TYPE_CHECKING:
+     from collections.abc import Generator, Mapping
+@@ -298,25 +299,12 @@ class PythonInfo:  # ruff:ignore[too-many-public-methods]
+         if spec.version_specifier is None:  # pragma: no cover
+             return True
+         version_info = self.version_info
+-        for specifier in spec.version_specifier:
+-            if specifier.version is None:  # a hand-built spec can carry an unparsable version, which matches nothing
+-                return False
+-            numeric_version = specifier.version_str
+-            for prefix in ("rc", "b", "a"):
+-                if prefix in numeric_version:
+-                    numeric_version = numeric_version.split(prefix)[0]
+-                    break
+-            precision = numeric_version.count(".") + 1
+-            release = ".".join(str(c) for c in [version_info.major, version_info.minor, version_info.micro][:precision])
+-            if (
+-                version_info.releaselevel != "final"
+-                and (precision == 3 or specifier.version.pre_type is not None)  # ruff:ignore[magic-value-comparison]
+-                and (suffix := {"alpha": "a", "beta": "b", "candidate": "rc"}.get(version_info.releaselevel))
+-            ):
+-                release = f"{release}{suffix}{version_info.serial}"
+-            if not specifier.contains(release):
+-                return False
+-        return True
++        label = {"alpha": "a", "beta": "b", "candidate": "rc"}.get(version_info.releaselevel)
++        return interpreter_satisfies(
++            spec.version_specifier,
++            (version_info.major, version_info.minor, version_info.micro),
++            f"{label}{version_info.serial}" if label else "",
++        )
+ 
+     _current_system = None
+     _current = None
+diff --git a/src/python_discovery/_specifier.py b/src/python_discovery/_specifier.py
+index 89ce8cd54eb17db42f5bb6b00d3a7afa003b8fa2..d134d768f4abdc5e6c7ea89bf9933c8a18e06500 100644
+--- a/src/python_discovery/_specifier.py
++++ b/src/python_discovery/_specifier.py
+@@ -312,9 +312,37 @@ class SimpleSpecifierSet:
+         return f"SimpleSpecifierSet('{self.specifiers_str}')"
+ 
+ 
++def interpreter_satisfies(specifiers: SimpleSpecifierSet, release: tuple[int, int, int], pre: str) -> bool:
++    """
++    Check an interpreter version against each specifier, at the precision that specifier was written with.
++
++    Unlike :meth:`SimpleSpecifierSet.contains`, ``==3.11`` accepts every ``3.11`` patch release.
++
++    :param specifiers: the specifiers to satisfy.
++    :param release: the ``(major, minor, micro)`` version of the interpreter.
++    :param pre: the pre-release suffix of the interpreter (e.g. ``rc1``), empty for a final release.
++    """
++    for specifier in specifiers:
++        if specifier.version is None:  # a hand-built spec can carry an unparsable version, which matches nothing
++            return False
++        numeric_version = specifier.version_str
++        for prefix in ("rc", "b", "a"):
++            if prefix in numeric_version:
++                numeric_version = numeric_version.split(prefix)[0]
++                break
++        precision = numeric_version.count(".") + 1
++        version = ".".join(str(part) for part in release[:precision])
++        if precision == len(release) or specifier.version.pre_type is not None:
++            version = f"{version}{pre}"
++        if not specifier.contains(version):
++            return False
++    return True
++
++
+ __all__ = [
+     "DC_KW",
+     "SimpleSpecifier",
+     "SimpleSpecifierSet",
+     "SimpleVersion",
++    "interpreter_satisfies",
+ ]
+diff --git a/tests/test_iter_interpreters.py b/tests/test_iter_interpreters.py
+index f81b2ec13998b3e70010ccb4174882e29335a7f9..d7fefec32c44f6e39452ef2e736638ee8a1d3132 100644
+--- a/tests/test_iter_interpreters.py
++++ b/tests/test_iter_interpreters.py
+@@ -347,6 +347,54 @@ def test_iter_interpreters_uv_layout(
+             ],
+             id="compatible-release-keeps-later-minors",
+         ),
++        pytest.param(
++            ("cpython-3.11.2-linux-x86_64-gnu/bin/python",),
++            "==3.11",
++            ["cpython-3.11.2-linux-x86_64-gnu/bin/python"],
++            id="two-part-equality-accepts-patch-release",
++        ),
++        pytest.param(
++            ("cpython-3.11.2-linux-x86_64-gnu/bin/python",),
++            "<=3.11",
++            ["cpython-3.11.2-linux-x86_64-gnu/bin/python"],
++            id="two-part-upper-bound-accepts-patch-release",
++        ),
++        pytest.param(
++            ("cpython-3.11.2-linux-x86_64-gnu/bin/python",),
++            "!=3.11",
++            [],
++            id="two-part-exclusion-rejects-patch-release",
++        ),
++        pytest.param(
++            ("cpython-3.11.2-linux-x86_64-gnu/bin/python",),
++            ">3.11",
++            [],
++            id="two-part-exclusive-lower-bound-rejects-patch-release",
++        ),
++        pytest.param(
++            ("cpython-3.15.0b3-linux-x86_64-gnu/bin/python",),
++            ">=3.15",
++            ["cpython-3.15.0b3-linux-x86_64-gnu/bin/python"],
++            id="two-part-lower-bound-accepts-prerelease",
++        ),
++        pytest.param(
++            ("cpython-3.11.2-linux-x86_64-gnu/bin/python",),
++            "==3.11.3",
++            [],
++            id="three-part-equality-rejects-other-patch",
++        ),
++        pytest.param(
++            ("cpython-3.15.0b3-linux-x86_64-gnu/bin/python",),
++            ">=3.15.0",
++            [],
++            id="three-part-lower-bound-rejects-prerelease",
++        ),
++        pytest.param(
++            ("cpython-3.15.0b3-linux-x86_64-gnu/bin/python",),
++            ">=3.15.0b4",
++            [],
++            id="prerelease-bound-compares-prerelease",
++        ),
+         pytest.param(
+             (
+                 "cpython-3.14.6-macos-aarch64-none/bin/python",

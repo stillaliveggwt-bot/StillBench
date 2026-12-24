@@ -1,0 +1,437 @@
+diff --git a/mdutils/mdutils.py b/mdutils/mdutils.py
+index 988e7cbda45d02e4fb74ae9575e70a702a777615..694de71e566c1df662b017abdfd00c1096f32205 100644
+--- a/mdutils/mdutils.py
++++ b/mdutils/mdutils.py
+@@ -18,6 +18,9 @@ The available features are:
+     * Insert Code.
+     * Place text anywhere using a marker.
+ """
++import re
++from os.path import commonprefix
++
+ import mdutils.tools.Table
+ import mdutils.tools.TableOfContents
+ from mdutils.fileutils.fileutils import MarkDownFile
+@@ -27,7 +30,17 @@ from mdutils.tools.Link import Inline, Reference
+ from mdutils.tools.TextUtils import Align, TextUtils
+ from mdutils.tools.MDList import MDList, MDCheckbox
+ from textwrap import fill
+-from typing import Union, Optional, List, Tuple
++from typing import NamedTuple, Union, Optional, List, Tuple
++
++
++class _BodyHeader(NamedTuple):
++    """A header written in ``file_data_text``, used to build the table of contents."""
++
++    level: int
++    title: str
++    listed: bool  # Whether it has to appear in the table of contents.
++    text: str  # The header as it is written in Markdown.
++    offset: int  # Where ``text`` starts in ``file_data_text``.
+ 
+ 
+ class MdUtils:
+@@ -61,7 +74,11 @@ class MdUtils:
+         self.title = str(Header(level=1, title=title, style=HeaderStyle[title_header_style.upper()]))
+         self.table_of_contents = ""
+         self.file_data_text = ""
+-        self._table_titles: List[Tuple[int, str]] = []
++        # Every header of the body in document order, and the body text their offsets refer to.
++        self._body_headers: List[_BodyHeader] = []
++        self._body_headers_text = self.file_data_text
++        # Titles of the tables of contents placed between the title and the body.
++        self._top_toc_titles: List[str] = []
+         self.reference = Reference()
+         self.image = Image(reference=self.reference)
+ 
+@@ -136,25 +153,60 @@ class MdUtils:
+         '\\nHeader Title\\n-------------\\n'
+ 
+         """
+-        if add_table_of_contents == "y":
+-            self.__add_new_item_table_of_content(level, title)
+-        self.___update_file_data(
+-            str(Header(level, title, HeaderStyle[style.upper()], header_id))
++        header = str(Header(level, title, HeaderStyle[style.upper()], header_id))
++        self.__sync_body_headers()
++        # Unlisted headers are recorded too: they also take an anchor.
++        self._body_headers.append(
++            _BodyHeader(level, title, add_table_of_contents == "y", header, len(self.file_data_text))
+         )
+-        return str(Header(level, title, HeaderStyle[style.upper()], header_id))
++        self.___update_file_data(header)
++        return header
+ 
+-    def __add_new_item_table_of_content(self, level: int, item: str):
+-        """Automatically add new atx headers to the table of contents.
+-
+-        Headers are stored as ``(level, title)`` tuples, so any level can be added first or skipped.
+-
+-        :param level: add levels up to 6.
+-        :type level: int
+-        :param item: header title to add.
+-        :type item: str
++    def __sync_body_headers(self):
++        """Update the header offsets if ``file_data_text`` was modified from outside this class.
+ 
++        Headers before or after the modified part are located exactly. The ones inside it are searched by their text.
+         """
+-        self._table_titles.append((level, item))
++        old, new = self._body_headers_text, self.file_data_text
++        if old == new:
++            return
++
++        prefix = len(commonprefix([old, new]))
++        suffix = len(commonprefix([old[prefix:][::-1], new[prefix:][::-1]]))
++        cursor = 0
++        headers = []
++        for header in self._body_headers:
++            if header.offset + len(header.text) <= prefix:
++                offset = header.offset
++            elif header.offset >= len(old) - suffix:
++                offset = header.offset + len(new) - len(old)
++            else:
++                offset = new.find(header.text, cursor)
++            if offset < 0:
++                offset = cursor
++            else:
++                cursor = offset + len(header.text)
++            headers.append(header._replace(offset=offset))
++        self._body_headers = headers
++        self._body_headers_text = new
++
++    def __replace_marker(self, text: str, marker: str):
++        """Replace a marker in ``file_data_text`` and move the headers that are after it."""
++        self.__sync_body_headers()
++        old = self.file_data_text
++        shift = len(text) - len(marker)
++        self._body_headers = [
++            header._replace(offset=header.offset + shift * old.count(marker, 0, header.offset))
++            for header in self._body_headers
++        ]
++        self.file_data_text = self.place_text_using_marker(text, marker)
++        self._body_headers_text = self.file_data_text
++
++    def __title_headers(self) -> List[Tuple[int, str, bool]]:
++        """Return the document title as an unlisted header, or nothing if the document has no title."""
++        match = re.match(r"\n*(?:#{1,6} +(.+)|(.+)\n(?:=+|-+) *(?:\n|$))", self.title)
++        title = (match.group(1) or match.group(2)).strip() if match else ""
++        return [(1, title, False)] if title else []
+ 
+     def new_table_of_contents(
+         self, table_title: str = "Table of contents", depth: int = 1, marker: str = ""
+@@ -165,6 +217,9 @@ class MdUtils:
+         define how many levels of headers will be placed in the table of contents.
+         If no marker is defined, the table of contents will be placed automatically after the file's title.
+ 
++        Links are numbered like GitHub does when headers are repeated (``#intro``, ``#intro-1``...). The title, the
++        table of contents' own header and the headers created with ``add_table_of_contents='n'`` are also counted.
++
+         :param table_title: The table content's title, by default "Table of contents"
+         :type table_title: str
+         :param depth: allows to include atx headers 1 through 6. Possible values: 1, 2, 3, 4, 5, or 6.
+@@ -176,27 +231,40 @@ class MdUtils:
+ 
+         """
+ 
++        self.__sync_body_headers()
++        toc_header = str(Header(level=1, title=table_title, style=HeaderStyle.SETEXT))
++        # The table of contents may have been cleared from outside, in order to create it again.
++        top_toc_titles = self._top_toc_titles if self.table_of_contents and not marker else []
++        body_headers = self._body_headers
+         if marker:
+-            self.table_of_contents = ""
+-            marker_table_of_contents = str(Header(
+-                level=1, title=table_title, style=HeaderStyle.SETEXT
+-            ))
+-            marker_table_of_contents += mdutils.tools.TableOfContents.TableOfContents().create_table_of_contents(
+-                self._table_titles, depth
+-            )
+-            self.file_data_text = self.place_text_using_marker(
+-                marker_table_of_contents, marker
++            # The table of contents is written wherever the marker is found, and so is its header.
++            body_headers = sorted(
++                body_headers
++                + [
++                    _BodyHeader(1, table_title, False, toc_header, match.start())
++                    for match in re.finditer(re.escape(marker), self.file_data_text)
++                ],
++                key=lambda header: header.offset,
+             )
+         else:
+-            marker_table_of_contents = ""
+-            self.table_of_contents += str(Header(
+-                level=1, title=table_title, style=HeaderStyle.SETEXT
+-            ))
+-            self.table_of_contents += mdutils.tools.TableOfContents.TableOfContents().create_table_of_contents(
+-                self._table_titles, depth
+-            )
++            top_toc_titles = top_toc_titles + [table_title]
++
++        # Every header of the document takes its anchor, even if it is not listed.
++        headers = self.__title_headers()
++        headers += [(1, title, False) for title in top_toc_titles]
++        headers += [(header.level, header.title, header.listed) for header in body_headers]
++        table_of_contents = toc_header
++        table_of_contents += mdutils.tools.TableOfContents.TableOfContents().create_table_of_contents(headers, depth)
++
++        self._top_toc_titles = top_toc_titles
++        if marker:
++            self.table_of_contents = ""
++            self._body_headers = body_headers
++            self.__replace_marker(table_of_contents, marker)
++            return table_of_contents
+ 
+-        return self.table_of_contents + marker_table_of_contents
++        self.table_of_contents += table_of_contents
++        return self.table_of_contents
+ 
+     def new_table(
+         self,
+@@ -253,7 +321,7 @@ class MdUtils:
+         new_table = mdutils.tools.Table.Table()
+         text_table = new_table.create_table(columns, rows, text, text_align)
+         if marker:
+-            self.file_data_text = self.place_text_using_marker(text_table, marker)
++            self.__replace_marker(text_table, marker)
+         else:
+             self.___update_file_data(text_table)
+ 
+@@ -266,7 +334,7 @@ class MdUtils:
+         new_table = mdutils.tools.Table.Table()
+         text_table = new_table.create_table_array(data, text_align)
+         if marker:
+-            self.file_data_text = self.place_text_using_marker(text_table, marker)
++            self.__replace_marker(text_table, marker)
+         else:
+             self.___update_file_data(text_table)
+ 
+@@ -405,7 +473,7 @@ class MdUtils:
+             new_text = text
+ 
+         if marker:
+-            self.file_data_text = self.place_text_using_marker(new_text, marker)
++            self.__replace_marker(new_text, marker)
+         else:
+             self.___update_file_data(new_text)
+ 
+@@ -458,7 +526,9 @@ class MdUtils:
+         return self.file_data_text.replace(marker, text)
+ 
+     def ___update_file_data(self, file_data):
++        self.__sync_body_headers()
+         self.file_data_text += file_data
++        self._body_headers_text = self.file_data_text
+ 
+     @staticmethod
+     def new_inline_link(
+diff --git a/mdutils/tools/TableOfContents.py b/mdutils/tools/TableOfContents.py
+index d71aa95ddc1fcabfca1e947a480afe1d514f0570..b50b27eca03e814f6e9d4f00a88f822ef0059492 100644
+--- a/mdutils/tools/TableOfContents.py
++++ b/mdutils/tools/TableOfContents.py
+@@ -5,10 +5,13 @@
+ # This file is part of mdutils. https://github.com/didix21/mdutils
+ #
+ # MIT License: (C) 2020 Dídac Coll
+-from typing import Dict, List, Optional, Tuple, Union, cast
++from typing import Dict, List, Optional, Sequence, Tuple, Union, cast
+ 
+ from mdutils._shared.anchors import slugify
+ 
++# ``(level, title)`` or ``(level, title, listed)``.
++HeaderTuple = Union[Tuple[int, str], Tuple[int, str, bool]]
++
+ 
+ class TableOfContents:
+     def _loop_through(
+@@ -46,26 +49,28 @@ class TableOfContents:
+         anchor = slugify(title, occurrences)
+         return "\n" + tab + "* [" + title + "](#" + anchor + ")"
+ 
+-    def _render_headers(self, headers: List[Tuple[int, str]], depth: int) -> str:
+-        """Render a flat list of ``(level, title)`` headers as a nested table of contents.
++    def _render_headers(self, headers: Sequence[HeaderTuple], depth: int) -> str:
++        """Render a flat list of ``(level, title[, listed])`` headers as a nested table of contents.
+ 
+         Each header is nested under the closest previous header with a lower level, so skipped levels
+         (e.g. a level 2 header without a level 1 one) never create empty parents. ``depth`` is counted from the
+-        shallowest header in the list.
++        shallowest listed header. Headers with ``listed=False`` only take their anchor.
+ 
+-        :param headers: headers in document order, as ``(level, title)`` tuples.
++        :param headers: headers in document order, as ``(level, title)`` or ``(level, title, listed)`` tuples.
+         :param depth: how many header levels to include, starting from the shallowest one.
+         :rtype: str
+         """
+-        if not headers:
++        entries = [(header[0], header[1], len(header) < 3 or header[-1]) for header in headers]
++        listed_levels = [level for level, _, listed in entries if listed]
++        if not listed_levels:
+             return ""
+ 
+-        top_level = min(level for level, _ in headers)
++        top_level = min(listed_levels)
+         open_levels: List[int] = []
+         occurrences: Dict[str, int] = {}
+         elements_to_string = ""
+-        for level, title in headers:
+-            if level - top_level >= depth:
++        for level, title, listed in entries:
++            if not listed or level - top_level >= depth:
+                 # Not listed, but it still takes its anchor, like on GitHub.
+                 slugify(title, occurrences)
+                 continue
+@@ -78,13 +83,15 @@ class TableOfContents:
+ 
+     def create_table_of_contents(
+         self,
+-        array_of_title_contents: Union[List[str], List[Tuple[int, str]]],
++        array_of_title_contents: Union[List[str], Sequence[HeaderTuple]],
+         depth: int = 1,
+     ) -> str:
+         """This method can create a table of contents using an array of the different titles. The depth can be changed.
+         :param array_of_title_contents: either a nested list of header titles, where each title is followed by a list
+             with its sub-headers, or a flat list of ``(level, title)`` tuples in document order. With tuples, levels may
+-            be skipped and ``depth`` is counted from the shallowest header.
++            be skipped and ``depth`` is counted from the shallowest header. Tuples can also be
++            ``(level, title, listed)``: headers with ``listed=False`` take their anchor, like on GitHub, but they are
++            not listed and do not affect ``depth``.
+         :type array_of_title_contents: list
+         :param depth: allows to include atx headers 1 through 6. Possible values: 1, 2, 3, 4, 5, or 6.
+         :type depth: int
+@@ -97,7 +104,7 @@ class TableOfContents:
+                 isinstance(item, tuple) for item in array_of_title_contents
+             ):
+                 table_of_contents += self._render_headers(
+-                    cast(List[Tuple[int, str]], array_of_title_contents), depth
++                    cast(Sequence[HeaderTuple], array_of_title_contents), depth
+                 )
+             else:
+                 table_of_contents += self._loop_through(
+diff --git a/tests/test_mdutils.py b/tests/test_mdutils.py
+index 077daf6a38d51bc1407c13f1a839f7338a99cef9..0b06b1a48e2188e1f0e7d97b7124533f23f0b194 100644
+--- a/tests/test_mdutils.py
++++ b/tests/test_mdutils.py
+@@ -267,6 +267,99 @@ class TestMdUtils(TestCase):
+         self.assertEqual(data_file_result, data_file_expected)
+         os.remove("Test_file.md")
+ 
++    def assert_toc_links(self, expected, toc):
++        self.assertEqual(expected, re.findall(r"\]\(#(.*)\)", toc))
++
++    def test_toc_counts_title(self):
++        for style in ("setext", "atx"):
++            for marker in (False, True):
++                with self.subTest(style=style, marker=marker):
++                    md_file = MdUtils("Test_file", title="Intro", title_header_style=style)
++                    toc_marker = md_file.create_marker("toc") if marker else ""
++                    md_file.new_header(1, "Intro")
++                    self.assert_toc_links(["intro-1"], md_file.new_table_of_contents(marker=toc_marker))
++
++    def test_toc_uses_current_title(self):
++        md_file = MdUtils("Test_file", title="Intro")
++        md_file.title = ""
++        md_file.new_header(1, "Intro")
++        self.assert_toc_links(["intro"], md_file.new_table_of_contents())
++
++    def test_toc_counts_unlisted_headers(self):
++        for marker in (False, True):
++            with self.subTest(marker=marker):
++                md_file = MdUtils("Test_file")
++                toc_marker = md_file.create_marker("toc") if marker else ""
++                md_file.new_header(1, "Notes", add_table_of_contents="n")
++                md_file.new_header(2, "Notes")
++                md_file.new_header(1, "Notes", add_table_of_contents="n")
++                md_file.new_header(2, "Notes")
++                self.assert_toc_links(["notes-1", "notes-3"], md_file.new_table_of_contents(marker=toc_marker))
++
++    def test_toc_counts_its_header_at_the_top(self):
++        md_file = MdUtils("Test_file", title="Index")
++        md_file.new_header(1, "Index")
++        self.assert_toc_links(["index-2"], md_file.new_table_of_contents(table_title="Index"))
++
++    def test_toc_counts_its_header_at_the_marker(self):
++        md_file = MdUtils("Test_file")
++        md_file.new_header(1, "Index")
++        marker = md_file.create_marker("toc")
++        md_file.new_header(1, "Index")
++        self.assert_toc_links(["index", "index-2"], md_file.new_table_of_contents("Index", marker=marker))
++        # The header written at the marker is still there for the next table of contents.
++        self.assert_toc_links(["index", "index-2"], md_file.new_table_of_contents())
++
++    def test_toc_marker_written_as_text(self):
++        md_file = MdUtils("Test_file")
++        md_file.new_header(1, "Index")
++        md_file.new_paragraph("TOC_HERE")
++        md_file.new_header(1, "Index")
++        md_file.new_paragraph("TOC_HERE")
++        md_file.new_header(1, "Index")
++        self.assert_toc_links(
++            ["index", "index-2", "index-4"], md_file.new_table_of_contents("Index", marker="TOC_HERE")
++        )
++
++    def test_toc_marker_not_found_does_not_take_an_anchor(self):
++        md_file = MdUtils("Test_file")
++        md_file.new_header(1, "Index")
++        self.assert_toc_links(["index"], md_file.new_table_of_contents("Index", marker="missing"))
++
++    def test_toc_marker_position_after_replacing_other_text(self):
++        for outside in (False, True):
++            with self.subTest(outside=outside):
++                md_file = MdUtils("Test_file")
++                first = md_file.create_marker("first")
++                md_file.insert_code("\n# Index\n")
++                md_file.new_header(1, "Index")
++                marker = md_file.create_marker("toc")
++                last = md_file.create_marker("last")
++                md_file.new_header(1, "Index")
++                for other, text in ((first, "\n# Index\n" * 20), (last, "")):
++                    if outside:
++                        md_file.file_data_text = md_file.place_text_using_marker(text, other)
++                    else:
++                        md_file.write(text, marker=other)
++                self.assert_toc_links(["index", "index-2"], md_file.new_table_of_contents("Index", marker=marker))
++
++    def test_toc_marker_position_after_replacing_repeated_marker_outside(self):
++        md_file = MdUtils("Test_file")
++        md_file.write("X")
++        md_file.new_header(1, "Index")
++        md_file.write("TOC X")
++        md_file.new_header(1, "Index")
++        md_file.write("X")
++        md_file.file_data_text = md_file.file_data_text.replace("X", "some longer text")
++        self.assert_toc_links(["index", "index-2"], md_file.new_table_of_contents("Index", marker="TOC"))
++
++    def test_toc_can_be_created_again(self):
++        md_file = MdUtils("Test_file")
++        md_file.new_header(1, "Index")
++        for _ in range(2):
++            md_file.table_of_contents = ""
++            self.assert_toc_links(["index-1"], md_file.new_table_of_contents("Index"))
++
+     def test_new_paragraph(self):
+         md_file = MdUtils(file_name="Test_file", title="")
+         created_value = md_file.new_paragraph(
+diff --git a/tests/test_tools/test_table_of_contents.py b/tests/test_tools/test_table_of_contents.py
+index b1e866769d60ecd7b929a8f6c9c9ad20190351cb..10dd9c0bce9496033e5371474342234b68980a6f 100644
+--- a/tests/test_tools/test_table_of_contents.py
++++ b/tests/test_tools/test_table_of_contents.py
+@@ -140,3 +140,18 @@ class TestTableOfContents(TestCase):
+ 
+         self.assertEqual(toc.create_table_of_contents(headers), "\n* [Intro](#intro)\n")
+         self.assertEqual(toc.create_table_of_contents(headers), "\n* [Intro](#intro)\n")
++
++    def test_unlisted_headers_only_take_their_anchor(self):
++        headers = [(1, "Notes", False), (2, "Notes", True), (3, "Pip"), (2, "Notes")]
++
++        self.assertEqual(
++            "\n* [Notes](#notes-1)\n* [Notes](#notes-2)\n",
++            TableOfContents().create_table_of_contents(headers, depth=1),
++        )
++        self.assertEqual(
++            "\n* [Notes](#notes-1)\n\t* [Pip](#pip)\n* [Notes](#notes-2)\n",
++            TableOfContents().create_table_of_contents(headers, depth=2),
++        )
++
++    def test_only_unlisted_headers(self):
++        self.assertEqual("\n", TableOfContents().create_table_of_contents([(1, "Notes", False)]))

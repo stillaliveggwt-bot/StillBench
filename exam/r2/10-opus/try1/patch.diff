@@ -1,0 +1,144 @@
+diff --git a/.sampo/changesets/langchain-gemini-reasoning-output.md b/.sampo/changesets/langchain-gemini-reasoning-output.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..9f52a51dfe7baf7a1d54fb15bbdaf5508d2e0f4c
+--- /dev/null
++++ b/.sampo/changesets/langchain-gemini-reasoning-output.md
+@@ -0,0 +1,5 @@
++---
++pypi/posthog: patch
++---
++
++`posthog.ai.langchain`: stop double-counting Gemini thinking tokens in output cost. `langchain-google-genai` 2.1.7+ includes them in `output_tokens`, so the callback handler now subtracts them from `$ai_output_tokens`, matching the Gemini wrapper. `$ai_reasoning_tokens` is still reported.
+diff --git a/posthog/ai/langchain/callbacks.py b/posthog/ai/langchain/callbacks.py
+index e673b88988b8298fc78b233a69d83d0f66fd8fe7..42ad93ef910cd8157b978fa5956fb4b82d727d3b 100644
+--- a/posthog/ai/langchain/callbacks.py
++++ b/posthog/ai/langchain/callbacks.py
+@@ -947,6 +947,42 @@ def _extract_web_search_requests(usage: Union[BaseModel, dict]) -> Optional[int]
+     return None
+ 
+ 
++def _gemini_output_includes_reasoning(
++    usage: Dict[str, Any], provider: Optional[str], model: Optional[str]
++) -> bool:
++    """
++    Whether LangChain's standard usage counts Gemini thinking tokens in `output_tokens`.
++
++    langchain-google-genai 2.1.7+ reports `output_tokens` as candidates + thoughts, while
++    older versions and langchain-google-vertexai report candidates only. The API's total
++    always includes thoughts, so it tells the two apart.
++    """
++    provider = (provider or "").lower()
++    if model:
++        if "gemini" not in model.lower():
++            return False
++    elif provider != "google_genai":
++        return False
++
++    details = usage.get("output_token_details")
++    reasoning = details.get("reasoning") if isinstance(details, dict) else None
++    output = usage.get("output_tokens")
++    if not isinstance(reasoning, int) or not isinstance(output, int):
++        return False
++    if reasoning <= 0 or output < reasoning:
++        return False
++
++    # The total can also cover tokens reported nowhere else (e.g. tool use prompts),
++    # so only an exact match is conclusive.
++    total = usage.get("total_tokens")
++    input_and_output = (usage.get("input_tokens") or 0) + output
++    if total == input_and_output:
++        return True
++    if total == input_and_output + reasoning:
++        return False
++    return provider != "google_vertexai"
++
++
+ def _parse_usage_model(
+     usage: Union[BaseModel, dict],
+     provider: Optional[str] = None,
+@@ -1055,6 +1091,13 @@ def _parse_usage_model(
+             normalized_usage.input_tokens = max(
+                 normalized_usage.input_tokens - cache_tokens, 0
+             )
++
++    # Our cost calculation adds reasoning tokens to the output for Gemini, because the
++    # Gemini API (and our Gemini wrapper) reports output as candidates only.
++    if _gemini_output_includes_reasoning(usage, provider, model):
++        normalized_usage.output_tokens = (normalized_usage.output_tokens or 0) - (
++            normalized_usage.reasoning_tokens or 0
++        )
+     return normalized_usage
+ 
+ 
+diff --git a/posthog/test/ai/langchain/test_callbacks.py b/posthog/test/ai/langchain/test_callbacks.py
+index b39d03e9c485a40aefbb2ed44f1846135d435cd5..cf843b1639e29c7c49f251e570b67eea5143ce65 100644
+--- a/posthog/test/ai/langchain/test_callbacks.py
++++ b/posthog/test/ai/langchain/test_callbacks.py
+@@ -16,6 +16,7 @@ try:
+     from langchain_community.chat_models.fake import FakeMessagesListChatModel
+     from langchain_community.llms.fake import FakeListLLM, FakeStreamingListLLM
+     from langchain_core.messages import AIMessage, HumanMessage
++    from langchain_core.outputs import ChatGeneration, LLMResult
+     from langchain_core.prompts import ChatPromptTemplate
+     from langchain_core.runnables import RunnableLambda
+     from langchain_core.tools import tool
+@@ -2257,6 +2258,59 @@ def test_openai_cache_creation_tokens(mock_client):
+     assert "$ai_reasoning_tokens" not in generation_props
+ 
+ 
++@pytest.mark.parametrize(
++    "provider,model,output_tokens,total_tokens,expected_output",
++    [
++        # langchain-google-genai 2.1.7+: output is candidates + thoughts
++        ("google_genai", "gemini-2.5-flash", 826, 844, 49),
++        ("google_genai", "models/gemini-3-pro-preview", 826, 844, 49),
++        ("google_genai", None, 826, 844, 49),
++        # The total also covers tool use prompt tokens
++        ("google_genai", "gemini-2.5-flash", 826, 900, 49),
++        # Only thinking tokens were generated
++        ("google_genai", "gemini-2.5-flash", 777, 795, 0),
++        # Older langchain-google-genai and langchain-google-vertexai: candidates only
++        ("google_genai", "gemini-2.5-flash", 49, 844, 49),
++        ("google_genai", "gemini-2.5-flash", 1000, 1795, 1000),
++        ("google_vertexai", "gemini-2.5-flash", 1000, 1795, 1000),
++        ("google_vertexai", "gemini-2.5-flash", 1000, 1850, 1000),
++        # Other models are priced on the inclusive output
++        ("openai", "o4-mini", 826, 844, 826),
++        ("google_vertexai", "claude-sonnet-4-5", 826, 844, 826),
++    ],
++)
++def test_gemini_output_tokens_exclude_reasoning(
++    mock_client, provider, model, output_tokens, total_tokens, expected_output
++):
++    response = AIMessage(
++        content="Hi",
++        usage_metadata={
++            "input_tokens": 18,
++            "output_tokens": output_tokens,
++            "total_tokens": total_tokens,
++            "input_token_details": {"cache_read": 0},
++            "output_token_details": {"reasoning": 777},
++        },
++    )
++    callbacks = CallbackHandler(mock_client)
++    run_id = uuid.uuid4()
++    callbacks._set_llm_metadata(
++        serialized={},
++        run_id=run_id,
++        messages=[{"role": "user", "content": "Hi"}],
++        metadata={"ls_provider": provider, "ls_model_name": model},
++    )
++    callbacks.on_llm_end(
++        LLMResult(generations=[[ChatGeneration(message=response)]], llm_output={}),
++        run_id=run_id,
++    )
++
++    props = mock_client.capture_ai.call_args_list[0][1]["properties"]
++    assert props["$ai_input_tokens"] == 18
++    assert props["$ai_output_tokens"] == expected_output
++    assert props["$ai_reasoning_tokens"] == 777
++
++
+ def test_combined_reasoning_and_cache_tokens(mock_client):
+     """Test that both reasoning tokens and cache tokens can be captured together."""
+     prompt = ChatPromptTemplate.from_messages(

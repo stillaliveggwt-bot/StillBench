@@ -1,0 +1,36 @@
+{
+ "task": "googleapis__python-genai-3281",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:a55a5fdf8fc0daa9ae069728d280b49235d94cd1e73ff75fc3709e49d41b679e",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:55:27Z",
+ "seconds": 302.1,
+ "exit": 0,
+ "turns": 20,
+ "commands": 19,
+ "tokens": {
+  "input": 33547,
+  "cache_read": 388602,
+  "cache_write": 0,
+  "output": 9721
+ },
+ "cost": 0.8127,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 9353,
+ "reply": "Fixed streamed JSON parsing across synchronous and asynchronous clients. Braces inside strings no longer affect event boundaries, and concatenated JSON objects are safely separated. Existing SSE and malformed-response handling are preserved.\n\nAdded regression tests and verified large streamed responses. **233 tests passed**, 35 skipped. Three additional test modules could not run because `httpx` was unavailable.",
+ "error": null
+}

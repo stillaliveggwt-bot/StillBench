@@ -1,0 +1,37 @@
+{
+ "task": "microsoft__agent-framework-9968",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:0adcf61ec938426d929fcb6cbda834d16db5a691a3643a4e05e720d44d5e832d",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:20:02Z",
+ "seconds": 56.3,
+ "exit": 0,
+ "turns": 7,
+ "commands": 6,
+ "tokens": {
+  "input": 10,
+  "cache_read": 87191,
+  "cache_write": 37042,
+  "output": 5611
+ },
+ "cost": 0.426,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 17483,
+ "reply": "When you inject a Mistral SDK client, the chat and embedding wrappers now report that client's own endpoint. This holds even if `MISTRAL_SERVER_URL` or an explicit `server_url` says something different. The Mistral package tests pass, apart from the ones that are skipped here. `ruff`, `pyright` and `mypy` aren't installed in the container, so linting and type checks haven't been run.\n\n- **Injected SDK client:** only the model is looked up, from the `model` argument, then `.env`, then the environment variable. API key and server URL settings are no longer loaded, and `server_url` and `service_url()` come from the SDK client.\n- **SDK client built by Agent Framework:** settings and precedence are unchanged. This includes when you pass an `http_client`, where `MISTRAL_SERVER_URL` still overrides the HTTP client's base URL, for both requests and metadata.\n- **Closing:** injected SDK and HTTP clients still stay open after the wrapper is closed.\n\nAn `api_key` or `server_url` passed alongside an injected SDK client is ignored without a warning. I noted this in the docstrings and the README.\n\nI added tests for both wrappers covering the issue's acceptance points. The fix is in `_chat_client.py` and `_embedding_client.py`.",
+ "error": null
+}

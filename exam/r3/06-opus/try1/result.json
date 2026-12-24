@@ -1,0 +1,37 @@
+{
+ "task": "googleapis__python-genai-3416",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:3976a8b6764580dcccc859790b8a0bd34b94df2e29811d91e8e77e2bd8fab8fe",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:52:16Z",
+ "seconds": 208.3,
+ "exit": 0,
+ "turns": 9,
+ "commands": 8,
+ "tokens": {
+  "input": 12,
+  "cache_read": 118163,
+  "cache_write": 39834,
+  "output": 12870
+ },
+ "cost": 0.5998,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 8318,
+ "reply": "I've fixed the race: `google.genai` models can now safely be used for the first time from many threads at once. To confirm it, I recreated the older Pydantic behaviour. Without the fix I got the exact \"Extra inputs are not permitted\" error from the issue, and with the fix it's gone.\n\n**Cause:** Pydantic versions before its own locking was added don't protect the build step. If one thread starts building a model just before another finishes, it throws away the finished validator. For a moment the model then uses its parent class's validator, which has no fields and rejects every input.\n\n**Fix (`google/genai/_common.py`):** the shared `BaseModel` now overrides `model_rebuild()` so only one thread builds at a time. Threads that were waiting find the model already built and leave it alone. Models are still built on first use, so imports stay fast. If Pydantic has its own lock, the fix shares it, because two separate locks could deadlock.\n\n**Tests:** I added `google/genai/tests/common/test_deferred_build.py`, which covers the race, one build at a time, and forward references still resolving. Two of its five tests fail without the fix, and all five pass with it. In the eight related test folders I ran, 260 tests fail and 17 error, and the same ones do so without my change.\n\n**Limits:**\n- **Older Pydantic not tested directly:** this environment has Pydantic 2.14.4, which already has a lock, so the issue's example doesn't fail here even without the fix. I wrote the older behaviour from memory of Pydantic's code, not by running an older release.\n- **Forced rebuilds:** calling `model_rebuild(force=True)` on a model other threads are already using could still briefly hit this on older Pydantic versions. Normal first use never does that.\n- **Private Pydantic code:** the new race test uses some Pydantic internals, so a future Pydantic release could require updating it.",
+ "error": null
+}

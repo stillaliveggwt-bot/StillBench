@@ -1,0 +1,36 @@
+{
+ "task": "strands-agents__harness-sdk-5792",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:a827061a9d030a86ebf91a511effd1f07516503a0d52149e4d19831053ec0335",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:12:32Z",
+ "seconds": 97.2,
+ "exit": 0,
+ "turns": 10,
+ "commands": 9,
+ "tokens": {
+  "input": 24249,
+  "cache_read": 111297,
+  "cache_write": 0,
+  "output": 2041
+ },
+ "cost": 0.3202,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 141816,
+ "reply": "Fixed the truncation fallback to handle text blocks over 2,000 characters using proportional head-and-tail previews. Largest-first ordering, budget doubling, and pinned-message protection remain intact.\n\nAdded regression coverage confirming that 80 × 5,000-character blocks are truncated in seven rounds.\n\nAll 967 agent tests passed, along with lint and formatting checks.",
+ "error": null
+}

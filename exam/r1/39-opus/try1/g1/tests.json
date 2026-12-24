@@ -1,0 +1,24 @@
+{
+ "verdict": "target tests still fail",
+ "patch_error": null,
+ "container": "false 0",
+ "again": null,
+ "parts": {
+  "pr": {
+   "seconds": 3.0,
+   "finished": true,
+   "targets_not_passing": [
+    "strands-py::tests/strands/agent/conversation_manager/test_truncate_text.py::TestTruncateLargestTextBlocks::test_zero_keep_width_drops_the_whole_text"
+   ],
+   "keep_not_passing": [],
+   "tests": 71
+  },
+  "suite": {
+   "seconds": 144.3,
+   "finished": true,
+   "targets_not_passing": [],
+   "keep_not_passing": [],
+   "tests": 8660
+  }
+ }
+}

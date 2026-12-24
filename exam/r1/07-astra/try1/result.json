@@ -1,0 +1,36 @@
+{
+ "task": "strands-agents__harness-sdk-6538",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:31c9f6fcc6efd6e5eef30cdae33e9915b8793fe9261fc28daf15ad5985d3c649",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:08:07Z",
+ "seconds": 281.2,
+ "exit": 0,
+ "turns": 28,
+ "commands": 27,
+ "tokens": {
+  "input": 67143,
+  "cache_read": 1063314,
+  "cache_write": 0,
+  "output": 8656
+ },
+ "cost": 1.3087,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 103475,
+ "reply": "Fixed automatic Bedrock cache placement in Python and TypeScript. Cache points now follow the last eligible block, skip only trailing non-PDF documents, and fall back to the previous eligible user message when necessary.\n\nAdded regression tests and verified the reported four-turn Python reproduction. All 504 relevant Python tests passed. TypeScript tests could not run because Node.js is unavailable.",
+ "error": null
+}

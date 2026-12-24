@@ -1,0 +1,37 @@
+{
+ "task": "agronholm__anyio-1550",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:4c761da731a91c5b5e4622c240ab0b74f841138faae712bb498bb1b39197493b",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:40:46Z",
+ "seconds": 687.8,
+ "exit": 0,
+ "turns": 12,
+ "commands": 11,
+ "tokens": {
+  "input": 14,
+  "cache_read": 176664,
+  "cache_write": 46247,
+  "output": 12792
+ },
+ "cost": 0.6612,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 10231,
+ "reply": "The deadlock is fixed: on asyncio, calls made with `abandon_on_cancel=True` no longer block interpreter shutdown. The issue's script now exits in about 1.2 seconds instead of waiting out the 30-second sleep.\n\nI ran the full test suite with and without the change. The same 259 tests fail both ways; the ones I looked at fail because there is no network access here. The three asyncio variants of the new shutdown test, and the new worker-reuse test, fail without the fix and pass with it. I only ran this on Linux with Python 3.13, and couldn't run the type checker because it isn't installed here.\n\n**What changed in `src/anyio/_backends/_asyncio.py`:**\n- **Abandonable calls** now run only in daemon worker threads, so Python doesn't wait for them at exit. This matches Trio.\n- **Ordinary calls** still always finish before the interpreter exits. They can reuse an idle daemon worker, and shutdown then explicitly waits for that job.\n- **The `daemon` flag** on a worker now reflects the job it is running. Threads started from inside an ordinary call therefore don't unexpectedly become daemon threads.\n- **Subinterpreters that don't allow daemon threads** fall back to the old behaviour, so abandoned calls can still delay shutdown there.\n\n**Side effect:** AnyIO itself uses `abandon_on_cancel=True` in several places, including most `anyio.Path` methods. If one of those calls is abandoned, it can now be cut off at interpreter exit on asyncio, as already happens on Trio.\n\nI also updated the docs in `docs/threads.rst` and the `run_sync` docstring, and added a changelog entry. You didn't give an issue number, so rename `changelog.d/abandoned_threads.fixed.rst` to `<issue number>.fixed.rst` before merging.",
+ "error": null
+}

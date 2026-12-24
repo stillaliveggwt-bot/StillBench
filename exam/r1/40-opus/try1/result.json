@@ -1,0 +1,37 @@
+{
+ "task": "strawberry-graphql__strawberry-django-979",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:84420078c0bf7bbb0252217359b348209b884f6c82e4bd2b6fc57fdbea79ab3c",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:12:32Z",
+ "seconds": 266.5,
+ "exit": 0,
+ "turns": 7,
+ "commands": 6,
+ "tokens": {
+  "input": 10,
+  "cache_read": 62877,
+  "cache_write": 30877,
+  "output": 6600
+ },
+ "cost": 0.3916,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 26265,
+ "reply": "Adding objects to a many-to-many relation with `set` in a create or update mutation now triggers `m2m_changed`. The full test suite passes, including the new tests.\n\n**Cause:** the `set` branch of `update_m2m` (in `strawberry_django/mutations/resolvers.py`) saved the through-model row directly. That skipped Django's `manager.add()`, which is what normally sends the signal.\n\n**Fix:** each newly linked object now sends `pre_add` before the row is saved and `post_add` after it, with the same arguments `manager.add()` would send. Objects that were already linked send nothing, even if their `through_defaults` change. Receivers also see up-to-date relation data rather than stale prefetched results.\n\n**Why not `manager.add()`, as the issue suggested:** it inserts rows in bulk, which skips a custom through model's `save()` and its `post_save` signal. The reporter's workaround relies on `post_save`, so switching would have broken it.\n\n**One difference from Django:** adding several objects in one `set` sends a `pre_add`/`post_add` pair per object, not one pair covering them all.\n\nI added `tests/mutations/test_m2m_signals.py`, which covers both directions of the relation, custom through models, and matching arguments with `manager.add()`. I also added the `RELEASE.md` that this repo requires for releases. I didn't run the `pyright` type check listed in `AGENTS.md`.",
+ "error": null
+}

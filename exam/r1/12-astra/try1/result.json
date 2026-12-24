@@ -1,0 +1,36 @@
+{
+ "task": "aws-powertools__powertools-lambda-python-8839",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:88c23b91e67f780ce3b7394e465012103c548b2a0de9c4fec37787c0b3eb7a93",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:22:43Z",
+ "seconds": 157.2,
+ "exit": 0,
+ "turns": 16,
+ "commands": 15,
+ "tokens": {
+  "input": 32008,
+  "cache_read": 283355,
+  "cache_write": 0,
+  "output": 3869
+ },
+ "cost": 0.5242,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 12889,
+ "reply": "Fixed all six SSM lookup APIs. Empty or invalid `POWERTOOLS_PARAMETERS_SSM_DECRYPT` values now emit a `PowertoolsUserWarning` identifying the ignored value and fall back to `False`. Explicit `decrypt=True` or `decrypt=False` always takes precedence without warning.\n\nAdded 48 regression cases and updated the documentation.\n\nValidation: 316 tests passed; Ruff and mypy checks passed.",
+ "error": null
+}

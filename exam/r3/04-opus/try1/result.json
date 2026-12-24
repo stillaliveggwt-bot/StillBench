@@ -1,0 +1,37 @@
+{
+ "task": "strawberry-graphql__strawberry-django-979",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:84420078c0bf7bbb0252217359b348209b884f6c82e4bd2b6fc57fdbea79ab3c",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:43:43Z",
+ "seconds": 506.9,
+ "exit": 0,
+ "turns": 10,
+ "commands": 9,
+ "tokens": {
+  "input": 14,
+  "cache_read": 135077,
+  "cache_write": 40651,
+  "output": 9024
+ },
+ "cost": 0.5328,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 26304,
+ "reply": "`m2m_changed` now fires when a mutation adds objects to a many-to-many relation through `set` or a plain list. Before, only removals triggered it.\n\n**Cause:** in `strawberry_django/mutations/resolvers.py`, `update_m2m` created the through rows itself with `im.save()`. That bypasses the Django manager, which is what sends `m2m_changed`.\n\n**Fix:**\n- New through rows are now saved by a small helper that sends `pre_add` and `post_add` around the save, with the same arguments Django's own `add()` uses.\n- As in Django, a `pre_add` receiver can still block an addition by editing `pk_set`.\n- Objects that are already related don't trigger an add signal. Their through row is just updated, as before.\n\n**Why not `manager.add()`, as the issue suggests:** it inserts rows with `bulk_create`. That would skip a custom through model's `save()` and its `post_save` signal, which is the workaround the reporter mentions. Validation and `through_defaults` also work as before.\n\n**Signal count:** setting several new objects at once sends one `pre_add`/`post_add` pair per object, not one combined pair. Each object can have its own `through_defaults` and is validated separately.\n\n**Tests:** I added tests for the forward and reverse sides, setting the same value again, removal, blocking an addition, and a custom through model. In the last full suite run, the only failure was a wrong assertion in one of my new tests. I fixed that and re-ran the mutation tests, which all pass, but I didn't repeat the full suite. `pyright` isn't installed here, so types weren't checked.\n\nI also added the `RELEASE.md` that the repo requires for releasable changes.",
+ "error": null
+}

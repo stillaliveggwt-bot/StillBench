@@ -1,0 +1,32 @@
+You are checking whether a benchmark task is fair. You are not solving it, and you are not grading anyone.
+
+A developer will get only two things: the repository as it was before the fix, and the issue below. They will not see the tests or the real fix. Their work is accepted only if every test listed below passes.
+
+<issue>
+{title}
+
+{body}
+</issue>
+
+Use the `run` tool to read these files:
+/work             the repository before the fix
+/judge/tests.diff the tests and test data that the real pull request added or changed
+/judge/fix.diff   the real fix
+
+<tests>
+{tests}
+</tests>
+
+For each listed test, answer two questions.
+
+1. derivable: Could a careful developer work out everything this test requires from the issue and /work alone? This covers behaviour, names, parameters, values, messages and error types.
+   Answer "yes" if the issue states it, if existing code, tests or documentation in /work shows it, or if any correct fix of the issue would satisfy the test.
+   Answer "no" if the test depends on a choice that only the real fix reveals, or checks a problem that the issue does not describe.
+2. contradicts: Does the test require something that goes against what the issue asks for?
+
+Use the real fix only to understand what the tests check. A requirement is not derivable just because the real fix meets it.
+Give evidence for every answer: quote the issue, or name a file and line in /work. If you find no evidence that a requirement is derivable, answer "no".
+The project is not installed and there is no internet access. You have at most 40 commands and 10 minutes.
+
+End your reply with only this JSON:
+{"tests": [{"test": "<name exactly as listed>", "requires": "<what it demands, in one sentence>", "derivable": "yes or no", "contradicts": "yes or no", "evidence": "<quote, or file:line>"}]}

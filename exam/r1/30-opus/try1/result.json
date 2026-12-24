@@ -1,0 +1,37 @@
+{
+ "task": "Arize-ai__openinference-4457",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:f03380118521d8ad117daa60ad84785a1a32d466c79c0c071e9112fb9ca7f527",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:47:23Z",
+ "seconds": 64.0,
+ "exit": 0,
+ "turns": 12,
+ "commands": 11,
+ "tokens": {
+  "input": 12,
+  "cache_read": 158266,
+  "cache_write": 54845,
+  "output": 7494
+ },
+ "cost": 0.6203,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 15296,
+ "reply": "The mistralai instrumentor now records tool call ids and `tool_call_id`, so a tool call can be matched to its result in the trace. All 44 tests in the package pass and ruff is clean. The mypy run stopped on a duplicate module path error before checking anything, so types are unchecked.\n\n- **Requests:** input messages now get `message.tool_calls.N.tool_call.id` and `message.tool_call_id`.\n- **Responses:** output messages now get `message.tool_calls.N.tool_call.id`, for both `chat.complete` and `chat.stream`. The agents endpoints share this code, so they get it too, though I didn't test them separately.\n- **Missing ids:** the Mistral SDK fills in the string `\"null\"` when a tool call has no id. I skip `\"null\"` and empty ids, because otherwise unrelated calls would appear to share one.\n- **Streaming:** if a later chunk of the same tool call carries a `\"null\"` or empty id, it no longer overwrites the real one. This also corrects the id shown in `output.value` in that case.\n\nI updated the existing tests to expect the new attributes. I also added tests for missing ids, for sending an assistant message back in a follow-up request, and for parallel tool calls streamed over several chunks.",
+ "error": null
+}

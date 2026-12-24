@@ -1,0 +1,36 @@
+{
+ "task": "a2aproject__a2a-python-1518",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:15162267f117ba80aac9e4f9885d9c7271b0b95530c62b14e670e1b19bdabda1",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:30:03Z",
+ "seconds": 231.9,
+ "exit": 0,
+ "turns": 23,
+ "commands": 22,
+ "tokens": {
+  "input": 47296,
+  "cache_read": 542375,
+  "cache_write": 0,
+  "output": 6372
+ },
+ "cost": 0.8502,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 10839,
+ "reply": "Required extension validation now runs on every request method in both legacy and V2 handlers. It remains opt-in and disabled by default.\n\nAdded regression tests covering all previously unchecked methods. All 327 relevant tests passed. The full suite had five unrelated failures because `uv` is unavailable.",
+ "error": null
+}

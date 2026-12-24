@@ -1,0 +1,36 @@
+{
+ "task": "Arize-ai__phoenix-17623",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:068edbb2567852214f53c4213c5d19066d46c2e5dda86bbdfd02d44056c1c13d",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T05:56:57Z",
+ "seconds": 679.2,
+ "exit": 0,
+ "turns": 26,
+ "commands": 25,
+ "tokens": {
+  "input": 47638,
+  "cache_read": 621496,
+  "cache_write": 0,
+  "output": 14583
+ },
+ "cost": 1.213,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 27264,
+ "reply": "Fixed `AsyncExecutor` cancellation in both Phoenix Evals and Phoenix Client. Cancellation now waits for owned tasks and asynchronous cleanup to finish, restores the previous signal handler, and closes progress reporting.\n\nAdded regression tests for single-worker, multi-worker, and self-cancellation scenarios.\n\nValidation: 109 tests passed, 2 expected failures, and 1 unexpected pass. Lint and formatting checks passed.",
+ "error": null
+}

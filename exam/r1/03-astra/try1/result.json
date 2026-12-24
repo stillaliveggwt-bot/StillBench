@@ -1,0 +1,36 @@
+{
+ "task": "adbar__trafilatura-1149",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:c12aea6d23d77f1ea2eb6269fc4322ec1e00fcd9d6774e5c8ca666a40a7e64f5",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T05:55:35Z",
+ "seconds": 305.6,
+ "exit": 0,
+ "turns": 18,
+ "commands": 17,
+ "tokens": {
+  "input": 39158,
+  "cache_read": 358390,
+  "cache_write": 0,
+  "output": 4513
+ },
+ "cost": 0.6371,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 9397,
+ "reply": "Fixed lxml tree handling in `extract()`, `bare_extraction()`, `baseline()`, and `html2txt()`. Comments and processing instructions are removed without losing their tails, and invalid XML characters are stripped. Caller trees remain unchanged.\n\nAdded 10 regression tests. All passed, along with linting, type checks, and the quality gate.\n\nFull suite: 5,305 passed; two network-dependent tests failed because internet access is unavailable.",
+ "error": null
+}

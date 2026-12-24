@@ -1,0 +1,531 @@
+diff --git a/.coverage b/.coverage
+new file mode 100644
+index 0000000000000000000000000000000000000000..a7c56b84abd781d316ff780866a545a86daf3075
+GIT binary patch
+literal 77824
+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%0D`GtwrL*($-i
+zLqU0_O~RiCpATM?biO%$$YVqa7v8;Xw^ix!a~Yc?wT^SOm~bw9JZwR|-F|dWGa`8u
+z-p!n^WD$+&;kJvN4sJcDkLj*tN0-}s=Cs8}KLQyt=XFi!aBNhzoUmO2;FOJMi?_=y
+zTmWLY55xE3$B^lBAT6BxZ!r8+nI>Io&n&^ZUr=hcAC6b0NslgSxiY0lB|5dMPIhH_
+zj7@o4sj<Yhj@Xud)c#Of@k0b8>PJh#?=xEtd|UQrT^>>ruWz~1Q+|74%eUzz$@Urc
+zx+@uLT9ydf&XlbOyGs`BLb}hC4QoqnU4jBr-G^L|*YYDcRcBEM45m8UmqS73wPPQK
+zx4mVXu?MoZTCcMW=<VtS^?BPZ)qBcKf3C^<)=?6kJ{uZc{K$pc$drAlmbVV4s&3~V
+ztC(U{=5=29)K>i=Cq;W!*I0V#)3d`<EK{wWig0y!SW0VdJ<Kqg`yf&Bhgrf|kPdtB
+zD`)Nck}o*inZ(ms$Y3d?<5(@$Xyo;6Z715(YjlxoxY3#LX=YkWZO7GyUuNico9wqn
+z5y->KWeYi#7n%XzhtF(*jer+AgGftTG)?9igVJF-A+!Fp)xP_1-BoQ#Qo4!De*iul
+zoUyz<L&BX7lj0c&XBzx*Wic`|4c<=Xmx69J(v{V5^yvAjWxuS>&8@tOhD?R828P6?
+zuwtjc)Wf5@LQnOG)_{^7QAY>tYqtQC-nn&_zP(3P{*PL{a5Cf>HuBI6ozCuHO;3e)
+zg)w)5q<jKsYdL$-aUK|6Og@3MO;t3upkRA>qhqN`qid~g(du-%H1v^mH@988`PuKQ
+zQ0^osD&`?s6N$RcOmw06P3;zBMq*pkn$P7&@z%=Yojv$1T+({#+}^YE^ponsrK{|B
+z&QEQPw}b#iR#e+xuS%L+xapGXDsIlhaSXU{{7Rk_bk{hq!%vvj!*Py1AO&VL`hl*O
+zE*1S~zkRgl#!!@-OyoTs2}^=BHgY}pq0zA~#Mt%h8F3TflZ6qb_}A%Nb5j#neNmHD
+z(X)QK#a^wm+*&*S_$T<GWeX3loRkRpa-*ZWbt#sRofplSwxgz=Q#=3?4@<;{mHHv4
+z%31~yw>vic!Un5h_qe+$VLX(1LekO@KiF_AQ)l_~PAd+M;3du<ul*v~f7V=ehj$JC
+zx1KFzXO4rMl_Og426bf}xBCk-{!5Fr_Gv?n-qAE;XQv#uUYgNZbE`_)@P^|PeDC3o
+z>qnPeYjBwENPf<)UG3T!Iu^=@M}<d*ATvb?Fda4g!h?3Z^VpTyW$^^un?|{KH@CK~
+z*!D<^_SJ?ng2iV{b><99i7DOk_k!sltno~eO}TI1!J7A5|DE<v%am2nA%2;$`a)CF
+zA$i`e@#)Pgr-M0{FRx5Vmz@8WXshZa_@(V<_T9L1?7)G7y^B^Ti+?IRn7Xg?^mhlp
+zLckgTrU?NM&y6E8A2_VDq2N4FFEhQ7*J3_)ARH{@T-}H^-aar2?Lxut_E&rEyf6l|
+z&ij7EgZ#<rbEgLa!?nLGZmC^$=~&B!gQ9bTgvyM}F$6@h4;XOKEaNWQ&y~lVj*^C5
+zms+n^EOAv<9K3DoxzV%KwIUfmaQ+_^_&!}_sq|ov^#J}=jWZwrYLQVn8rrgDW!PO*
+z8WrYhXa%g9fb}*CZfZf>p4Mxrrl!jw8*KcjB4K9HF<ZvZw)qn}Y7<1S>TETl)kS}+
+z?5s{zKGpj1z9pN>GaGonRpH$gY)J+FX3aj`FAbJ1sdJgjveQy!OFp`2(~y+tva?Gn
+zi%+yl?&`O=8b(wnMV!-5j_khHW0@*G`TY0#h8c~ow(1QgYe#m+R1sL@z@NiSpVZ+_
+zsjFtyrkj@QH6LipTY47dme}>ip_#4S|46npY^XYK>#E0BwCKxJHTa57SPx*}q4Z|G
+z<Ld5`NO)t|-q5hrEU&op$*~5(C<s_&+yz~=ZU?q8mZ*reV@eyb@clCl{PNCx%ZGJ6
+zuH?d&x)N*0g+q?%<~HT^xq8r*bnLSeWj!5L_7`5aSSwoaleR(NCgwW+!|jTClkGfy
+z)wFj<nkx73k`LbNX4SRU_L%I$S-=uew(72>LI09|m8*vfoVBgfM#B6x0<m-R7r4F)
+zH@o1+=eYE=3qOz7IN--g7e2QOm%z9YKF3ku#HC$uAjEkO#Sq4Z2rsmyRdT?Uz0R_@
+z;lIPag~c6vaD7Yq&oyV4c3m&!w4OX7wVifcO-{a4b^eEvhLv}kYm$HLDYiAc?6(Us
+zt_0>U4h<DY!yj&s0v|u)x{3l&T*ey#@5SIFL=XiN;b32Bm$`W%Z#emMFTxu}CjN#9
+zhLW#8>)c_k8pMkvpMHvDL_n?O1Mecv<gk^7d0&{e<G5A2u;A#)rS_VSO4O^aHCU>q
+z>aV#<PvM8GU)ao`-kf>Nw&a@iK&#}qYIQhKv>5|jJg4RPcemA;cU$fGvl72WLLx@D
+zb=DTL!qR5JC<Mpn<3#29UQWCl`p4qgNtyeqYnp%R8T6z1(AjIhPOUCqky#(FI{IBH
+zM=}JOH*;ua@lz~kah1NVpn0mQr1?<6*Z9{FF8pi!Xxd=NpdM7(kkD4)x>&Hx;&8p_
+zdh^n%f0h}ZI)F<Z_)*;Cg8L}lF4Gq<RpXF4;N21YfH7_mG=1}Ytki&%cQ;7c7zY^2
+z5wOj)uimoMoUYULblt$pjuf<}KGVGFVC~soKF!{3`}q3)P|*0x=e*xr%!|YyW*z4@
+zn#Xc7=UtNCZT+`&>ZcAIRDPd)2i8A+9VeOvegMZ|hS0N@zv;qH0yzJW*l=7+F~EEB
+zIs$pGw7YOAd<91WC_r9qIKGG#HxQO^;gAbh=S*<Eq+!;Hl?4-iU8>Kt6`ehs{l-^k
+zckX?<^Waa(D0cwl6N{19Fi0OB&k{Yq3b_(;SGa9MZe<6KBVgxU9RJqjJpPlO6^22c
+z*m0Y`8go+IylP%sYQhjPe3CepH6nUEIOW3iQ3gJ&w`CzB_;_Ff3nYgKiPS^OJ553X
+zObwgUITRT7{-WcC!aMP7M9haYdhmtKWmCF0{VYO<g~0o%;bQg3ou5_SF%_g4E?;$B
+ztm(lITt`Jb_%4cj;ml89u~Nz9bK&ja`1M0pa0hZ=GLCb>vg1#O5knn%YL`BW%ZAUy
+z>~KCxu!$bfwPIZO#e2SZf@UB>u%lgo-N<{8gv?+h<`|i5Il$h*{*1kd8L^FU&i@FO
+zhQ(ncupyWTL&Y}u&HT&aGotJ8TL5E)R^b)ld10;abKzfwZwg-&RtR&1%Y+MsQeleV
+zj^Kje?}C@$w*r#jxqyH2?fkvGMqVjA@t@22fpd)W65Qv{<}Be%XaC0jp8XB`6ZUKD
+z=V9i|#UQ{S@W(|U+DHWDnbRt}4{to&e70d}60*N6UHKWv*PUIEr$2ij1RgzM@x#C;
+zt0fV}B$!MBA7<{<x88DecedO1;FoNjUtp2O3Ght{_@L{J){{C3-qSL|rEAbdwC;)L
+z857A7`h5f*?0{J%r7yRettAU#AZnTpM_H>CU0@u?VeyTT;IDTtm7CLBzioN#SnViv
+zO}tvVs4a8Ruea-NRaV3OAYiB)PJTc-GcyguSh(;X0NaRn<j1L67#@d27{`)!zPHJ|
+zNtXtWUb-~gaIxnX?WJguF#*0A2L3W`)@Iy<W8ublc%KN~?Hmsm%aX2sH@0=<)r`zm
+zwa^#`Uqpg;rb?yKhDFK7G4OUZsA<vfFk9`;Cac|Kx1E``?ffIVDz0Zs9OtqRoRp&5
+zB*P8PQ;s~qVGl5lh7z%$dNZEUVAfkMx9+hR2N*}ef^LohdrCQzdB0aWFB`hHqNP&T
+zt*z(<#|h+^q(P#e=IrTC=Y470iWm$Rr8C~KwcFZzZk<3cl<A!}4P7k~{Y~(Fi=$oo
+zHTnzQUHPTuWLa@zslHrVFR@%kuIcM8T+5iTrl)FEC$_rruB7&&WCr*Y|NOL7av7|t
+z$<SaH>2)3tIIh1|cBW@P_NXzI0ACDtca2atYR%Inl2MI!?T+>?`|dR9x3{|N{BrA5
+zm9?X}JiDWPdE#&hToKfF^WYy@J@J)g$9FfT1MtnB$}bLHzhInW90_%82?4vh9QOL9
+zWUrZ7spGVrtg7g~G{hj0c3rkxZ-l~$A<tRgJOtd7Vonq4Frk&L)Kiz)*keW-YHMm)
+zZB^2)6PC_n<j>$5oSpTDiNEcN+b^3=m}+<pwU%SVz0<taQPOQSAGcl_52TgdJdDb<
+z_%I8!PVLCBx71dy0OoQ_Ge?~ZzHcrI-?;_pJa%@xbBHTc_)b~#fjxQdrxz<McPgH3
+z_&N)jZHyr>VS~53BqM6l?LAjBtF`qvnueNdVFQe@-8!Aoxz%yG@`!{WRZ^wI;y7Zf
+zuD#Le{6LSNI9Nkmk}d0v5~ybD6X2~*wEkVR161QT<3ZOb7%|uNWVx^?0O!U>G9Upi
+zsS-;jEXS=UZ(N47LEp1=2W-~Pp7E}&(qt$?KGWaS0D}sLVe*=Wo+^DK2dGcFPL`<=
+zP<WjO*O$ePjA@Xw&7s>L1#p||j#UG0+FrWis;iSW{UX{g?dGlC;Ap@2i>R>!G@n2Y
+zZ3X6U<JHyd-SJ0Oc7AgbbYA*7nhQT(HI^;iar$bsPI$!DS$YjqCh4+4XXoAxI|dk(
+zQZ;C6&VUPF<+a}-piCi20&2&WhGU&vu+4=!cu}Czq(6?d*_;tk;2n$2>Fkz`2d(y;
+z&dTc-IBO(g&~-z4eXDf~3a&Tf-KgUvwp(A`wnxhbO?gMO?ETo@Q3mUYqVPt$tfllU
+z>!Q<YRK<hN^6neE;rhG2t(k8~m-gO-8`4j9z$bX4%FG7WadCIJLEi>`wYKaL0H-8n
+zW{u9wYSU*%es8{1g4~o!gz5}S6Q@lYWvG?Zwl4+Ky0nILNzuuDKz*ela;6Tl@6U=<
+zTbfpwN_4Ai(mLHqoMUL$?~$TB9e!?47U(ho-C?Ng`ZV;bbePQ=jQ6N9n(9Y8FY4F5
+ztTj7bx660qM;zVlRb|fGC*3WiHvMo%T8~50G_8GTdfQObxpOazoUWb@#qCJkvTFl$
+zHt;e&WgJ2DqXe+yD~<-ZHa?Gn;s&-DwDq7oaMNXk?V=4oXI52;VZw!8JJchAwQg`J
+z_us&zNwEIU;Zmp74mQ==s%<?k{HDo_9)XYF>A_D(Yp^vsONPbKgI}&O@!)m@F!WID
+zl|)Ny?Zjm|*DEzJk9yY$GklWnTC0Twv|h5~b?N&ZR#iF77qr!;<2AM!Yi#D$ZYXF_
+z+4ScsT;D(mgQL53CzS7O*Jnec+pF}a5O7g>czA-5nAtrJ-rQuaupPYwJ8v67VO8)f
+zwWb?fH%$Wg^duuO?^_ApxUlQ}*S8O9e|`Ju*RRZ<tGsXsoL$fyZnzewJbfnr#;=o?
+z<$jUBEAfB`GZOQ|Xz+TAb3lzX!<_1P)Hsx?k?mc!^QI=L=@or-v(ttTfW{xf!z``%
+zBVdgKGwE>&95vw8*d?jP9r!5n1{iMOH=UN&jGk0D3K)rLW<L0Hi(x)EQ(V52Zx~vI
+zr6MU+_V_bw&^V(54}<hfw(F6ULEvAq@)RU?<9x%TGX@zWpkN$$?Lzrk^b~7G>mBd~
+zfWu`te3}Bbb$#b(-)*+;mQ=xU(7bm<gMONE2z;dmRh_oo<`QRj`+~;Q)T3QLZ&aq+
+zW<$f~J0&Jet*n*6Ewje2UF~-Gty^=?<1vP-JfU$g6paM0cAkm2{lFrjaS(a?$|2{V
+zFNMoPj053q7<hRS8e$wkCimYC2{(qpWFmM;sl5$r3@&<e8VM>1HDd6^V6gSVo2^6P
+z@BnWHf)|>kl>(y(ro+LD7hcqEVuc!oB-@`ZyeLI@MghDLgXfXq#!#4=3Z5&y+L(Q%
+zq}pt^&(L=ru$ryT^CoeKkq_U7foDIC5*kBbG7@Z2x>{}+xT!`Syv+rhS>SGcNi=G)
+z7Dq=7x890GVgNg&?O2D^^d&Cg4Vd;;mp<0GJ^8>a^+~fK+Q@}cGl21{1F%`9;F8TK
+zXgrT^ZG)>}tCPF&Fk`flL(Gw9=<79bKV>I$K-Lq;nhua6jRLvw#?}UI-m*cDb&E)~
+zTLiE{7(grBMu4uX%|W_zNjYw9-(t~Mmf!3#RblnG{nl}tRGQiCGN0tN;*d?^WeI~-
+zWoRb^B@(BdB&4{WVung<p!_TVkj@duk>W(-N+TOuxMf;pS9*t|q@m7avv*ZH%fxN1
+zN44grJ?U+r(q%Wm!*{Kv=B5#9&}ce*3>5=s`89acR;4<og<kijwZL)_;Q?3oFX_5Q
+zeH>^rH@C2P;9}M^Lrv>ZRNU4ev7B_=sx+Y8w|4Cst_ISEqeqV-yqhXzqZCJu*sY7y
+zKu_eS>onLn20YyYECSHjfH$S9@jW_FH~dHxuwX5$HoWSllm&M-TzH5HZD9eI)zB~$
+zm@eroxy>w~+*NC7`3}0GBk5QqF!2T&QCLNzfq~n4afa!Dy+ztt1V>n6_B*)r!kZ1S
+z?GQ8Iu<}V#z7Y^lD`5Mo4$;Hpz_JT3R&gs~N?d|)D+pSQ@X8?#)4B9m8BD}%avj&V
+zNt|2oM!mQcK8P+#(l(tuslDw&#3jUiVasmw?gl&N!Xk^|{UmKy$JIL}6)i*FG1anu
+zx1Tj<RVc+ef>YCS`!>#V-rXbOZG!h<8*j6?MKB>&Bf>&Rhbh0BaQ>SDi+Qz{TryJC
+zV~w`#naIqh)}h(X0;|*7+_A$HVbYqft4x<NT%)?SX0+NHY8xgVt~&hP)efh1hPgb`
+oT#{L%?P<MJTYtJE|InW7=BCdp_LN!5TFXrJ2dfSrz_()m7YVU5$^ZZW
+
+literal 0
+HcmV?d00001
+
+diff --git a/RELEASE.md b/RELEASE.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..f7abb97fc5aee4e264db1d8601aee858b1009c00
+--- /dev/null
++++ b/RELEASE.md
+@@ -0,0 +1,6 @@
++---
++release type: patch
++---
++
++Fix the `m2m_changed` signal not being sent when objects are added to a
++many-to-many relation using `set` in create/update mutations.
+diff --git a/strawberry_django/mutations/resolvers.py b/strawberry_django/mutations/resolvers.py
+index 69cbf345bd43d996f2a652a8bc081f17b495b33f..aee3db14401322e287bb0289188443a95a209f87 100644
+--- a/strawberry_django/mutations/resolvers.py
++++ b/strawberry_django/mutations/resolvers.py
+@@ -12,7 +12,7 @@ from typing import (
+ )
+ 
+ import strawberry
+-from django.db import models, transaction
++from django.db import models, router, transaction
+ from django.db.models.base import Model
+ from django.db.models.fields import Field
+ from django.db.models.fields.related import ManyToManyField
+@@ -624,6 +624,62 @@ def update_field(info: Info, instance: Model, field: models.Field, value: Any):
+         update(info, value, data)
+ 
+ 
++def _set_through_instance(
++    manager: ManyToManyRelatedManager,
++    instance: Model,
++    obj: Model,
++    through_defaults: dict[str, Any],
++    *,
++    full_clean: bool | FullCleanOptions = True,
++):
++    """Create or update the row of an explicit `through` model linking two objects.
++
++    `manager.add()` creates the rows using `bulk_create`, which bypasses the
++    validation, the `save()` method and the save signals of the `through` model.
++    Because of that the row is saved directly, and `m2m_changed` is sent in the
++    same way as `manager.add()` would when a new row is created.
++    """
++    through = manager.through
++    lookup = {
++        manager.source_field_name: instance,  # type: ignore
++        manager.target_field_name: obj,  # type: ignore
++    }
++    try:
++        im = through._default_manager.get(**lookup)
++        created = False
++    except through.DoesNotExist:
++        im = through(**lookup)
++        created = True
++
++    for k, inner_value in through_defaults.items():
++        setattr(im, k, inner_value)
++    if full_clean:
++        im.full_clean(**(full_clean if isinstance(full_clean, dict) else {}))
++
++    if not created:
++        im.save()
++        return
++
++    target_id = manager.target_field.get_foreign_related_value(obj)[0]  # type: ignore
++    using = router.db_for_write(through, instance=instance)
++
++    def send_m2m_changed(action: str):
++        models.signals.m2m_changed.send(
++            sender=through,
++            action=action,
++            instance=instance,
++            reverse=manager.reverse,  # type: ignore
++            model=manager.model,
++            pk_set={target_id},
++            using=using,
++            raw=False,
++        )
++
++    send_m2m_changed("pre_add")
++    im.save()
++    send_m2m_changed("post_add")
++
++
+ def update_m2m(
+     info: Info,
+     instance: Model,
+@@ -686,7 +742,9 @@ def update_m2m(
+         if isinstance(value, ParsedObjectList) and getattr(value, "remove", None):
+             raise ValueError("'remove' cannot be used together with 'set'")
+ 
+-        existing = set(manager.all())
++        current = set(manager.all())
++        # Objects that are left here after going through all values will be removed
++        existing = current.copy()
+         need_remove_cache = need_remove_cache or bool(values)
+         for v in values:
+             obj, data = _parse_data(
+@@ -706,30 +764,16 @@ def update_m2m(
+                         obj.full_clean(**full_clean_options)
+                     obj.save()
+ 
+-                if hasattr(manager, "through"):
+-                    manager = cast("ManyToManyRelatedManager", manager)
+-                    intermediate_model = manager.through
+-                    try:
+-                        im = intermediate_model._default_manager.get(
+-                            **{
+-                                manager.source_field_name: instance,  # type: ignore
+-                                manager.target_field_name: obj,  # type: ignore
+-                            },
+-                        )
+-                    except intermediate_model.DoesNotExist:
+-                        im = intermediate_model(
+-                            **{
+-                                manager.source_field_name: instance,  # type: ignore
+-                                manager.target_field_name: obj,  # type: ignore
+-                            },
+-                        )
+-
+-                    for k, inner_value in through_defaults.items():
+-                        setattr(im, k, inner_value)
+-                    if full_clean:
+-                        im.full_clean(**full_clean_options)
+-                    im.save()
+-                elif obj not in existing:
++                through = getattr(manager, "through", None)
++                if through is not None and not through._meta.auto_created:
++                    _set_through_instance(
++                        cast("ManyToManyRelatedManager", manager),
++                        instance,
++                        obj,
++                        through_defaults,
++                        full_clean=full_clean,
++                    )
++                elif obj not in current:
+                     to_add.append(obj)
+ 
+                 existing.discard(obj)
+diff --git a/tests/mutations/test_m2m_changed.py b/tests/mutations/test_m2m_changed.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0eaa6d0562554693403caaaf5bcdd091e8325997
+--- /dev/null
++++ b/tests/mutations/test_m2m_changed.py
+@@ -0,0 +1,107 @@
++from contextlib import contextmanager
++from typing import Any, cast
++
++import pytest
++from django.db.models.signals import m2m_changed, post_save
++
++from strawberry_django.mutations import resolvers
++from strawberry_django.mutations.types import ParsedObject, ParsedObjectList
++from tests.projects.faker import IssueFactory, TagFactory, UserFactory
++from tests.projects.models import Assignee, Issue
++
++pytestmark = pytest.mark.django_db
++
++
++@contextmanager
++def capture_m2m_changed(sender):
++    calls: list[tuple[str, bool, Any, set]] = []
++
++    def receiver(sender, instance, action, reverse, pk_set, **kwargs):
++        calls.append((action, reverse, instance, pk_set))
++
++    m2m_changed.connect(receiver, sender=sender)
++    try:
++        yield calls
++    finally:
++        m2m_changed.disconnect(receiver, sender=sender)
++
++
++def _update(instance, **data):
++    return resolvers.update(cast("Any", None), instance, data)
++
++
++def _set(*values):
++    return ParsedObjectList(set=list(values))
++
++
++def test_set_auto_created_through():
++    issue = IssueFactory.create()
++    tag_1, tag_2, tag_3 = TagFactory.create_batch(3)
++
++    with capture_m2m_changed(Issue.tags.through) as calls:
++        _update(issue, tags=_set(tag_1, tag_2))
++        assert calls == [
++            ("pre_add", False, issue, {tag_1.pk, tag_2.pk}),
++            ("post_add", False, issue, {tag_1.pk, tag_2.pk}),
++        ]
++
++        # Nothing changed, not even with repeated values
++        calls.clear()
++        _update(issue, tags=_set(tag_1, tag_2, tag_1))
++        assert calls == []
++
++        _update(issue, tags=_set(tag_2, tag_3, tag_3))
++        assert calls == [
++            ("pre_add", False, issue, {tag_3.pk}),
++            ("post_add", False, issue, {tag_3.pk}),
++            ("pre_remove", False, issue, {tag_1.pk}),
++            ("post_remove", False, issue, {tag_1.pk}),
++        ]
++
++    assert set(issue.tags.all()) == {tag_2, tag_3}
++
++
++def test_set_reverse_relation():
++    issue = IssueFactory.create()
++    tag = TagFactory.create()
++
++    with capture_m2m_changed(Issue.tags.through) as calls:
++        _update(tag, issues=_set(issue))
++
++    assert calls == [
++        ("pre_add", True, tag, {issue.pk}),
++        ("post_add", True, tag, {issue.pk}),
++    ]
++    assert list(tag.issues.all()) == [issue]
++
++
++def test_set_explicit_through():
++    issue = IssueFactory.create()
++    user = UserFactory.create()
++    saved = []
++
++    def on_save(sender, instance, created, **kwargs):
++        saved.append((instance.user, instance.owner, created))
++
++    def value(owner):
++        return ParsedObject(pk=user, data={"through_defaults": {"owner": owner}})
++
++    post_save.connect(on_save, sender=Assignee)
++    try:
++        with capture_m2m_changed(Assignee) as calls:
++            _update(issue, assignees=_set(value(True)))
++            assert calls == [
++                ("pre_add", False, issue, {user.pk}),
++                ("post_add", False, issue, {user.pk}),
++            ]
++
++            # Only the through row is updated, the relation is still the same
++            calls.clear()
++            _update(issue, assignees=_set(value(False)))
++            assert calls == []
++    finally:
++        post_save.disconnect(on_save, sender=Assignee)
++
++    # The through model is still saved normally
++    assert saved == [(user, True, True), (user, False, False)]
++    assert issue.issue_assignees.get().owner is False

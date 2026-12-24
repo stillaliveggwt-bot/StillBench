@@ -1,0 +1,37 @@
+{
+ "task": "adbar__trafilatura-1164",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:c2a94874decd81507984d769796e7585e278bcbcba731acf8b403a62bb287a34",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:37:51Z",
+ "seconds": 327.0,
+ "exit": 0,
+ "turns": 18,
+ "commands": 17,
+ "tokens": {
+  "input": 14,
+  "cache_read": 280670,
+  "cache_write": 83593,
+  "output": 17311
+ },
+ "cost": 1.0712,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 12381,
+ "reply": "The bug is fixed: the example from the issue now gives `[True, True, True, False]`. The full test suite passes except `test_is_live_page` and `test_fetch` in `downloads_tests.py`. Both also failed before my change, most likely because there is no internet access here.\n\n**Different from the suggested fix:** I didn't use a plain set of texts already seen. That would stop the removal of repeats within a page, which the docs promise: six copies of a paragraph in one page would all be kept, where three are kept today. Instead, each actual occurrence of a text in the page counts once, however often it is checked. A page that contains the same paragraph twice therefore still adds two repetitions.\n\n**What changed**\n- **`deduplication.py`**: a new `SeenTexts` class tracks occurrences during one extraction, and `duplicate_test()` uses it. Calling `duplicate_test()` directly works as before.\n- **`core.py`, `settings.py`**: `bare_extraction()` creates this tracker on its own copy of the options, so options you reuse between calls are not modified.\n- **`main_extractor.py`**: each new pass over the page restarts the numbering of occurrences. Text at the start of a content block is now checked only if that block is used, so rejected blocks no longer add to the count.\n- **Tests, docs and changelog**: I added tests for several page layouts and extraction modes, reused options and repeats within a page, plus short notes in the docs and changelog.\n\n**Check on real pages:** I compared old and new code on 400 of the repository's evaluation pages.\n\n| Run | Pages with different output |\n|---|---|\n| Without deduplication | 0 |\n| First extraction with deduplication | 0 |\n| Second extraction with deduplication | 7 |\n\nIn those seven, the second extraction now has the same length as the normal output. Before, five came back empty and two were longer than normal.",
+ "error": null
+}

@@ -1,0 +1,36 @@
+{
+ "task": "slackapi__python-slack-sdk-2090",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:a726ae5671ea53747bb1e8a263711af158bd6ef27353902c7a719ac1039828e3",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:30:29Z",
+ "seconds": 53.0,
+ "exit": 0,
+ "turns": 8,
+ "commands": 7,
+ "tokens": {
+  "input": 15395,
+  "cache_read": 50209,
+  "cache_write": 0,
+  "output": 1357
+ },
+ "cost": 0.1975,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 2164283,
+ "reply": "Fixed `save_bot()` and `async_save_bot()` to invalidate all cached installations for the affected workspace while preserving other workspaces’ caches.\n\nAdded sync and async regression tests covering two cached users and workspace isolation.\n\nValidation: all 57 installation-store tests pass, and lint and formatting checks pass.",
+ "error": null
+}

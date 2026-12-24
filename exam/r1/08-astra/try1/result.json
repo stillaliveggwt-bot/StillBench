@@ -1,0 +1,36 @@
+{
+ "task": "modelcontextprotocol__python-sdk-4046",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:8bb6516fc5bac5d5affc852f4884ada6abec4baf1568d45c84fbb51009661d7e",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:09:03Z",
+ "seconds": 67.0,
+ "exit": 0,
+ "turns": 11,
+ "commands": 10,
+ "tokens": {
+  "input": 25570,
+  "cache_read": 137287,
+  "cache_write": 0,
+  "output": 1605
+ },
+ "cost": 0.3237,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 3656,
+ "reply": "Fixed client OTel spans to record `ERROR` status and `error.type=\"tool_error\"` when a `tools/call` result contains `isError: true`, matching the server span.\n\nAdded regression tests and updated documentation. All 100 targeted tests passed, and lint and formatting checks passed. Type checking was blocked by the offline environment.",
+ "error": null
+}

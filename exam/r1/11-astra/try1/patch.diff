@@ -1,0 +1,261 @@
+diff --git a/python/packages/mistral/agent_framework_mistral/_chat_client.py b/python/packages/mistral/agent_framework_mistral/_chat_client.py
+index b97fb8f072ddd34f4fe7b658e723a48aee2e2088..1876768ddb36f6f08892ddd5486fd48da7b3e9cd 100644
+--- a/python/packages/mistral/agent_framework_mistral/_chat_client.py
++++ b/python/packages/mistral/agent_framework_mistral/_chat_client.py
+@@ -147,7 +147,11 @@ class MistralChatOptions(ChatOptions[ResponseModelT], Generic[ResponseModelT], t
+ MistralChatOptionsT = TypeVar("MistralChatOptionsT", bound=TypedDict, default="MistralChatOptions", covariant=True)  # type: ignore[valid-type]
+ 
+ 
+-class MistralSettings(TypedDict, total=False):
++class _MistralChatModelSettings(TypedDict, total=False):
++    chat_model: str | None
++
++
++class MistralSettings(_MistralChatModelSettings, total=False):
+     """Mistral AI chat settings.
+ 
+     Fields:
+@@ -157,7 +161,6 @@ class MistralSettings(TypedDict, total=False):
+     """
+ 
+     api_key: SecretString | None
+-    chat_model: str | None
+     server_url: str | None
+ 
+ 
+@@ -358,7 +361,8 @@ class RawMistralChatClient(
+             api_key: Mistral API key. Defaults to ``MISTRAL_API_KEY`` environment variable.
+             server_url: Optional server URL override. Defaults to ``MISTRAL_SERVER_URL``
+                 environment variable, or the Mistral default.
+-            client: Optional pre-configured ``mistralai.client.Mistral``.
++            client: Optional pre-configured ``mistralai.client.Mistral``. When provided,
++                its credentials and endpoint are used instead of ``api_key`` and ``server_url``.
+             http_client: Optional pre-configured ``httpx.AsyncClient``. When provided, api_key
+                 is not required and the client is expected to carry its own auth headers.
+                 Passing an HTTP client via ``client`` remains supported but is deprecated.
+@@ -383,27 +387,30 @@ class RawMistralChatClient(
+         if client is not None and http_client is not None:
+             raise ValueError("Provide either 'client' or 'http_client', not both.")
+ 
+-        mistral_settings = load_settings(
+-            MistralSettings,
+-            env_prefix="MISTRAL_",
+-            required_fields=[] if client is not None or http_client is not None else ["api_key"],
+-            api_key=api_key,
+-            chat_model=model,
+-            server_url=server_url,
+-            env_file_path=env_file_path,
+-            env_file_encoding=env_file_encoding,
+-        )
+-
+-        self.model = mistral_settings.get("chat_model")
+-        self.server_url = mistral_settings.get("server_url")
+-        self._owns_client = not isinstance(client, Mistral)
++        self._owns_client = client is None
+         self._client_closed = False
+-
+-        if isinstance(client, Mistral):
++        if client is not None:
++            mistral_settings = load_settings(
++                _MistralChatModelSettings,
++                env_prefix="MISTRAL_",
++                chat_model=model,
++                env_file_path=env_file_path,
++                env_file_encoding=env_file_encoding,
++            )
+             self.client = client
+-            if self.server_url is None:
+-                self.server_url = client.sdk_configuration.get_server_details()[0]
++            self.server_url: str | None = client.sdk_configuration.get_server_details()[0]
+         else:
++            mistral_settings = load_settings(
++                MistralSettings,
++                env_prefix="MISTRAL_",
++                required_fields=[] if http_client is not None else ["api_key"],
++                api_key=api_key,
++                chat_model=model,
++                server_url=server_url,
++                env_file_path=env_file_path,
++                env_file_encoding=env_file_encoding,
++            )
++            self.server_url = mistral_settings.get("server_url")
+             client_kwargs: dict[str, Any] = {"timeout_ms": _DEFAULT_TIMEOUT_MS}
+             if resolved_api_key := mistral_settings.get("api_key"):
+                 client_kwargs["api_key"] = resolved_api_key.get_secret_value()
+@@ -416,6 +423,7 @@ class RawMistralChatClient(
+                 client_kwargs["server_url"] = self.server_url
+             self.client = Mistral(**client_kwargs)
+ 
++        self.model = mistral_settings.get("chat_model")
+         super().__init__(additional_properties=additional_properties)
+ 
+     @override
+@@ -991,7 +999,8 @@ class MistralChatClient(
+             api_key: Mistral API key. Defaults to ``MISTRAL_API_KEY`` environment variable.
+             server_url: Optional server URL override. Defaults to ``MISTRAL_SERVER_URL``
+                 environment variable, or the Mistral default.
+-            client: Optional pre-configured ``mistralai.client.Mistral``.
++            client: Optional pre-configured ``mistralai.client.Mistral``. When provided,
++                its credentials and endpoint are used instead of ``api_key`` and ``server_url``.
+             http_client: Optional pre-configured ``httpx.AsyncClient``. When provided, api_key
+                 is not required and the client is expected to carry its own auth headers.
+                 Passing an HTTP client via ``client`` remains supported but is deprecated.
+diff --git a/python/packages/mistral/agent_framework_mistral/_embedding_client.py b/python/packages/mistral/agent_framework_mistral/_embedding_client.py
+index 29b0107c22ecb055b5b5a80b88343ceed792b630..f96ac9f4f427cc7ddd2d26b0937535d3d2df790b 100644
+--- a/python/packages/mistral/agent_framework_mistral/_embedding_client.py
++++ b/python/packages/mistral/agent_framework_mistral/_embedding_client.py
+@@ -69,7 +69,11 @@ MistralEmbeddingOptionsT = TypeVar(
+ )
+ 
+ 
+-class MistralEmbeddingSettings(TypedDict, total=False):
++class _MistralEmbeddingModelSettings(TypedDict, total=False):
++    embedding_model: str | None
++
++
++class MistralEmbeddingSettings(_MistralEmbeddingModelSettings, total=False):
+     """Mistral AI embedding settings.
+ 
+     Fields:
+@@ -79,7 +83,6 @@ class MistralEmbeddingSettings(TypedDict, total=False):
+     """
+ 
+     api_key: SecretString | None
+-    embedding_model: str | None
+     server_url: str | None
+ 
+ 
+@@ -99,8 +102,9 @@ class RawMistralEmbeddingClient(
+             environment variable, or the Mistral default.
+         http_client: Optional pre-configured ``httpx.AsyncClient``. When provided, api_key is
+             not required and the client is expected to carry its own auth headers and base URL.
+-        client: Optional pre-configured ``mistralai.client.Mistral``. Passing an HTTP client via
+-            this parameter remains supported but is deprecated; use ``http_client`` instead.
++        client: Optional pre-configured ``mistralai.client.Mistral``. When provided, its credentials
++            and endpoint are used instead of ``api_key`` and ``server_url``. Passing an HTTP client
++            via this parameter remains supported but is deprecated; use ``http_client`` instead.
+         additional_properties: Additional properties stored on the client instance.
+         env_file_path: Path to ``.env`` file for settings.
+         env_file_encoding: Encoding for ``.env`` file.
+@@ -138,28 +142,30 @@ class RawMistralEmbeddingClient(
+         if client is not None and http_client is not None:
+             raise ValueError("Provide either 'client' or 'http_client', not both.")
+ 
+-        injected = client is not None or http_client is not None
+-        required_fields = ["embedding_model"] if injected else ["embedding_model", "api_key"]
+-        mistral_settings = load_settings(
+-            MistralEmbeddingSettings,
+-            env_prefix="MISTRAL_",
+-            required_fields=required_fields,
+-            api_key=api_key,
+-            embedding_model=model,
+-            server_url=server_url,
+-            env_file_path=env_file_path,
+-            env_file_encoding=env_file_encoding,
+-        )
+-
+-        self.model: str = mistral_settings["embedding_model"]  # type: ignore[assignment]
+-        self.server_url = mistral_settings.get("server_url")
+-        self._owns_client = not isinstance(client, Mistral)
+-
+-        if isinstance(client, Mistral):
++        self._owns_client = client is None
++        if client is not None:
++            mistral_settings = load_settings(
++                _MistralEmbeddingModelSettings,
++                env_prefix="MISTRAL_",
++                required_fields=["embedding_model"],
++                embedding_model=model,
++                env_file_path=env_file_path,
++                env_file_encoding=env_file_encoding,
++            )
+             self.client = client
+-            if self.server_url is None:
+-                self.server_url = client.sdk_configuration.get_server_details()[0]
++            self.server_url: str | None = client.sdk_configuration.get_server_details()[0]
+         else:
++            mistral_settings = load_settings(
++                MistralEmbeddingSettings,
++                env_prefix="MISTRAL_",
++                required_fields=["embedding_model"] if http_client is not None else ["embedding_model", "api_key"],
++                api_key=api_key,
++                embedding_model=model,
++                server_url=server_url,
++                env_file_path=env_file_path,
++                env_file_encoding=env_file_encoding,
++            )
++            self.server_url = mistral_settings.get("server_url")
+             client_kwargs: dict[str, Any] = {"timeout_ms": _DEFAULT_TIMEOUT_MS}
+             if resolved_api_key := mistral_settings.get("api_key"):
+                 client_kwargs["api_key"] = resolved_api_key.get_secret_value()
+@@ -172,6 +178,7 @@ class RawMistralEmbeddingClient(
+                 client_kwargs["server_url"] = self.server_url
+             self.client = Mistral(**client_kwargs)
+ 
++        self.model: str = mistral_settings["embedding_model"]  # type: ignore[assignment]
+         super().__init__(additional_properties=additional_properties)
+ 
+     async def close(self) -> None:
+@@ -295,8 +302,9 @@ class MistralEmbeddingClient(
+         server_url: Optional server URL override. Defaults to ``MISTRAL_SERVER_URL``
+             environment variable, or the Mistral default.
+         http_client: Optional pre-configured ``httpx.AsyncClient``.
+-        client: Optional pre-configured ``mistralai.client.Mistral``. Passing an HTTP client via
+-            this parameter remains supported but is deprecated; use ``http_client`` instead.
++        client: Optional pre-configured ``mistralai.client.Mistral``. When provided, its credentials
++            and endpoint are used instead of ``api_key`` and ``server_url``. Passing an HTTP client
++            via this parameter remains supported but is deprecated; use ``http_client`` instead.
+         otel_provider_name: Optional telemetry provider name override.
+         env_file_path: Path to ``.env`` file for settings.
+         env_file_encoding: Encoding for ``.env`` file.
+diff --git a/python/packages/mistral/tests/mistral/test_mistral_client_settings.py b/python/packages/mistral/tests/mistral/test_mistral_client_settings.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..91207b623a154dcb236b54f94c38c27b7de375ef
+--- /dev/null
++++ b/python/packages/mistral/tests/mistral/test_mistral_client_settings.py
+@@ -0,0 +1,45 @@
++# Copyright (c) Microsoft. All rights reserved.
++
++import os
++from unittest.mock import patch
++
++import pytest
++from mistralai.client import Mistral
++
++from agent_framework_mistral import MistralChatClient, MistralEmbeddingClient
++
++
++@pytest.mark.parametrize(
++    ("client_type", "model_env"),
++    [(MistralChatClient, "MISTRAL_CHAT_MODEL"), (MistralEmbeddingClient, "MISTRAL_EMBEDDING_MODEL")],
++)
++@pytest.mark.parametrize("explicit", [False, True])
++async def test_injected_sdk_client_only_resolves_model_settings(
++    client_type: type[MistralChatClient] | type[MistralEmbeddingClient],
++    model_env: str,
++    explicit: bool,
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    monkeypatch.setenv(model_env, "env-model")
++    monkeypatch.setenv("MISTRAL_SERVER_URL", "https://env.example")
++    monkeypatch.setenv("MISTRAL_API_KEY", "env-key")
++    sdk = Mistral(api_key="sdk-key", server_url="https://client.example")
++    try:
++        with patch.object(os, "getenv", wraps=os.getenv) as getenv:
++            client = client_type(
++                client=sdk,
++                model="explicit-model" if explicit else None,
++                server_url="https://explicit.example" if explicit else None,
++            )
++        assert client.model == ("explicit-model" if explicit else "env-model")
++        assert client.server_url == client.service_url() == sdk.sdk_configuration.get_server_details()[0]
++        env_reads = {call.args[0] for call in getenv.call_args_list}
++        assert "MISTRAL_API_KEY" not in env_reads
++        assert "MISTRAL_SERVER_URL" not in env_reads
++
++        await client.close()
++        assert sdk.sdk_configuration.async_client is not None
++        assert sdk.sdk_configuration.client is not None
++    finally:
++        await sdk.__aexit__(None, None, None)
++        sdk.__exit__(None, None, None)

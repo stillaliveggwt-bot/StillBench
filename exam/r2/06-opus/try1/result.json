@@ -1,0 +1,37 @@
+{
+ "task": "googleapis__python-genai-3281",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:a55a5fdf8fc0daa9ae069728d280b49235d94cd1e73ff75fc3709e49d41b679e",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:25:06Z",
+ "seconds": 132.1,
+ "exit": 0,
+ "turns": 8,
+ "commands": 7,
+ "tokens": {
+  "input": 12,
+  "cache_read": 90228,
+  "cache_write": 29192,
+  "output": 7865
+ },
+ "cost": 0.4089,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 8811,
+ "reply": "The streaming parser now handles raw JSON lines correctly, so the \"Extra data\" error from the issue no longer occurs.\n\n**Cause:** when a response isn't in SSE `data: ` format, the parser counts `{` and `}` to work out where each JSON object ends. It also counted braces inside string values, so an unmatched `{` in a tool's output glued the next event onto the current one.\n\n**Fix (`google/genai/_api_client.py`):**\n- A small helper, `_JsonChunkBuffer`, now ignores braces inside JSON strings, including strings with escaped quotes and backslashes.\n- It also splits objects that arrive back to back on the same line (`{...}{...}`).\n- All three streaming paths use it: sync, async httpx and async aiohttp. SSE handling, error messages spread over several lines, and leftover incomplete JSON work as before.\n\n**Tests:** I added cases to `test_async_stream.py` for JSON lines, same-line objects and pretty-printed objects, plus one-line arrays and truncated input. The httpx versions of the first three fail without the fix and pass with it.\n\nThe client test folder gives 242 passed, 39 skipped and 3 errors. Those 3 errors also occur without my change; one is `test_httpx2_client.py` failing to load.\n\n**Test environment limits:**\n- **Async tests:** `pytest-asyncio` isn't installed here, so I ran these with a temporary plugin kept outside the repo.\n- **aiohttp:** it isn't installed either, so I checked that path only against a stub. The stream-parsing tests passed. Three other tests failed because the stub lacks `ClientSession._request`; they pass without the stub.",
+ "error": null
+}

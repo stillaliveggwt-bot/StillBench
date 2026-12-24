@@ -1,0 +1,36 @@
+{
+ "task": "Arize-ai__openinference-4457",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:f03380118521d8ad117daa60ad84785a1a32d466c79c0c071e9112fb9ca7f527",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:47:23Z",
+ "seconds": 150.7,
+ "exit": 0,
+ "turns": 18,
+ "commands": 17,
+ "tokens": {
+  "input": 35571,
+  "cache_read": 320225,
+  "cache_write": 0,
+  "output": 3518
+ },
+ "cost": 0.5534,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 12261,
+ "reply": "Fixed the MistralAI instrumentor to record tool call IDs on input and output messages, including streamed responses, and `message.tool_call_id` on tool results. Missing IDs are ignored.\n\nAdded regression coverage. All 42 tests pass, along with linting, formatting, and type checks.",
+ "error": null
+}

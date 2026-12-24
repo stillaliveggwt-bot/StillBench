@@ -1,0 +1,37 @@
+{
+ "task": "modelcontextprotocol__python-sdk-4046",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:8bb6516fc5bac5d5affc852f4884ada6abec4baf1568d45c84fbb51009661d7e",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:09:03Z",
+ "seconds": 81.8,
+ "exit": 0,
+ "turns": 9,
+ "commands": 8,
+ "tokens": {
+  "input": 16,
+  "cache_read": 119621,
+  "cache_write": 27865,
+  "output": 4191
+ },
+ "cost": 0.3307,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 5283,
+ "reply": "The client span for a `tools/call` whose result has `isError: true` now ends with status ERROR and `error.type=\"tool_error\"`, matching the server span. All 1,015 tests in `tests/shared` and `tests/server/test_otel.py` pass, and the new test for this bug fails without the fix.\n\n- **Fix** (`src/mcp/shared/jsonrpc_dispatcher.py`): the check runs on the raw response while the client span is still open. It only applies to `tools/call`, and only when `isError` is literally `true`, the same rule the server uses. JSON-RPC error responses, successful results and what callers get back are unchanged.\n- **Tests** (`tests/shared/test_otel.py`): one new test checks that the client and server spans agree on a failing tool, and that a successful call stays Unset. Another checks that an `isError` key in some other method's result is ignored.\n- **Docs** (`docs/run/opentelemetry.md`): I added a short note that both spans report these failures.\n\n**Not verified:**\n- **Existing failures:** five tests in `tests/client` fail with a \"blocking call\" error, and they fail the same way without my change.\n- **Type checking:** `pyright` couldn't run because it needs to download Node; `ruff` is clean.\n- **Issue's reproduction:** I didn't run it, as it needs Docker and network access. The tests use an in-memory client and server instead.",
+ "error": null
+}

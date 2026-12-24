@@ -1,0 +1,37 @@
+{
+ "task": "adbar__trafilatura-1149",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:c12aea6d23d77f1ea2eb6269fc4322ec1e00fcd9d6774e5c8ca666a40a7e64f5",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T05:55:35Z",
+ "seconds": 270.4,
+ "exit": 0,
+ "turns": 14,
+ "commands": 13,
+ "tokens": {
+  "input": 16,
+  "cache_read": 248835,
+  "cache_write": 60719,
+  "output": 13288
+ },
+ "cost": 0.8013,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 11694,
+ "reply": "The issue is fixed: a tree you pass in now gives the same result as the same document passed as a string. Every example from the issue matches in both forms, including the `html2txt()` and code block cases that raised `ValueError`.\n\n**The change:** a new helper, `copy_tree()` in `trafilatura/utils.py`, now makes the copy in `bare_extraction()` (and so `extract()`), `baseline()` and `html2txt()`. It removes comments and processing instructions but keeps the text after them, and strips invalid XML characters. Your original tree is not modified, and the results for string input don't change.\n\n**Beyond the suggested fix:**\n- **Attributes:** invalid characters are also removed from attribute values. One in a link, image `alt` or meta tag could also discard the whole document.\n- **Split text:** removing a comment leaves the text around it as separate pieces. I join them again so that XPath `text()` lookups, such as the date search in `htmldate`, see the same text as with string input.\n\n**Tests:** I added tests to `tests/unit_tests.py` and a line to `HISTORY.md`. The full suite passes except for `test_is_live_page` and `test_fetch` in `downloads_tests.py`. Both also failed before my change and appear to need internet access. Results for strings and trees were also identical on 150 HTML files from the test folder.\n\n**Not covered:** `extract_metadata()` called directly on your own tree still doesn't clean it, as the issue didn't include it.",
+ "error": null
+}

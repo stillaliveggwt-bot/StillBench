@@ -1,0 +1,381 @@
+diff --git a/libs/core/langchain_core/runnables/base.py b/libs/core/langchain_core/runnables/base.py
+index f298df3fd47f6eb61e5d0b3f6c84ca500be10b71..6112ae1e14f4725423a4b523b0cb9486b8b6aaf9 100644
+--- a/libs/core/langchain_core/runnables/base.py
++++ b/libs/core/langchain_core/runnables/base.py
+@@ -1451,7 +1451,7 @@ class Runnable(ABC, Generic[Input, Output]):
+         A `StreamEvent` is a dictionary with the following schema:
+ 
+         - `event`: Event names are of the format:
+-            `on_[runnable_type]_(start|stream|end)`.
++            `on_[runnable_type]_(start|stream|end|error)`.
+         - `name`: The name of the `Runnable` that generated the event.
+         - `run_id`: Randomly generated ID associated with the given execution of the
+             `Runnable` that emitted the event. A child `Runnable` that gets invoked as
+@@ -1490,6 +1490,12 @@ class Runnable(ABC, Generic[Input, Output]):
+         | `on_prompt_start`      | `'[template_name]'`  |                                     | `{"question": "hello"}`                           |                                                     |
+         | `on_prompt_end`        | `'[template_name]'`  |                                     | `{"question": "hello"}`                           | `ChatPromptValue(messages: [SystemMessage, ...])`   |
+ 
++        If a run fails, an `on_[runnable_type]_error` event is emitted instead of the
++        `on_[runnable_type]_end` event, with the exception available under the `error`
++        key of `data`. Exceptions that aren't handled within the `Runnable` are still
++        raised to the consumer of the stream. Error events are only surfaced in the v2
++        version of the API.
++
+         In addition to the standard events, users can also dispatch custom events (see example below).
+ 
+         Custom events will be only be surfaced with in the v2 version of the API!
+diff --git a/libs/core/langchain_core/runnables/schema.py b/libs/core/langchain_core/runnables/schema.py
+index 82a22c65c0866a3680246f6c97d5f7d184c2d5a9..91e45bee2419e98bf0293c2d668ff9e399b89fda 100644
+--- a/libs/core/langchain_core/runnables/schema.py
++++ b/libs/core/langchain_core/runnables/schema.py
+@@ -100,7 +100,7 @@ class BaseStreamEvent(TypedDict):
+     """
+ 
+     event: str
+-    """Event names are of the format: `on_[runnable_type]_(start|stream|end)`.
++    """Event names are of the format: `on_[runnable_type]_(start|stream|end|error)`.
+ 
+     Runnable types are one of:
+ 
+@@ -115,9 +115,10 @@ class BaseStreamEvent(TypedDict):
+ 
+     - **start** - when the `Runnable` starts
+     - **stream** - when the `Runnable` is streaming
+-    - **end* - when the `Runnable` ends
++    - **end** - when the `Runnable` ends successfully
++    - **error** - when the `Runnable` raises an exception (v2 only)
+ 
+-    start, stream and end are associated with slightly different `data` payload.
++    start, stream, end and error are associated with slightly different `data` payload.
+ 
+     Please see the documentation for `EventData` for more details.
+     """
+diff --git a/libs/core/langchain_core/tracers/event_stream.py b/libs/core/langchain_core/tracers/event_stream.py
+index b48c9fee57df779d00835f5017428660a20a311d..7a955ce1c9b90cc6fbeb03f4fc67d3bd728baf58 100644
+--- a/libs/core/langchain_core/tracers/event_stream.py
++++ b/libs/core/langchain_core/tracers/event_stream.py
+@@ -314,6 +314,43 @@ class _AstreamEventsCallbackHandler(
+         self.run_map[run_id] = info
+         self.parent_map[run_id] = parent_run_id
+ 
++    def _send_run_error(
++        self, run_id: UUID, error: BaseException, *, inputs: Any = None
++    ) -> None:
++        """Clean up a failed run and send its terminal error event.
++
++        Does nothing if the run is not being tracked, e.g. because its terminal
++        event was already sent.
++
++        Args:
++            run_id: The ID of the failed run.
++            error: The error that caused the run to fail.
++            inputs: The inputs to the run, if they only became available after the
++                run started. Defaults to the inputs recorded at the start of the run.
++        """
++        run_info = self.run_map.pop(run_id, None)
++        if run_info is None:
++            return
++        if inputs is None:
++            inputs = run_info.get("inputs")
++        run_type = run_info["run_type"]
++
++        self._send(
++            {
++                "event": f"on_{run_type}_error",
++                "data": {
++                    "error": error,
++                    "input": {} if inputs is None else inputs,
++                },
++                "run_id": str(run_id),
++                "name": run_info["name"],
++                "tags": run_info["tags"],
++                "metadata": run_info["metadata"],
++                "parent_ids": self._get_parent_ids(run_id),
++            },
++            run_type,
++        )
++
+     @override
+     async def on_chat_model_start(
+         self,
+@@ -546,6 +583,22 @@ class _AstreamEventsCallbackHandler(
+             run_info["run_type"],
+         )
+ 
++    @override
++    async def on_llm_error(
++        self,
++        error: BaseException,
++        *,
++        run_id: UUID,
++        parent_run_id: UUID | None = None,
++        tags: list[str] | None = None,
++        **kwargs: Any,
++    ) -> None:
++        """Run when a model run errors.
++
++        For both chat models and non-chat models (legacy text-completion LLMs).
++        """
++        self._send_run_error(run_id, error)
++
+     async def on_chain_start(
+         self,
+         serialized: dict[str, Any],
+@@ -629,6 +682,20 @@ class _AstreamEventsCallbackHandler(
+             run_type,
+         )
+ 
++    @override
++    async def on_chain_error(
++        self,
++        error: BaseException,
++        *,
++        run_id: UUID,
++        parent_run_id: UUID | None = None,
++        tags: list[str] | None = None,
++        inputs: Any = None,
++        **kwargs: Any,
++    ) -> None:
++        """Run when a chain errors."""
++        self._send_run_error(run_id, error, inputs=inputs)
++
+     def _get_tool_run_info_with_inputs(self, run_id: UUID) -> tuple[RunInfo, Any]:
+         """Get run info for a tool and extract inputs, with validation.
+ 
+@@ -815,6 +882,19 @@ class _AstreamEventsCallbackHandler(
+             run_info["run_type"],
+         )
+ 
++    @override
++    async def on_retriever_error(
++        self,
++        error: BaseException,
++        *,
++        run_id: UUID,
++        parent_run_id: UUID | None = None,
++        tags: list[str] | None = None,
++        **kwargs: Any,
++    ) -> None:
++        """Run when `Retriever` errors."""
++        self._send_run_error(run_id, error)
++
+     def __deepcopy__(
+         self, memo: dict[int, Any] | None = None
+     ) -> _AstreamEventsCallbackHandler:
+diff --git a/libs/core/tests/unit_tests/runnables/test_runnable_events_v2.py b/libs/core/tests/unit_tests/runnables/test_runnable_events_v2.py
+index a7ea0c5e8524e383ff78c78dae76410ebcb5ca4d..58518cb982373329d68f96b58abf4efb2e4b0a62 100644
+--- a/libs/core/tests/unit_tests/runnables/test_runnable_events_v2.py
++++ b/libs/core/tests/unit_tests/runnables/test_runnable_events_v2.py
+@@ -22,7 +22,12 @@ from langchain_core.callbacks.manager import (
+ )
+ from langchain_core.chat_history import BaseChatMessageHistory
+ from langchain_core.documents import Document
+-from langchain_core.language_models import FakeStreamingListLLM, GenericFakeChatModel
++from langchain_core.language_models import (
++    FakeListChatModel,
++    FakeListLLM,
++    FakeStreamingListLLM,
++    GenericFakeChatModel,
++)
+ from langchain_core.messages import (
+     AIMessage,
+     AIMessageChunk,
+@@ -49,6 +54,7 @@ from langchain_core.runnables.history import RunnableWithMessageHistory
+ from langchain_core.runnables.schema import StreamEvent
+ from langchain_core.runnables.utils import Addable
+ from langchain_core.tools import tool
++from langchain_core.tracers.event_stream import _AstreamEventsCallbackHandler
+ from langchain_core.utils.aiter import aclosing
+ from tests.unit_tests.runnables.test_runnable_events_v1 import (
+     _assert_events_equal_allow_superset_metadata,
+@@ -1619,13 +1625,16 @@ async def test_event_stream_with_retry() -> None:
+     iterable = chain.astream_events("q", version="v2")
+ 
+     events = []
++    error: Exception | None = None
+ 
+     try:
+         for _ in range(10):
+             next_chunk = await anext(iterable)
+             events.append(next_chunk)
+-    except Exception:
+-        pass
++    except Exception as e:
++        error = e
++
++    assert isinstance(error, ValueError)
+ 
+     events = _with_nulled_run_id(events)
+     for event in events:
+@@ -1679,6 +1688,24 @@ async def test_event_stream_with_retry() -> None:
+                 "parent_ids": [],
+                 "tags": ["seq:step:1"],
+             },
++            {
++                "data": {"error": error, "input": "success"},
++                "event": "on_chain_error",
++                "metadata": {},
++                "name": "fail",
++                "run_id": "",
++                "parent_ids": [],
++                "tags": ["seq:step:2"],
++            },
++            {
++                "data": {"error": error, "input": "q"},
++                "event": "on_chain_error",
++                "metadata": {},
++                "name": "RunnableSequence",
++                "run_id": "",
++                "parent_ids": [],
++                "tags": [],
++            },
+         ],
+     )
+ 
+@@ -2908,3 +2935,146 @@ async def test_tool_error_event_tool_call_id_is_none_when_not_provided() -> None
+     assert error_event["name"] == "failing_tool_no_id"
+     assert "tool_call_id" in error_event["data"]
+     assert error_event["data"]["tool_call_id"] is None
++
++
++class _FailingChatModel(FakeListChatModel):
++    @override
++    def _stream(self, *args: Any, **kwargs: Any) -> Any:
++        msg = "boom"
++        raise ValueError(msg)
++
++    @override
++    async def _astream(self, *args: Any, **kwargs: Any) -> Any:
++        msg = "boom"
++        raise ValueError(msg)
++        yield
++
++
++class _FailingLLM(FakeListLLM):
++    @override
++    def _call(self, *args: Any, **kwargs: Any) -> str:
++        msg = "boom"
++        raise ValueError(msg)
++
++    @override
++    async def _acall(self, *args: Any, **kwargs: Any) -> str:
++        msg = "boom"
++        raise ValueError(msg)
++
++
++class _FailingRetriever(BaseRetriever):
++    @override
++    def _get_relevant_documents(
++        self, query: str, *, run_manager: CallbackManagerForRetrieverRun
++    ) -> list[Document]:
++        msg = "boom"
++        raise ValueError(msg)
++
++
++def _fail(_: Any) -> str:
++    msg = "boom"
++    raise ValueError(msg)
++
++
++async def _fail_mid_stream(_: AsyncIterator[str]) -> AsyncIterator[str]:
++    yield "partial"
++    msg = "boom"
++    raise ValueError(msg)
++
++
++@pytest.mark.parametrize(
++    ("runnable", "run_type", "expected_input"),
++    [
++        (RunnableLambda(_fail), "chain", "hello"),
++        (
++            _FailingChatModel(responses=["a"]),
++            "chat_model",
++            {"messages": [[HumanMessage(content="hello")]]},
++        ),
++        (
++            _FailingLLM(responses=["a"]),
++            "llm",
++            {"prompts": ["hello"]},
++        ),
++        (_FailingRetriever(), "retriever", {"query": "hello"}),
++    ],
++)
++async def test_error_event_for_failed_run(
++    runnable: Runnable[Any, Any], run_type: str, expected_input: Any
++) -> None:
++    """Failed runs emit exactly one terminal event, containing the error."""
++    events: list[StreamEvent] = []
++
++    async def collect_events() -> None:
++        async for event in runnable.astream_events("hello", version="v2"):
++            events.append(event)  # noqa: PERF401
++
++    with pytest.raises(ValueError, match="boom") as exc_info:
++        await collect_events()
++
++    assert events[0]["event"] == f"on_{run_type}_start"
++    assert [e["event"] for e in events if e["event"].endswith(("_end", "_error"))] == [
++        f"on_{run_type}_error"
++    ]
++    error_event = events[-1]
++    assert error_event["event"] == f"on_{run_type}_error"
++    assert error_event["run_id"] == events[0]["run_id"]
++    assert error_event["name"] == events[0]["name"]
++    assert error_event["data"] == {"error": exc_info.value, "input": expected_input}
++
++
++async def test_error_event_after_partial_stream() -> None:
++    """A run which fails mid-stream emits its chunks and then an error."""
++    events: list[StreamEvent] = []
++
++    async def collect_events() -> None:
++        runnable = RunnableGenerator(_fail_mid_stream)
++        async for event in runnable.astream_events("hello", version="v2"):
++            events.append(event)  # noqa: PERF401
++
++    with pytest.raises(ValueError, match="boom"):
++        await collect_events()
++
++    assert [e["event"] for e in events] == [
++        "on_chain_start",
++        "on_chain_stream",
++        "on_chain_error",
++    ]
++
++
++async def test_error_event_for_failed_child_with_fallback() -> None:
++    """A failed child emits an error event while the fallback succeeds."""
++    runnable = RunnableLambda(_fail).with_fallbacks([RunnableLambda(lambda _: "ok")])
++    events = await _collect_events(
++        runnable.astream_events("hello", version="v2"), with_nulled_ids=False
++    )
++
++    root_id = events[0]["run_id"]
++    error_events = [e for e in events if e["event"].endswith("_error")]
++    assert [(e["event"], e["name"]) for e in error_events] == [
++        ("on_chain_error", "_fail")
++    ]
++    assert error_events[0]["parent_ids"] == [root_id]
++    assert events[-1]["event"] == "on_chain_end"
++    assert events[-1]["run_id"] == root_id
++    assert events[-1]["data"] == {"output": "ok"}
++
++    # Every run that was started has exactly one terminal event.
++    started = [e["run_id"] for e in events if e["event"].endswith("_start")]
++    finished = [e["run_id"] for e in events if e["event"].endswith(("_end", "_error"))]
++    assert sorted(started) == sorted(finished)
++
++
++async def test_failed_runs_are_removed_from_run_map() -> None:
++    """Failed runs do not linger in the handler's run map."""
++    handler = _AstreamEventsCallbackHandler()
++    runnables: list[Runnable[Any, Any]] = [
++        RunnableLambda(_fail),
++        _FailingRetriever(),
++        _FailingChatModel(responses=["a"]),
++        _FailingLLM(responses=["a"]),
++    ]
++    for runnable in runnables:
++        with pytest.raises(ValueError, match="boom"):
++            await runnable.ainvoke("hello", {"callbacks": [handler]})
++    assert handler.run_map == {}

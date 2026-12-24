@@ -1,0 +1,37 @@
+{
+ "task": "miso-belica__jusText-96",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:0260a6e758098ad3e1bca6138cb3fa4ccfb71f1bf640cf182bffd8e588201f26",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:44:03Z",
+ "seconds": 87.8,
+ "exit": 0,
+ "turns": 11,
+ "commands": 10,
+ "tokens": {
+  "input": 14,
+  "cache_read": 170624,
+  "cache_write": 50064,
+  "output": 9239
+ },
+ "cost": 0.6195,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 11230,
+ "reply": "Text around block-level elements no longer gets glued together, and every row in the issue's table now gives the expected output. The full test suite and `ruff` pass.\n\n**What changed in `justext/core.py`**\n- **Missing tags:** `PARAGRAPH_TAGS` now includes all the elements from the issue. I also added `dialog`, `tbody` and the obsolete `listing`, `plaintext` and `xmp`, which are block-level too.\n- **Removed elements:** `<nav>`, `<menu>`, `<dialog>` and `<footer>` are now emptied in place instead of deleted, so they leave a paragraph break. The XPaths of neighbouring elements don't shift. `<footer>` inside `<blockquote>` is still kept.\n- **`<form>`:** it had the same bug, because the cleaner stripped the tag before extraction, so I fixed it too. Form controls are still removed.\n\nI added regression tests, updated the tag list and preprocessing notes in `doc/algorithm.rst`, and added the CHANGELOG line.\n\n**Worth knowing when you review**\n- **Paths inside forms:** paragraphs inside a form now have `form` in their `xpath` and `dom_path`, which they didn't before.\n- **Elements that don't cause a break:** removed inline or invisible elements such as `<svg>`, `<script>`, comments and `<input>` don't split a paragraph. Browsers don't break the line there either, and an icon in the middle of a sentence shouldn't cut it in two.\n- **Crash fixed:** a document consisting only of a `<footer>` used to raise an `AssertionError`; it now returns no paragraphs.\n- **CHANGELOG:** `AGENTS.md` says not to update it in PRs, but the issue explicitly asks for a line, so I followed the issue. Drop it if you'd rather add it at release time.\n- **Not committed:** `AGENTS.md` asks for review before each commit, so the changes are uncommitted in the working tree.",
+ "error": null
+}

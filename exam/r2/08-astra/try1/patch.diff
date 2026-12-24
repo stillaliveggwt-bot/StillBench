@@ -1,0 +1,140 @@
+diff --git a/RELEASE.md b/RELEASE.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..40efe52ec118e6134dfef0f102034f489418a242
+--- /dev/null
++++ b/RELEASE.md
+@@ -0,0 +1,5 @@
++---
++release type: patch
++---
++
++Fix missing Django `m2m_changed` signals when mutations add many-to-many relationships using `set`.
+diff --git a/strawberry_django/mutations/resolvers.py b/strawberry_django/mutations/resolvers.py
+index 69cbf345bd43d996f2a652a8bc081f17b495b33f..d94eab0092f59171fe77d09b4044b7c949b518d1 100644
+--- a/strawberry_django/mutations/resolvers.py
++++ b/strawberry_django/mutations/resolvers.py
+@@ -687,6 +687,7 @@ def update_m2m(
+             raise ValueError("'remove' cannot be used together with 'set'")
+ 
+         existing = set(manager.all())
++        through = getattr(manager, "through", None)
+         need_remove_cache = need_remove_cache or bool(values)
+         for v in values:
+             obj, data = _parse_data(
+@@ -706,29 +707,27 @@ def update_m2m(
+                         obj.full_clean(**full_clean_options)
+                     obj.save()
+ 
+-                if hasattr(manager, "through"):
+-                    manager = cast("ManyToManyRelatedManager", manager)
+-                    intermediate_model = manager.through
++                # Only explicit through models need validation and updates.
++                # Use the manager for new links so Django emits m2m_changed.
++                if through is not None and not through._meta.auto_created:
++                    m2m_manager = cast("ManyToManyRelatedManager", manager)
++                    lookup = {
++                        m2m_manager.source_field_name: instance,  # type: ignore
++                        m2m_manager.target_field_name: obj,  # type: ignore
++                    }
+                     try:
+-                        im = intermediate_model._default_manager.get(
+-                            **{
+-                                manager.source_field_name: instance,  # type: ignore
+-                                manager.target_field_name: obj,  # type: ignore
+-                            },
+-                        )
+-                    except intermediate_model.DoesNotExist:
+-                        im = intermediate_model(
+-                            **{
+-                                manager.source_field_name: instance,  # type: ignore
+-                                manager.target_field_name: obj,  # type: ignore
+-                            },
+-                        )
++                        relation = through._default_manager.get(**lookup)
++                    except through.DoesNotExist:
++                        relation = through(**lookup)
+ 
+                     for k, inner_value in through_defaults.items():
+-                        setattr(im, k, inner_value)
++                        setattr(relation, k, inner_value)
+                     if full_clean:
+-                        im.full_clean(**full_clean_options)
+-                    im.save()
++                        relation.full_clean(**full_clean_options)
++                    if relation._state.adding:
++                        m2m_manager.add(obj, through_defaults=through_defaults)
++                    else:
++                        relation.save()
+                 elif obj not in existing:
+                     to_add.append(obj)
+ 
+diff --git a/tests/test_input_mutations.py b/tests/test_input_mutations.py
+index 8c657c27b501faf79051ddc80ebcf1770c98f287..b98f68522d2432518ed47df1bf4fe20b5084aa45 100644
+--- a/tests/test_input_mutations.py
++++ b/tests/test_input_mutations.py
+@@ -2,6 +2,7 @@ from unittest.mock import patch
+ 
+ import pytest
+ from django.core.exceptions import ValidationError
++from django.db.models.signals import m2m_changed
+ from strawberry.relay import from_base64, to_base64
+ 
+ from strawberry_django.optimizer import DjangoOptimizerExtension
+@@ -1206,6 +1207,57 @@ def test_input_update_m2m_set_mutation(db, gql_client: GraphQLTestClient):
+     assert issue.milestone == milestone
+ 
+ 
++@pytest.mark.django_db(transaction=True)
++def test_input_update_m2m_set_signals(db, gql_client: GraphQLTestClient):
++    issue = IssueFactory.create()
++    kept, added = TagFactory.create_batch(2)
++    issue.tags.add(kept)
++    user = UserFactory.create()
++    changes = []
++
++    def record_change(sender, instance, action, pk_set, **kwargs):
++        changes.append((sender, instance, action, pk_set))
++
++    m2m_changed.connect(record_change)
++    try:
++        res = gql_client.query(
++            """
++            mutation UpdateIssue ($input: IssueInputPartial!) {
++              updateIssue (input: $input) { __typename }
++            }
++            """,
++            {
++                "input": {
++                    "id": to_base64("IssueType", issue.pk),
++                    "milestone": {"id": to_base64("MilestoneType", issue.milestone_id)},
++                    "tags": {
++                        "set": [
++                            {"id": to_base64("TagType", t.pk)} for t in (kept, added)
++                        ],
++                    },
++                    "assignees": {
++                        "set": [
++                            {
++                                "id": to_base64("UserType", user.username),
++                                "throughDefaults": {"owner": True},
++                            },
++                        ],
++                    },
++                },
++            },
++        )
++    finally:
++        m2m_changed.disconnect(record_change)
++
++    assert res.data == {"updateIssue": {"__typename": "IssueType"}}
++    assert changes == [
++        (Issue.tags.through, issue, "pre_add", {added.pk}),
++        (Issue.tags.through, issue, "post_add", {added.pk}),
++        (Issue.assignees.through, issue, "pre_add", {user.pk}),
++        (Issue.assignees.through, issue, "post_add", {user.pk}),
++    ]
++
++
+ @pytest.mark.django_db(transaction=True)
+ def test_input_update_m2m_set_through_mutation(db, gql_client: GraphQLTestClient):
+     query = """

@@ -1,0 +1,37 @@
+{
+ "task": "langchain-ai__langchain-41820",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:4873e871c28f5f9b6291845a53eddaef7516fb7e857c2672112c4fafb1a598a7",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:22:53Z",
+ "seconds": 140.1,
+ "exit": 0,
+ "turns": 11,
+ "commands": 10,
+ "tokens": {
+  "input": 14,
+  "cache_read": 171796,
+  "cache_write": 49652,
+  "output": 8917
+ },
+ "cost": 0.61,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 14498,
+ "reply": "`astream_events(version=\"v2\")` now emits a terminal error event for every kind of failed run in the issue: `on_chain_error`, `on_chat_model_error`, `on_llm_error` and `on_retriever_error`. The exception is still raised to the consumer as before.\n\nThe full core unit suite had two failures after the fix, both in the v2 events test file (below). After I corrected those tests, the runnables, tracers and language model tests all passed. I couldn't run `ruff` or `mypy` because they aren't installed here, and I didn't run the tests for the other packages.\n\n**The fix** (`langchain_core/tracers/event_stream.py`):\n- **Event contents:** each error event carries the exception under `data[\"error\"]` and the run's input under `data[\"input\"]`, like the existing `on_tool_error`.\n- **Other run types:** failed prompts and other chain-like runs get an event named after their own type, such as `on_prompt_error`.\n- **Cleanup:** a failed run is removed from the internal run map, and a run that has already ended won't get a second terminal event.\n- **Fallbacks:** a failed child inside `RunnableWithFallbacks` now gets its own error event while the fallback carries on and succeeds.\n- **v1:** I didn't touch the v1 code.\n\nI also updated the docs in `schema.py` and `Runnable.astream_events` to describe the error events.\n\n**Tests:**\n- I added cases for each run type, failing partway through a stream, fallbacks and run map cleanup.\n- One of the two failures was `test_event_stream_with_retry`, whose expected list left out the terminal events for failed runs. It now expects two extra `on_chain_error` events.\n- The other was one of my new tests, which used a fake model that fails only after its run has ended. I replaced that model.\n\nAny code that compares the exact list of v2 events for a failing run will now see these extra events.",
+ "error": null
+}

@@ -1,0 +1,37 @@
+{
+ "task": "nolze__msoffcrypto-tool-117",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:8e63fff701bc7e1c2f41815b2a8ddd32eebb552dc6344605ca226580cd6e3f46",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T05:54:16Z",
+ "seconds": 113.9,
+ "exit": 0,
+ "turns": 11,
+ "commands": 10,
+ "tokens": {
+  "input": 16,
+  "cache_read": 229376,
+  "cache_write": 48028,
+  "output": 8721
+ },
+ "cost": 0.6046,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 10776,
+ "reply": "Small files now encrypt into a valid container and decrypt back to the original bytes. All tests pass, and an encrypt/decrypt round trip through `msoffcrypto-tool` works at 1000 and 5000 bytes.\n\n**Cause:** the container writer always gave `EncryptedPackage` a location in regular sectors, even when it was small enough for the mini stream. Readers then looked up that number in the mini stream and landed on `EncryptionInfo`.\n\n**Container writer (`msoffcrypto/method/container/ecma376_encrypted.py`)**\n- Packages under 4096 bytes now get their own space in the mini stream. Larger packages are laid out as before.\n- The size cutoff is now consistently \"less than 4096\". The writer used to treat exactly 4096 bytes as small, while readers treat it as large.\n- Empty streams no longer add stray entries to the allocation tables.\n- Filler bytes for the root entry are no longer written at the wrong offset, which could have made small files too long.\n\n**Clearer error on damaged files (`msoffcrypto/format/ooxml.py`)**\n- As the issue suggested, `decrypt` now compares the `EncryptedPackage` length with its declared size. If it is short, you get a `DecryptionError` saying the file is damaged, with both sizes, instead of the padding error.\n- This also applies to files using the older \"standard\" encryption.\n- Files already corrupted by this bug can't be recovered, because their ciphertext was never stored where the directory points. Those with packages of 1472 bytes or less still raise `InvalidKeyError`, since their lengths match.\n\nI added `tests/test_encrypt_small.py`, which covers round trips on both sides of the cutoff, strict checks of the container structure, and the damaged-file error. I didn't add a changelog entry because 6.1.0 already has a past release date.",
+ "error": null
+}

@@ -1,0 +1,36 @@
+{
+ "task": "strawberry-graphql__strawberry-django-979",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:84420078c0bf7bbb0252217359b348209b884f6c82e4bd2b6fc57fdbea79ab3c",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:33:59Z",
+ "seconds": 266.8,
+ "exit": 0,
+ "turns": 25,
+ "commands": 24,
+ "tokens": {
+  "input": 42418,
+  "cache_read": 666150,
+  "cache_write": 0,
+  "output": 6832
+ },
+ "cost": 0.8791,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 6028,
+ "reply": "Fixed missing `m2m_changed` signals when adding relationships through `set`. New relationships now use Django’s related manager, while existing through-model updates retain validation and `through_defaults` support.\n\nAdded regression tests for both automatic and custom through models.\n\n**Tests:** 1,262 passed, 56 skipped.",
+ "error": null
+}

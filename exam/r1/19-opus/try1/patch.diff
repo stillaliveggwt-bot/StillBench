@@ -1,0 +1,197 @@
+diff --git a/livekit-plugins/livekit-plugins-deepgram/livekit/plugins/deepgram/stt.py b/livekit-plugins/livekit-plugins-deepgram/livekit/plugins/deepgram/stt.py
+index e60507eab16f13939a113bcdc4a25bd28139a1c3..66900c80a6987f68b3ff488796c4b41306084a08 100644
+--- a/livekit-plugins/livekit-plugins-deepgram/livekit/plugins/deepgram/stt.py
++++ b/livekit-plugins/livekit-plugins-deepgram/livekit/plugins/deepgram/stt.py
+@@ -518,12 +518,6 @@ class SpeechStream(stt.SpeechStream):
+         # one warning per stream: a reconnect rebuilds the connect config
+         self._language_hint_warned = False
+ 
+-        # Track how much duration has already been reported so we can emit
+-        # the connection-lifetime remainder on close, matching what Deepgram
+-        # actually bills (which includes WebSocket open/teardown overhead
+-        # beyond the pushed audio frames).
+-        self._reported_duration: float = 0.0
+-
+     def update_options(
+         self,
+         *,
+@@ -664,8 +658,8 @@ class SpeechStream(stt.SpeechStream):
+                         has_ended = True
+ 
+                     for frame in frames:
+-                        self._audio_duration_collector.push(frame.duration)
+                         await ws.send_bytes(frame.data.tobytes())
++                        self._audio_duration_collector.push(frame.duration)
+ 
+                     if has_ended:
+                         self._audio_duration_collector.flush()
+@@ -711,13 +705,11 @@ class SpeechStream(stt.SpeechStream):
+         ws: aiohttp.ClientWebSocketResponse | None = None
+ 
+         while True:
+-            conn_start_time = 0.0
+             try:
+                 ws = await self._connect_ws()
+                 drain_started.clear()
+                 self._input_ch.restart_provider_clock()
+                 self._final_alternatives = []
+-                conn_start_time = time.perf_counter()
+                 reconnect = await self._run_connection_tasks(
+                     asyncio.create_task(send_task(ws)),
+                     asyncio.create_task(recv_task(ws)),
+@@ -729,20 +721,11 @@ class SpeechStream(stt.SpeechStream):
+                     break
+                 self._reconnect_event.clear()
+             finally:
++                # report audio sent since the last periodic report: a close without
++                # end_input (e.g. the caller hanging up) skips the send loop's flush
++                self._audio_duration_collector.flush()
+                 if ws is not None:
+                     await ws.close()
+-                    # Deepgram bills WebSocket lifetime, not just audio
+-                    # frames pushed.  Emit the remainder between the
+-                    # connection's wall-clock lifetime and the frame
+-                    # durations we've already reported so usage reflects
+-                    # what the provider actually charges for.
+-                    if conn_start_time:
+-                        self._audio_duration_collector.flush()
+-                        lifetime = time.perf_counter() - conn_start_time
+-                        remainder = lifetime - self._reported_duration
+-                        if remainder > 0:
+-                            self._on_audio_duration_report(remainder)
+-                        self._reported_duration = 0.0
+ 
+     async def _connect_ws(self) -> aiohttp.ClientWebSocketResponse:
+         live_config: dict[str, Any] = {
+@@ -825,7 +808,6 @@ class SpeechStream(stt.SpeechStream):
+         return ws
+ 
+     def _on_audio_duration_report(self, duration: float) -> None:
+-        self._reported_duration += duration
+         usage_event = stt.SpeechEvent(
+             type=stt.SpeechEventType.RECOGNITION_USAGE,
+             request_id=self._request_id,
+diff --git a/tests/test_plugin_deepgram_stt.py b/tests/test_plugin_deepgram_stt.py
+index f8437b0043718ce437228bc30fd159231f1e7f4b..a2e9df3cc4cfd4340dcb798869268b5e7eabd2e8 100644
+--- a/tests/test_plugin_deepgram_stt.py
++++ b/tests/test_plugin_deepgram_stt.py
+@@ -655,6 +655,104 @@ async def test_flux_usage_slow_close_does_not_add_audio():
+     assert reported == pytest.approx(0.5, abs=0.05)
+ 
+ 
++class _FailingAudioWS(_LiveWS):
++    """A socket that drops after accepting a fixed number of audio chunks."""
++
++    def __init__(self, accepted_chunks: int) -> None:
++        super().__init__()
++        self._accepted_chunks = accepted_chunks
++
++    async def send_bytes(self, data: bytes) -> None:
++        if self.wire.count("audio") >= self._accepted_chunks:
++            raise ConnectionResetError("Cannot write to closing transport")
++        await super().send_bytes(data)
++
++
++async def _run_nova_usage_stream(
++    ws: _LiveWS, *, audio_seconds: float, end_input: bool, idle: float = 0.0
++) -> float:
++    """Push audio through a real Nova stream on a fake socket, close it, and return
++    the total audio_duration of its RECOGNITION_USAGE events."""
++    from typing import Any, cast
++
++    from livekit import rtc
++    from livekit.agents import APIConnectionError, APIConnectOptions
++    from livekit.agents.stt import SpeechEventType
++    from livekit.plugins.deepgram import STT
++
++    sample_rate = 16000
++    instance = STT(
++        api_key="test-key",
++        sample_rate=sample_rate,
++        http_session=cast(Any, SimpleNamespace(closed=False)),
++    )
++    stream = instance.stream(conn_options=APIConnectOptions(max_retry=0))
++
++    async def connect():
++        return ws
++
++    stream._connect_ws = connect
++
++    reported: list[float] = []
++
++    async def collect() -> None:
++        try:
++            async for ev in stream:
++                if ev.type == SpeechEventType.RECOGNITION_USAGE:
++                    assert ev.recognition_usage is not None
++                    reported.append(ev.recognition_usage.audio_duration)
++        except APIConnectionError:
++            pass  # expected when the socket drops
++
++    collect_task = asyncio.create_task(collect())
++    input_samples = sample_rate // 100  # 10 ms RTC frames
++    try:
++        for _ in range(round(audio_seconds * 100)):
++            stream.push_frame(
++                rtc.AudioFrame(
++                    data=b"\x00\x00" * input_samples,
++                    sample_rate=sample_rate,
++                    num_channels=1,
++                    samples_per_channel=input_samples,
++                )
++            )
++        if end_input:
++            stream.end_input()
++            await _wait_until(lambda: "CloseStream" in ws.wire)
++        elif isinstance(ws, _FailingAudioWS):
++            await asyncio.wait_for(asyncio.shield(collect_task), 5)
++        else:
++            expected_chunks = round(audio_seconds * 1000) // 50
++            await _wait_until(lambda: ws.wire.count("audio") == expected_chunks)
++        await asyncio.sleep(idle)
++    finally:
++        await stream.aclose()
++        await asyncio.wait_for(collect_task, 5)
++        await instance.aclose()
++
++    return sum(reported)
++
++
++@pytest.mark.parametrize("end_input", [False, True])
++async def test_nova_usage_matches_audio_sent(end_input: bool):
++    reported = await _run_nova_usage_stream(_LiveWS(), audio_seconds=3.0, end_input=end_input)
++    assert reported == pytest.approx(3.0, abs=0.01)
++
++
++async def test_nova_usage_excludes_idle_and_slow_close():
++    reported = await _run_nova_usage_stream(
++        _SlowCloseWS(0.5), audio_seconds=0.2, end_input=False, idle=0.5
++    )
++    assert reported == pytest.approx(0.2, abs=0.01)
++
++
++async def test_nova_usage_excludes_audio_that_failed_to_send():
++    reported = await _run_nova_usage_stream(
++        _FailingAudioWS(accepted_chunks=4), audio_seconds=1.0, end_input=False
++    )
++    assert reported == pytest.approx(0.2, abs=0.01)
++
++
+ class _URLRecordingSession:
+     """Hands out a fresh socket per connect and keeps every URL it was asked to open."""
+ 
+diff --git a/tests/test_stt_usage_on_close.py b/tests/test_stt_usage_on_close.py
+index 346676e2ec94ac7f55f825756c5a192e63cbf9c4..8ff41ead602e2ecca5b9076df113ead60a5e87e1 100644
+--- a/tests/test_stt_usage_on_close.py
++++ b/tests/test_stt_usage_on_close.py
+@@ -21,8 +21,8 @@ USAGE_REPORTED_ON_CLOSE = 4.0
+ 
+ 
+ class _UsageOnCloseStream(FakeRecognizeStream):
+-    """Reports usage while the stream is being closed, the way providers that bill
+-    connection lifetime (e.g. Deepgram) emit their final remainder."""
++    """Reports usage while the stream is being closed, the way providers (e.g.
++    Deepgram) flush audio sent since their last periodic report."""
+ 
+     async def _run(self) -> None:
+         try:

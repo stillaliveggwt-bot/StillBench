@@ -1,0 +1,36 @@
+{
+ "task": "pavlov99__json-rpc-200",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:41cfc799f796a3c86b6cbb957b193286d082d903f20ebabf8fafb7f06b601a02",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:04:43Z",
+ "seconds": 202.6,
+ "exit": 0,
+ "turns": 18,
+ "commands": 17,
+ "tokens": {
+  "input": 45355,
+  "cache_read": 396982,
+  "cache_write": 0,
+  "output": 7235
+ },
+ "cost": 0.811,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 10807,
+ "reply": "Fixed response serialization to reject `NaN` and infinities across JSON-RPC 1.0, 2.0, Django, and Flask. Affected responses now return `-32603 Internal error`, while other batch responses remain intact.\n\nAdded regression tests and updated documentation.\n\n**Validation:** 338 tests passed, 3 skipped due to missing optional dependencies. Both backend serializers were verified separately.",
+ "error": null
+}

@@ -1,0 +1,37 @@
+{
+ "task": "ekzhu__datasketch-375",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:0166dbc8120008990c37327d38cfd87ddb62b6f76760718837fdc5b685624b9f",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:34:19Z",
+ "seconds": 49.6,
+ "exit": 0,
+ "turns": 5,
+ "commands": 4,
+ "tokens": {
+  "input": 8,
+  "cache_read": 34591,
+  "cache_write": 27001,
+  "output": 5413
+ },
+ "cost": 0.3312,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 7948,
+ "reply": "I've fixed the MinHash GPU benchmark so it no longer hides errors. The command from the issue now exits with code 2 and the message `argument --num-perm: expected a positive integer, got '-1'`. The new tests and the existing GPU tests pass, except two that need a real GPU and were skipped. I had no GPU here, so I only checked the GPU-available case with mocks.\n\n**Changes in `benchmark/sketches/minhash_gpu_benchmark.py`:**\n- **Arguments:** `--sizes`, `--num-perm`, `--repeats` and `--fixed-num-perm` only accept positive integers. This means `--sizes 0`, which used to run, is now rejected.\n- **GPU check:** the benchmark now checks for a GPU before running the `always` backend. Without one it still reports `NaN`, and `detect` still falls back to the CPU.\n- **Errors:** I removed the catch-all exception handling, so any failure during warmup or measurement now surfaces.\n- **matplotlib (not in the issue):** it's now loaded only when you pass `--plot`. It's an optional dependency and isn't installed here, so the benchmark couldn't even be imported for testing. If it's missing, `--plot` fails before the benchmarks run. I couldn't test the plotting itself for the same reason.\n\nI added regression tests in `test/test_minhash_gpu_benchmark.py` for invalid arguments, errors during warmup and measurement, and the no-GPU `NaN` output.\n\nThe GPU check uses the library's existing `_gpu_available()`, which treats any error while looking for a device as \"no GPU\". A broken CUDA driver would therefore still show as `NaN`.",
+ "error": null
+}

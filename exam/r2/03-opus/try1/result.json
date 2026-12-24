@@ -1,0 +1,37 @@
+{
+ "task": "strands-agents__harness-sdk-5792",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:a827061a9d030a86ebf91a511effd1f07516503a0d52149e4d19831053ec0335",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:21:15Z",
+ "seconds": 52.2,
+ "exit": 0,
+ "turns": 6,
+ "commands": 5,
+ "tokens": {
+  "input": 8,
+  "cache_read": 40397,
+  "cache_write": 26815,
+  "output": 3605
+ },
+ "cost": 0.2947,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 143435,
+ "reply": "The truncation fallback now shrinks messages made of many mid-sized text blocks, so a session like the reporter's 80 × 5,000-character message recovers instead of failing on every turn. All 972 tests under `tests/strands/agent` pass, and the lint and format checks are clean. I checked this at unit level only, not against a live model.\n\n**The fix** (in `compression/truncate_text.py`), as proposed in the issue:\n- Each end of a truncated block now keeps `min(preserve_chars, len // 4)` characters, so every truncation removes at least half of the block's text.\n- Only blocks of `preserve_chars` (2,000) characters or fewer are skipped. Before, anything up to 6,000 was skipped.\n- Largest-first order, budget doubling, the marker format and skipping pinned messages are unchanged.\n- Blocks of 8,000 characters or more are truncated exactly as before. Blocks between 6,000 and 8,000 now keep slightly less text (1,500–2,000 characters per end instead of 2,000).\n\n**Tests:**\n- **New:** one test covers the proportional preview sizes. Another runs the 80 × 5,000 case through `reduce_context` and confirms every block is truncated within 7 rounds.\n- **Replaced:** the old `test_requires_a_meaningful_saving` asserted the 6,000-character floor that caused this bug. It now checks the new 2,000-character limit.",
+ "error": null
+}

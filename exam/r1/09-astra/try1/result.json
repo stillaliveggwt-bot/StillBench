@@ -1,0 +1,36 @@
+{
+ "task": "strands-agents__harness-sdk-7030",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:945e5eac27caf4f0d121bbc88b64b744088bae65b36085a70c939815c708fe8f",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:18:21Z",
+ "seconds": 77.4,
+ "exit": 0,
+ "turns": 8,
+ "commands": 7,
+ "tokens": {
+  "input": 18192,
+  "cache_read": 67273,
+  "cache_write": 0,
+  "output": 1492
+ },
+ "cost": 0.2321,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 81049,
+ "reply": "Fixed `MCPClient` to strip MIME parameters, trim whitespace, and normalize case before matching embedded resources and images.\n\nAdded regression tests for parameterized and mixed-case MIME types.\n\n**Validation:** 446 MCP tests passed, 31 skipped. Lint and formatting checks passed.",
+ "error": null
+}

@@ -1,0 +1,276 @@
+diff --git a/google/genai/_api_client.py b/google/genai/_api_client.py
+index d8a49a5736ee1dac047669f21f2a24739431601b..06853d2a2cfd8ebacfe4adba105d30082e8e1144 100644
+--- a/google/genai/_api_client.py
++++ b/google/genai/_api_client.py
+@@ -389,6 +389,78 @@ class HttpRequest:
+   timeout: Optional[float] = None
+ 
+ 
++class _ResponseStreamParser:
++  """Frames SSE events and raw JSON values from a stream of lines."""
++
++  def __init__(self) -> None:
++    self._data: list[str] = []
++    self._raw: list[str] = []
++    self._depth = 0
++    self._in_string = False
++    self._escaped = False
++
++  def feed(self, line: str) -> Iterator[str]:
++    if not line:
++      if self._data:
++        yield '\n'.join(self._data)
++        self._data.clear()
++      return
++    if line.startswith('data: '):
++      self._data.append(line[len('data: '):])
++      return
++
++    # Raw JSON may span lines (e.g. API errors) or contain several objects
++    # on one line. Only delimiters outside strings affect nesting.
++    start = 0
++    end = 0
++    for i, char in enumerate(line):
++      if not self._depth:
++        if char.isspace():
++          continue
++        if char not in '{[':
++          # Pass plain text or malformed input through to the caller.
++          break
++        if end:
++          yield self._take_raw(line[start:end])
++          start = i
++        self._depth = 1
++      elif self._in_string:
++        if self._escaped:
++          self._escaped = False
++        elif char == '\\':
++          self._escaped = True
++        elif char == '"':
++          self._in_string = False
++      elif char == '"':
++        self._in_string = True
++      elif char in '{[':
++        self._depth += 1
++      elif char in '}]':
++        self._depth -= 1
++        if not self._depth:
++          end = i + 1
++
++    if self._depth:
++      self._raw.append(line[start:])
++    elif not line.isspace():
++      yield self._take_raw(line[start:])
++
++  def _take_raw(self, tail: str) -> str:
++    if not self._raw:
++      return tail
++    self._raw.append(tail)
++    chunk = ''.join(self._raw)
++    self._raw.clear()
++    return chunk
++
++  def finish(self) -> Iterator[str]:
++    # Preserve incomplete JSON so the caller can report decoding errors.
++    if self._raw:
++      yield ''.join(self._raw)
++    if self._data:
++      yield '\n'.join(self._data)
++
++
+ class HttpResponse:
+ 
+   def __init__(
+@@ -508,45 +580,14 @@ class HttpResponse:
+           f'but got {type(self.response_stream).__name__}.'
+       )
+ 
+-    chunk = ''
+-    balance = 0
+-    data_buffer: list[str] = []
++    parser = _ResponseStreamParser()
+     if isinstance(self.response_stream, _HTTPX_RESPONSE_TYPES):
+       response_stream = self.response_stream.iter_lines()
+     else:
+       response_stream = self.response_stream.iter_lines(decode_unicode=True)
+     for line in response_stream:
+-      if not line:
+-        if data_buffer:
+-          yield '\n'.join(data_buffer)
+-          data_buffer = []
+-        continue
+-
+-      # In streaming mode, the response of JSON is prefixed with "data: " which
+-      # we must strip before parsing.
+-      if line.startswith('data: '):
+-        data_buffer.append(line[len('data: '):])
+-        continue
+-
+-      # When API returns an error message, it comes line by line. So we buffer
+-      # the lines until a complete JSON string is read. A complete JSON string
+-      # is found when the balance is 0.
+-      for c in line:
+-        if c == '{':
+-          balance += 1
+-        elif c == '}':
+-          balance -= 1
+-
+-      chunk += line
+-      if balance == 0:
+-        yield chunk
+-        chunk = ''
+-
+-    # If there is any remaining chunk, yield it.
+-    if chunk:
+-      yield chunk
+-    if data_buffer:
+-      yield '\n'.join(data_buffer)
++      yield from parser.feed(line)
++    yield from parser.finish()
+ 
+   async def _aiter_response_stream(self) -> AsyncIterator[str]:
+     """Asynchronously iterates over chunks retrieved from the API."""
+@@ -562,43 +603,16 @@ class HttpResponse:
+           f' {type(self.response_stream).__name__}.'
+       )
+ 
+-    chunk = ''
+-    balance = 0
+-    data_buffer: list[str] = []
++    parser = _ResponseStreamParser()
+     # httpx.Response has a dedicated async line iterator.
+     if isinstance(self.response_stream, _HTTPX_RESPONSE_TYPES):
+       try:
+         response_stream: Any = self.response_stream
+         async for line in response_stream.aiter_lines():
+-          if not line:
+-            if data_buffer:
+-              yield '\n'.join(data_buffer)
+-              data_buffer = []
+-            continue
+-          # In streaming mode, the response of JSON is prefixed with "data: "
+-          # which we must strip before parsing.
+-          if line.startswith('data: '):
+-            data_buffer.append(line[len('data: '):])
+-            continue
+-
+-          # When API returns an error message, it comes line by line. So we buffer
+-          # the lines until a complete JSON string is read. A complete JSON string
+-          # is found when the balance is 0.
+-          for c in line:
+-            if c == '{':
+-              balance += 1
+-            elif c == '}':
+-              balance -= 1
+-
+-          chunk += line
+-          if balance == 0:
++          for chunk in parser.feed(line):
+             yield chunk
+-            chunk = ''
+-        # If there is any remaining chunk, yield it.
+-        if chunk:
++        for chunk in parser.finish():
+           yield chunk
+-        if data_buffer:
+-          yield '\n'.join(data_buffer)
+       finally:
+         # Close the response and release the connection.
+         await response_stream.aclose()
+@@ -622,36 +636,10 @@ class HttpResponse:
+             break
+           # Decode the bytes and remove trailing whitespace and newlines.
+           line = line_bytes.decode('utf-8').rstrip()
+-          if not line:
+-            if data_buffer:
+-              yield '\n'.join(data_buffer)
+-              data_buffer = []
+-            continue
+-
+-          # In streaming mode, the response of JSON is prefixed with "data: "
+-          # which we must strip before parsing.
+-          if line.startswith('data: '):
+-            data_buffer.append(line[len('data: '):])
+-            continue
+-
+-          # When API returns an error message, it comes line by line. So we
+-          # buffer the lines until a complete JSON string is read. A complete
+-          # JSON strings found when the balance is 0.
+-          for c in line:
+-            if c == '{':
+-              balance += 1
+-            elif c == '}':
+-              balance -= 1
+-
+-          chunk += line
+-          if balance == 0:
++          for chunk in parser.feed(line):
+             yield chunk
+-            chunk = ''
+-        # If there is any remaining chunk, yield it.
+-        if chunk:
++        for chunk in parser.finish():
+           yield chunk
+-        if data_buffer:
+-          yield '\n'.join(data_buffer)
+       finally:
+         # Release the connection back to the pool for potential reuse.
+         self.response_stream.release()
+diff --git a/google/genai/tests/client/test_async_stream.py b/google/genai/tests/client/test_async_stream.py
+index 95d92edfc3c90a6063f94247ce8af17cb313944d..b6148c056a838df33b3e51ed7428d9c0c708876b 100644
+--- a/google/genai/tests/client/test_async_stream.py
++++ b/google/genai/tests/client/test_async_stream.py
+@@ -16,6 +16,7 @@
+ """Tests for async stream."""
+ 
+ import asyncio
++import json
+ from typing import List
+ from unittest import mock
+ from unittest.mock import AsyncMock
+@@ -175,6 +176,45 @@ def test_httpx_multiline_data_sync(responses: api_client.HttpResponse) -> None:
+   assert results == ["{\n  'message': 'hello'\n}"]
+ 
+ 
++@pytest.mark.parametrize('separator', ['\n', '', '  '])
++def test_raw_json_stream_with_braces_in_strings(separator: str):
++  events = [
++      {'function_response': {'value': 'log line with unmatched brace {'}},
++      {'text': 'a "quoted }{" and a closing brace }'},
++      {'text': 'summary'},
++  ]
++  content = separator.join(json.dumps(event) for event in events)
++  response = api_client.HttpResponse(
++      headers={}, response_stream=httpx.Response(200, content=content)
++  )
++
++  assert list(response.segments()) == events
++
++
++@pytest.mark.parametrize(
++    'response_type',
++    [
++        pytest.param(MockHTTPXResponse, id='httpx'),
++        pytest.param(MockAIOHTTPResponse, marks=requires_aiohttp, id='aiohttp'),
++    ],
++)
++@pytest.mark.asyncio
++async def test_async_raw_json_stream_with_braces_in_strings(
++    responses: api_client.HttpResponse, response_type
++):
++  events = [
++      {'error': {'message': 'unexpected } after "quote" and backslash \\'}},
++      {'text': 'unmatched {'},
++      {'text': 'summary'},
++  ]
++  lines = json.dumps(events[0], indent=2).splitlines()
++  lines[-1] += json.dumps(events[1])
++  lines.append(json.dumps(events[2]))
++  responses.response_stream = response_type(lines)
++
++  assert [event async for event in responses.async_segments()] == events
++
++
+ @pytest.mark.asyncio
+ async def test_httpx_multiple_json_chunk(responses: api_client.HttpResponse):
+   lines = [

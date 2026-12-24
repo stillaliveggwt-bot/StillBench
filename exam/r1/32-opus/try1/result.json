@@ -1,0 +1,37 @@
+{
+ "task": "googleapis__python-genai-3416",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:3976a8b6764580dcccc859790b8a0bd34b94df2e29811d91e8e77e2bd8fab8fe",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:50:00Z",
+ "seconds": 324.2,
+ "exit": 0,
+ "turns": 12,
+ "commands": 11,
+ "tokens": {
+  "input": 14,
+  "cache_read": 146988,
+  "cache_write": 40497,
+  "output": 13454
+ },
+ "cost": 0.6225,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 8751,
+ "reply": "I've fixed the race: when many threads use a `google.genai` model for the first time at once, only one now builds it, and the others wait for it to finish.\n\n**Cause:** With `defer_build=True`, a model's validator is built on first use. In pydantic versions that don't lock this step, a second thread could throw away the validator the first had just built. Until it was replaced, the model used its parent class's validator. That one has no fields, which gives the \"Extra inputs are not permitted\" errors in the issue.\n\n**Fix** (`google/genai/_common.py`, in the shared `BaseModel`):\n- **Building:** `model_rebuild` now runs under a lock. It uses pydantic's own lock where there is one, so the two can't deadlock. Models that are already built skip the lock.\n- **JSON schemas:** `model_json_schema` now makes sure the model is built first, because it could hit the same problem and return the parent's schema.\n- **Import time:** models are still built on first use, so imports stay as fast as in 2.18.\n\n**Testing:**\n- **Reproduction is emulated:** the pydantic installed here (2.14.4) already has its own lock, so the bug doesn't occur with it directly. My new tests in `google/genai/tests/common/test_deferred_build.py` imitate the older unlocked behaviour, based on my recollection of that code. I couldn't run against a real older version such as the 2.13 in the issue.\n- **New tests:** all 8 pass. Without the fix, the four that use a model from several threads under the imitated behaviour fail.\n- **Existing tests:** across the main unit test folders, the same 284 failures and 25 errors appear with and without the change. At least one of the errors is a missing package (`PIL`). I didn't look into the rest.",
+ "error": null
+}

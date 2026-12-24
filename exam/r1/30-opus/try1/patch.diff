@@ -1,0 +1,281 @@
+diff --git a/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_request_attributes_extractor.py b/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_request_attributes_extractor.py
+index 76ab006f261e62131ac2d71427a28d274cc0e68e..2f915d1f41cfbb35f49aabe112762c9d3fe3f541 100644
+--- a/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_request_attributes_extractor.py
++++ b/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_request_attributes_extractor.py
+@@ -13,6 +13,7 @@ from typing import (
+ from opentelemetry.util.types import AttributeValue
+ 
+ from openinference.instrumentation import safe_json_dumps
++from openinference.instrumentation.mistralai._utils import _is_tool_call_id
+ from openinference.semconv.trace import (
+     MessageAttributes,
+     SpanAttributes,
+@@ -92,6 +93,8 @@ def _get_attributes_from_message_param(
+                 yield MessageAttributes.MESSAGE_CONTENT, json_string
+     if name := message.get("name"):
+         yield MessageAttributes.MESSAGE_NAME, name
++    if _is_tool_call_id(tool_call_id := message.get("tool_call_id")):
++        yield MessageAttributes.MESSAGE_TOOL_CALL_ID, tool_call_id
+     if (function_call := message.get("function_call")) and hasattr(function_call, "get"):
+         if function_name := function_call.get("name"):
+             yield MessageAttributes.MESSAGE_FUNCTION_CALL_NAME, function_name
+@@ -104,6 +107,12 @@ def _get_attributes_from_message_param(
+         for index, tool_call in enumerate(tool_calls):
+             if not hasattr(tool_call, "get"):
+                 continue
++            if _is_tool_call_id(tool_call_id := tool_call.get("id")):
++                yield (
++                    f"{MessageAttributes.MESSAGE_TOOL_CALLS}.{index}."
++                    f"{ToolCallAttributes.TOOL_CALL_ID}",
++                    tool_call_id,
++                )
+             if (function := tool_call.get("function")) and hasattr(function, "get"):
+                 if name := function.get("name"):
+                     yield (
+diff --git a/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_response_accumulator.py b/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_response_accumulator.py
+index 69b156b165260d7c757812a0266eef70b6186ca1..8c802f649a1486568a79f9e55295073a40738244 100644
+--- a/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_response_accumulator.py
++++ b/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_response_accumulator.py
+@@ -21,6 +21,7 @@ from opentelemetry.util.types import AttributeValue
+ from openinference.instrumentation import safe_json_dumps
+ from openinference.instrumentation.mistralai._utils import (
+     _as_output_attributes,
++    _is_tool_call_id,
+     _ValueAndType,
+ )
+ from openinference.semconv.trace import OpenInferenceMimeTypeValues
+@@ -69,6 +70,7 @@ class _ChatCompletionAccumulator:
+                             tool_calls=_IndexedAccumulator(
+                                 lambda: _ValuesAccumulator(
+                                     function=_ValuesAccumulator(arguments=_StringAccumulator()),
++                                    id=_ToolCallIdAccumulator(),
+                                 )
+                             ),
+                         ),
+@@ -131,6 +133,9 @@ class _ValuesAccumulator:
+             elif isinstance(value, _StringAccumulator):
+                 if str_value := str(value):
+                     yield key, str_value
++            elif isinstance(value, _ToolCallIdAccumulator):
++                if (id_value := value.value()) is not None:
++                    yield key, id_value
+             elif isinstance(value, _ContentAccumulator):
+                 if content_value := value.value():
+                     yield key, content_value
+@@ -150,7 +155,7 @@ class _ValuesAccumulator:
+             elif isinstance(self_value, _StringAccumulator):
+                 if isinstance(value, str):
+                     self_value += value
+-            elif isinstance(self_value, _ContentAccumulator):
++            elif isinstance(self_value, (_ContentAccumulator, _ToolCallIdAccumulator)):
+                 self_value += value
+             elif isinstance(self_value, _IndexedAccumulator):
+                 if isinstance(value, Iterable):
+@@ -190,6 +195,26 @@ class _StringAccumulator:
+         return self
+ 
+ 
++class _ToolCallIdAccumulator:
++    """
++    The id of a streamed tool call. Deltas that continue a tool call may carry a
++    placeholder ("null" or empty) id, which must not replace the actual one.
++    """
++
++    __slots__ = ("_value",)
++
++    def __init__(self) -> None:
++        self._value: Optional[str] = None
++
++    def value(self) -> Optional[str]:
++        return self._value
++
++    def __iadd__(self, value: Optional[str]) -> "_ToolCallIdAccumulator":
++        if value is not None and (_is_tool_call_id(value) or not _is_tool_call_id(self._value)):
++            self._value = value
++        return self
++
++
+ class _ContentAccumulator:
+     """
+     Assistant content streamed either as text or, from reasoning models, as lists
+diff --git a/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_response_attributes_extractor.py b/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_response_attributes_extractor.py
+index 4aa005f022537288bd2215240e0f3b514caa9a60..cc8de03ce4284583ebc097bcb2ba6caeddb8f1cf 100644
+--- a/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_response_attributes_extractor.py
++++ b/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_response_attributes_extractor.py
+@@ -11,6 +11,7 @@ from typing import (
+ 
+ from opentelemetry.util.types import AttributeValue
+ 
++from openinference.instrumentation.mistralai._utils import _is_tool_call_id
+ from openinference.semconv.trace import (
+     MessageAttributes,
+     MessageContentAttributes,
+@@ -111,6 +112,12 @@ def _get_attributes_from_chat_completion_message(
+         tool_calls, Iterable
+     ):
+         for index, tool_call in enumerate(tool_calls):
++            if _is_tool_call_id(tool_call_id := _get_attribute_or_value(tool_call, "id")):
++                yield (
++                    f"{MessageAttributes.MESSAGE_TOOL_CALLS}.{index}."
++                    f"{ToolCallAttributes.TOOL_CALL_ID}",
++                    tool_call_id,
++                )
+             if function := _get_attribute_or_value(tool_call, "function"):
+                 if name := _get_attribute_or_value(function, "name"):
+                     yield (
+diff --git a/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_utils.py b/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_utils.py
+index 23a745826436070bedd2d5f4d83191f2b15b8af9..eca4189c61e56f2171535faee0dd2526e7327021 100644
+--- a/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_utils.py
++++ b/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_utils.py
+@@ -23,6 +23,14 @@ class _HasAttributes(Protocol):
+     def get_extra_attributes(self) -> Iterator[Tuple[str, AttributeValue]]: ...
+ 
+ 
++def _is_tool_call_id(value: Any) -> bool:
++    """
++    Whether the value identifies a tool call. The SDK defaults a missing `ToolCall.id` to the
++    string "null", which must not be mistaken for an id.
++    """
++    return isinstance(value, str) and value not in ("", "null")
++
++
+ def _finish_tracing(
+     with_span: _WithSpan,
+     has_attributes: _HasAttributes,
+diff --git a/python/instrumentation/openinference-instrumentation-mistralai/tests/openinference/instrumentation/mistralai/test_instrumentor.py b/python/instrumentation/openinference-instrumentation-mistralai/tests/openinference/instrumentation/mistralai/test_instrumentor.py
+index 17f860a747fef7d294703adcd117c209e0e04e0a..2fc94e7974b1e28275188a08acf3358d1b0a218f 100644
+--- a/python/instrumentation/openinference-instrumentation-mistralai/tests/openinference/instrumentation/mistralai/test_instrumentor.py
++++ b/python/instrumentation/openinference-instrumentation-mistralai/tests/openinference/instrumentation/mistralai/test_instrumentor.py
+@@ -1256,6 +1256,8 @@ def test_synchronous_streaming_chat_completions_with_tool_call_response_emits_ex
+ 
+     output_message_role = attributes.pop(f"{LLM_OUTPUT_MESSAGES}.0.{MESSAGE_ROLE}")
+     assert output_message_role == "assistant"
++    tool_call_id = attributes.pop(f"{LLM_OUTPUT_MESSAGES}.0.{MESSAGE_TOOL_CALLS}.0.{TOOL_CALL_ID}")
++    assert tool_call_id == ("qDEcl0n92" if use_context_attributes else "EscTeQY62")
+     assert (
+         attributes.pop(f"{LLM_OUTPUT_MESSAGES}.0.{MESSAGE_TOOL_CALLS}.0.{TOOL_CALL_FUNCTION_NAME}")
+         == "get_weather"
+@@ -1556,6 +1558,10 @@ def test_messages_passed_as_sdk_models_are_recorded(
+     assert attributes.pop(f"{LLM_INPUT_MESSAGES}.3.{MESSAGE_ROLE}") == "tool"
+     assert attributes.pop(f"{LLM_INPUT_MESSAGES}.3.{MESSAGE_CONTENT}") == "sunny"
+     assert attributes.pop(f"{LLM_INPUT_MESSAGES}.3.{MESSAGE_NAME}") == "get_weather"
++    assert (
++        attributes.pop(f"{LLM_INPUT_MESSAGES}.2.{MESSAGE_TOOL_CALLS}.0.{TOOL_CALL_ID}") == "call_1"
++    )
++    assert attributes.pop(f"{LLM_INPUT_MESSAGES}.3.{MESSAGE_TOOL_CALL_ID}") == "call_1"
+     input_messages = json.loads(cast(str, attributes.pop(INPUT_VALUE)))["messages"]
+     assert len(input_messages) == 4
+     assert input_messages[0] == {"content": "You are a weather assistant.", "role": "system"}
+@@ -1637,6 +1643,9 @@ _TOOL_CALL = ToolCall(
+             [{"role": "assistant", "content": "", "tool_calls": [_TOOL_CALL]}],
+             {
+                 f"0.{MessageAttributes.MESSAGE_ROLE}": "assistant",
++                (
++                    f"0.{MessageAttributes.MESSAGE_TOOL_CALLS}.0.{ToolCallAttributes.TOOL_CALL_ID}"
++                ): "call_1",
+                 (
+                     f"0.{MessageAttributes.MESSAGE_TOOL_CALLS}.0."
+                     f"{ToolCallAttributes.TOOL_CALL_FUNCTION_NAME}"
+@@ -1831,6 +1840,93 @@ def test_explicit_none_request_parameters_match_the_request_body(
+     }
+ 
+ 
++def _tool_call_choice(key: str, tool_calls: List[Dict[str, Any]], finish: Any) -> Dict[str, Any]:
++    return {
++        "index": 0,
++        key: {"role": "assistant", "content": "", "tool_calls": tool_calls},
++        "finish_reason": finish,
++    }
++
++
++def test_output_tool_call_ids_are_recorded_unless_missing(
++    mistral_sync_client: Mistral,
++    in_memory_span_exporter: InMemorySpanExporter,
++    respx_mock: Any,
++) -> None:
++    function = {"name": "get_weather", "arguments": "{}"}
++    tool_calls = [{"id": "call_1", "function": function}, {"function": function}]
++    respx.post("https://api.mistral.ai/v1/chat/completions").mock(
++        return_value=Response(
++            200,
++            json={
++                **_CHAT_COMPLETION_RESPONSE,
++                "choices": [_tool_call_choice("message", tool_calls, "tool_calls")],
++            },
++        )
++    )
++    response = mistral_sync_client.chat.complete(
++        model="mistral-large-latest", messages=[{"content": "hello", "role": "user"}]
++    )
++    message = response.choices[0].message
++    assert message is not None
++    # The SDK fills in the missing id with the string "null" when the message is sent back.
++    mistral_sync_client.chat.complete(model="mistral-large-latest", messages=[message])
++
++    first, second = in_memory_span_exporter.get_finished_spans()
++    for span, prefix in ((first, LLM_OUTPUT_MESSAGES), (second, LLM_INPUT_MESSAGES)):
++        attributes = dict(cast(Mapping[str, AttributeValue], span.attributes))
++        tool_calls_prefix = f"{prefix}.0.{MESSAGE_TOOL_CALLS}"
++        assert attributes[f"{tool_calls_prefix}.0.{TOOL_CALL_ID}"] == "call_1"
++        assert attributes[f"{tool_calls_prefix}.1.{TOOL_CALL_FUNCTION_NAME}"] == "get_weather"
++        assert f"{tool_calls_prefix}.1.{TOOL_CALL_ID}" not in attributes
++
++
++@pytest.mark.parametrize("continuation", [{}, {"id": "null"}, {"id": ""}])
++def test_streamed_tool_call_ids_survive_continuation_deltas(
++    continuation: Dict[str, Any],
++    mistral_sync_client: Mistral,
++    in_memory_span_exporter: InMemorySpanExporter,
++    respx_mock: Any,
++) -> None:
++    def deltas(ids: List[Dict[str, Any]], arguments: str) -> List[Dict[str, Any]]:
++        return [
++            {**id_, "index": i, "function": {"name": "get_weather", "arguments": arguments}}
++            for i, id_ in enumerate(ids)
++        ]
++
++    chunks = [
++        _tool_call_choice("delta", deltas([{"id": "call_1"}, {"id": "call_2"}], '{"a"'), None),
++        _tool_call_choice("delta", deltas([continuation, continuation], ": 1}"), "tool_calls"),
++    ]
++    body = "".join(
++        "data: "
++        + json.dumps({"id": "test_id", "model": "mistral-large-latest", "choices": [chunk]})
++        + "\n\n"
++        for chunk in chunks
++    )
++    respx.post("https://api.mistral.ai/v1/chat/completions").mock(
++        return_value=Response(
++            200,
++            text=body + "data: [DONE]\n\n",
++            headers={"content-type": "text/event-stream"},
++        )
++    )
++    for _ in mistral_sync_client.chat.stream(
++        model="mistral-large-latest", messages=[{"content": "hello", "role": "user"}]
++    ):
++        pass
++
++    (span,) = in_memory_span_exporter.get_finished_spans()
++    attributes = dict(cast(Mapping[str, AttributeValue], span.attributes))
++    output = json.loads(cast(str, attributes[OUTPUT_VALUE]))
++    output_tool_calls = output["data"]["choices"][0]["message"]["tool_calls"]
++    assert [tool_call["id"] for tool_call in output_tool_calls] == ["call_1", "call_2"]
++    for index, tool_call_id in enumerate(("call_1", "call_2")):
++        prefix = f"{LLM_OUTPUT_MESSAGES}.0.{MESSAGE_TOOL_CALLS}.{index}"
++        assert attributes[f"{prefix}.{TOOL_CALL_ID}"] == tool_call_id
++        assert attributes[f"{prefix}.{TOOL_CALL_FUNCTION_ARGUMENTS_JSON}"] == '{"a": 1}'
++
++
+ def _check_context_attributes(
+     attributes: Dict[str, Any],
+     session_id: str,
+@@ -1965,6 +2061,8 @@ MESSAGE_FUNCTION_CALL_NAME = MessageAttributes.MESSAGE_FUNCTION_CALL_NAME
+ MESSAGE_FUNCTION_CALL_ARGUMENTS_JSON = MessageAttributes.MESSAGE_FUNCTION_CALL_ARGUMENTS_JSON
+ MESSAGE_TOOL_CALLS = MessageAttributes.MESSAGE_TOOL_CALLS
+ MESSAGE_NAME = MessageAttributes.MESSAGE_NAME
++MESSAGE_TOOL_CALL_ID = MessageAttributes.MESSAGE_TOOL_CALL_ID
++TOOL_CALL_ID = ToolCallAttributes.TOOL_CALL_ID
+ TOOL_CALL_FUNCTION_NAME = ToolCallAttributes.TOOL_CALL_FUNCTION_NAME
+ TOOL_CALL_FUNCTION_ARGUMENTS_JSON = ToolCallAttributes.TOOL_CALL_FUNCTION_ARGUMENTS_JSON
+ EMBEDDING_EMBEDDINGS = SpanAttributes.EMBEDDING_EMBEDDINGS

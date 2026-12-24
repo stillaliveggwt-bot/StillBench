@@ -1,0 +1,36 @@
+{
+ "task": "tox-dev__tox-4688",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:973730b920977fc4c2992ad19aa810c74044bc9f02bd60d017285cedab3d7477",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:43:23Z",
+ "seconds": 279.0,
+ "exit": 0,
+ "turns": 20,
+ "commands": 19,
+ "tokens": {
+  "input": 52297,
+  "cache_read": 601847,
+  "cache_write": 0,
+  "output": 6967
+ },
+ "cost": 0.9378,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 7884,
+ "reply": "Fixed PEP 723 validation to reject dependencies containing line breaks or trailing backslashes before installation, with an error naming the script. TOML dependency lists also reject trailing backslashes without breaking legitimate multiline substitutions.\n\nAdded regression tests and updated documentation. **717 tests passed, 2 skipped.**",
+ "error": null
+}

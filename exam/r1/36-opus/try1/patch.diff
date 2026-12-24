@@ -1,0 +1,501 @@
+diff --git a/src/a2a/server/request_handlers/default_request_handler.py b/src/a2a/server/request_handlers/default_request_handler.py
+index c65a452c7b776fb7d5ae7c2337662bfe0d2fb66f..3b23fa0c5ae6629b50cd17702f728d298b13a265 100644
+--- a/src/a2a/server/request_handlers/default_request_handler.py
++++ b/src/a2a/server/request_handlers/default_request_handler.py
+@@ -21,6 +21,7 @@ from a2a.server.events import (
+ )
+ from a2a.server.request_handlers.request_handler import (
+     RequestHandler,
++    enforce_required_extensions,
+     validate,
+     validate_request_params,
+ )
+@@ -63,7 +64,6 @@ from a2a.utils.errors import (
+     TaskNotFoundError,
+     UnsupportedOperationError,
+ )
+-from a2a.utils.extension_validator import validate_required_extensions
+ from a2a.utils.input_mode_validator import validate_input_modes
+ from a2a.utils.proto_utils import warn_on_missing_required_fields
+ from a2a.utils.task import (
+@@ -132,8 +132,8 @@ class LegacyRequestHandler(RequestHandler):
+               because an agent whose declared modes do not spell the media
+               types its clients really send would start refusing traffic it
+               previously accepted.
+-            validate_required_extensions: Reject a message whose request
+-              does not declare every extension the card marks ``required``
++            validate_required_extensions: Reject a request, on any method,
++              that does not declare every extension the card marks ``required``
+               with ``ExtensionSupportRequiredError``. Defaults to False,
+               because a card that marks an extension required its clients
+               do not yet send would start refusing traffic it previously
+@@ -178,6 +178,7 @@ class LegacyRequestHandler(RequestHandler):
+         if not await self._push_url_validator(url):
+             raise InvalidParamsError(message='Invalid push notification URL')
+ 
++    @enforce_required_extensions
+     @validate_request_params
+     async def on_get_task(
+         self,
+@@ -194,6 +195,7 @@ class LegacyRequestHandler(RequestHandler):
+ 
+         return apply_history_length(task, params)
+ 
++    @enforce_required_extensions
+     @validate_request_params
+     async def on_list_tasks(
+         self,
+@@ -216,6 +218,7 @@ class LegacyRequestHandler(RequestHandler):
+ 
+         return page
+ 
++    @enforce_required_extensions
+     @validate_request_params
+     async def on_cancel_task(
+         self,
+@@ -304,10 +307,6 @@ class LegacyRequestHandler(RequestHandler):
+         """
+         if self._validate_input_modes:
+             validate_input_modes(params.message, self._agent_card)
+-        if self._validate_required_extensions:
+-            validate_required_extensions(
+-                context.requested_extensions, self._agent_card
+-            )
+ 
+         # Create task manager and validate existing task
+         # Proto empty strings should be treated as None
+@@ -403,6 +402,7 @@ class LegacyRequestHandler(RequestHandler):
+                     task_id,
+                 )
+ 
++    @enforce_required_extensions
+     @validate_request_params
+     async def on_message_send(
+         self,
+@@ -473,6 +473,7 @@ class LegacyRequestHandler(RequestHandler):
+ 
+         return result
+ 
++    @enforce_required_extensions
+     @validate_request_params
+     @validate(
+         lambda self: self._agent_card.capabilities.streaming,
+@@ -570,6 +571,7 @@ class LegacyRequestHandler(RequestHandler):
+         with self._running_agents_lock:
+             self._running_agents.pop(task_id, None)
+ 
++    @enforce_required_extensions
+     @validate_request_params
+     @validate(
+         lambda self: self._agent_card.capabilities.push_notifications,
+@@ -605,6 +607,7 @@ class LegacyRequestHandler(RequestHandler):
+         # Custom stores written before set_info returned the stored config.
+         return normalize_push_notification_config(task_id, params)
+ 
++    @enforce_required_extensions
+     @validate_request_params
+     @validate(
+         lambda self: self._agent_card.capabilities.push_notifications,
+@@ -639,6 +642,7 @@ class LegacyRequestHandler(RequestHandler):
+ 
+         raise TaskNotFoundError
+ 
++    @enforce_required_extensions
+     @validate_request_params
+     @validate(
+         lambda self: self._agent_card.capabilities.streaming,
+@@ -686,6 +690,7 @@ class LegacyRequestHandler(RequestHandler):
+         async for event in result_aggregator.consume_and_emit(consumer):
+             yield event
+ 
++    @enforce_required_extensions
+     @validate_request_params
+     @validate(
+         lambda self: self._agent_card.capabilities.push_notifications,
+@@ -717,6 +722,7 @@ class LegacyRequestHandler(RequestHandler):
+             configs=push_notification_config_list
+         )
+ 
++    @enforce_required_extensions
+     @validate_request_params
+     @validate(
+         lambda self: self._agent_card.capabilities.push_notifications,
+@@ -743,6 +749,7 @@ class LegacyRequestHandler(RequestHandler):
+ 
+         await self._push_config_store.delete_info(task_id, context, config_id)
+ 
++    @enforce_required_extensions
+     @validate_request_params
+     @validate(
+         lambda self: self._agent_card.capabilities.extended_agent_card,
+diff --git a/src/a2a/server/request_handlers/default_request_handler_v2.py b/src/a2a/server/request_handlers/default_request_handler_v2.py
+index 8904b94208b046c34898c2289d5849b87ca10059..d4e6b535c116f0367bbfaee5b34e454d05f9da0b 100644
+--- a/src/a2a/server/request_handlers/default_request_handler_v2.py
++++ b/src/a2a/server/request_handlers/default_request_handler_v2.py
+@@ -31,6 +31,7 @@ from a2a.server.cluster.task_store import (
+ from a2a.server.request_handlers._plugin_hooks import server_plugin_hooks
+ from a2a.server.request_handlers.request_handler import (
+     RequestHandler,
++    enforce_required_extensions,
+     validate,
+     validate_request_params,
+ )
+@@ -70,7 +71,6 @@ from a2a.utils.errors import (
+     TaskNotFoundError,
+     UnsupportedOperationError,
+ )
+-from a2a.utils.extension_validator import validate_required_extensions
+ from a2a.utils.input_mode_validator import validate_input_modes
+ from a2a.utils.proto_utils import warn_on_missing_required_fields
+ from a2a.utils.task import (
+@@ -117,6 +117,10 @@ class DefaultRequestHandlerV2(RequestHandler):
+     ``plugins`` selects the plugin manager whose hooks run for this handler.
+     It defaults to the global manager (`a2a.plugins.get_global()`) at
+     construction time.
++
++    ``validate_required_extensions`` rejects a request, on any method, that
++    does not declare every extension the card marks ``required`` with
++    `ExtensionSupportRequiredError`. It defaults to ``False``.
+     """
+ 
+     _background_tasks: set[asyncio.Task]
+@@ -241,6 +245,7 @@ class DefaultRequestHandlerV2(RequestHandler):
+         await self._active_task_registry.aclose()
+ 
+     @server_plugin_hooks('get_task')
++    @enforce_required_extensions
+     @validate_request_params
+     async def on_get_task(  # noqa: D102
+         self,
+@@ -257,6 +262,7 @@ class DefaultRequestHandlerV2(RequestHandler):
+         return apply_history_length(stored.task, params)
+ 
+     @server_plugin_hooks('list_tasks')
++    @enforce_required_extensions
+     @validate_request_params
+     async def on_list_tasks(  # noqa: D102
+         self,
+@@ -279,6 +285,7 @@ class DefaultRequestHandlerV2(RequestHandler):
+         return page
+ 
+     @server_plugin_hooks('cancel_task')
++    @enforce_required_extensions
+     @validate_request_params
+     async def on_cancel_task(  # noqa: D102
+         self,
+@@ -411,10 +418,6 @@ class DefaultRequestHandlerV2(RequestHandler):
+         validate_history_length(params.configuration)
+         if self._validate_input_modes:
+             validate_input_modes(params.message, self._agent_card)
+-        if self._validate_required_extensions:
+-            validate_required_extensions(
+-                call_context.requested_extensions, self._agent_card
+-            )
+ 
+         original_task_id = params.message.task_id or None
+         original_context_id = params.message.context_id or None
+@@ -475,6 +478,7 @@ class DefaultRequestHandlerV2(RequestHandler):
+         return active_task, request_context
+ 
+     @server_plugin_hooks('send_message')
++    @enforce_required_extensions
+     @validate_request_params
+     async def on_message_send(  # noqa: D102
+         self,
+@@ -546,6 +550,7 @@ class DefaultRequestHandlerV2(RequestHandler):
+         return result
+ 
+     @server_plugin_hooks('send_message_streaming')
++    @enforce_required_extensions
+     @validate_request_params
+     @validate(
+         lambda self: self._agent_card.capabilities.streaming,
+@@ -588,6 +593,7 @@ class DefaultRequestHandlerV2(RequestHandler):
+             )
+ 
+     @server_plugin_hooks('create_task_push_notification_config')
++    @enforce_required_extensions
+     @validate_request_params
+     @validate(
+         lambda self: self._agent_card.capabilities.push_notifications,
+@@ -619,6 +625,7 @@ class DefaultRequestHandlerV2(RequestHandler):
+         return normalize_push_notification_config(task_id, params)
+ 
+     @server_plugin_hooks('get_task_push_notification_config')
++    @enforce_required_extensions
+     @validate_request_params
+     @validate(
+         lambda self: self._agent_card.capabilities.push_notifications,
+@@ -649,6 +656,7 @@ class DefaultRequestHandlerV2(RequestHandler):
+         raise TaskNotFoundError
+ 
+     @server_plugin_hooks('subscribe')
++    @enforce_required_extensions
+     @validate_request_params
+     @validate(
+         lambda self: self._agent_card.capabilities.streaming,
+@@ -733,6 +741,7 @@ class DefaultRequestHandlerV2(RequestHandler):
+                     return
+ 
+     @server_plugin_hooks('list_task_push_notification_configs')
++    @enforce_required_extensions
+     @validate_request_params
+     @validate(
+         lambda self: self._agent_card.capabilities.push_notifications,
+@@ -760,6 +769,7 @@ class DefaultRequestHandlerV2(RequestHandler):
+         )
+ 
+     @server_plugin_hooks('delete_task_push_notification_config')
++    @enforce_required_extensions
+     @validate_request_params
+     @validate(
+         lambda self: self._agent_card.capabilities.push_notifications,
+@@ -782,6 +792,7 @@ class DefaultRequestHandlerV2(RequestHandler):
+         await self._push_config_store.delete_info(task_id, context, config_id)
+ 
+     @server_plugin_hooks('get_extended_agent_card')
++    @enforce_required_extensions
+     @validate_request_params
+     @validate(
+         lambda self: self._agent_card.capabilities.extended_agent_card,
+diff --git a/src/a2a/server/request_handlers/request_handler.py b/src/a2a/server/request_handlers/request_handler.py
+index 6fb42098f35fffa397c8989df7f9ddb515d26bea..51941d32a8d1982236a9337ae4ba290f27e98c31 100644
+--- a/src/a2a/server/request_handlers/request_handler.py
++++ b/src/a2a/server/request_handlers/request_handler.py
+@@ -4,7 +4,7 @@ import logging
+ 
+ from abc import ABC, abstractmethod
+ from collections.abc import AsyncGenerator, Callable
+-from typing import Any
++from typing import Any, Protocol
+ 
+ from google.protobuf.message import Message as ProtoMessage
+ 
+@@ -28,6 +28,7 @@ from a2a.types.a2a_pb2 import (
+     TaskPushNotificationConfig,
+ )
+ from a2a.utils.errors import UnsupportedOperationError
++from a2a.utils.extension_validator import validate_required_extensions
+ from a2a.utils.proto_utils import validate_proto_required_fields
+ 
+ 
+@@ -287,6 +288,66 @@ def validate_request_params(method: Callable) -> Callable:
+     return async_wrapper
+ 
+ 
++class _RequiredExtensionsHost(Protocol):
++    """A request handler that can enforce its card's required extensions."""
++
++    _agent_card: AgentCard
++    _validate_required_extensions: bool
++
++
++def enforce_required_extensions(method: Callable) -> Callable:
++    """Decorator for RequestHandler methods to check required extensions.
++
++    When the handler was created with `validate_required_extensions=True`, a
++    request that does not declare every extension the agent card marks as
++    required is rejected with `ExtensionSupportRequiredError`. Apply outside
++    the other validation decorators, so the check runs before them.
++    """
++
++    def check(
++        handler: _RequiredExtensionsHost, context: ServerCallContext
++    ) -> None:
++        if handler._validate_required_extensions:  # noqa: SLF001
++            validate_required_extensions(
++                context.requested_extensions,
++                handler._agent_card,  # noqa: SLF001
++            )
++
++    if inspect.isasyncgenfunction(method):
++
++        @functools.wraps(method)
++        async def async_gen_wrapper(
++            self: _RequiredExtensionsHost,
++            params: ProtoMessage,
++            context: ServerCallContext,
++            *args: Any,
++            **kwargs: Any,
++        ) -> Any:
++            check(self, context)
++            # Close the inner generator explicitly, see validate_request_params.
++            inner = method(self, params, context, *args, **kwargs)
++            try:
++                async for item in inner:
++                    yield item
++            finally:
++                await inner.aclose()
++
++        return async_gen_wrapper
++
++    @functools.wraps(method)
++    async def async_wrapper(
++        self: _RequiredExtensionsHost,
++        params: ProtoMessage,
++        context: ServerCallContext,
++        *args: Any,
++        **kwargs: Any,
++    ) -> Any:
++        check(self, context)
++        return await method(self, params, context, *args, **kwargs)
++
++    return async_wrapper
++
++
+ def validate(
+     expression: Callable[[Any], bool],
+     error_message: str | None = None,
+diff --git a/tests/server/request_handlers/test_required_extensions.py b/tests/server/request_handlers/test_required_extensions.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..d48dd42587267d0a23101fdefe9d64b8a4392ba3
+--- /dev/null
++++ b/tests/server/request_handlers/test_required_extensions.py
+@@ -0,0 +1,147 @@
++"""Required extensions are enforced on every request handler method."""
++
++import inspect
++
++from unittest.mock import AsyncMock
++
++import pytest
++
++from a2a.auth.user import UnauthenticatedUser
++from a2a.server.agent_execution import AgentExecutor
++from a2a.server.context import ServerCallContext
++from a2a.server.request_handlers import (
++    DefaultRequestHandlerV2,
++    LegacyRequestHandler,
++    RequestHandler,
++)
++from a2a.server.tasks import (
++    InMemoryPushNotificationConfigStore,
++    InMemoryTaskStore,
++)
++from a2a.types import ExtensionSupportRequiredError
++from a2a.types.a2a_pb2 import (
++    AgentCapabilities,
++    AgentCard,
++    AgentExtension,
++    CancelTaskRequest,
++    DeleteTaskPushNotificationConfigRequest,
++    GetExtendedAgentCardRequest,
++    GetTaskPushNotificationConfigRequest,
++    GetTaskRequest,
++    ListTaskPushNotificationConfigsRequest,
++    ListTasksRequest,
++    Message,
++    Part,
++    Role,
++    SendMessageRequest,
++    SubscribeToTaskRequest,
++    TaskPushNotificationConfig,
++)
++from a2a.utils.errors import A2AError
++
++
++REQUIRED = 'https://example.com/ext/required/v1'
++
++SEND = SendMessageRequest(
++    message=Message(
++        role=Role.ROLE_USER,
++        message_id='m1',
++        task_id='missing',
++        parts=[Part(text='hello')],
++    )
++)
++
++REQUESTS = {
++    'on_message_send': SEND,
++    'on_message_send_stream': SEND,
++    'on_get_task': GetTaskRequest(id='missing'),
++    'on_list_tasks': ListTasksRequest(),
++    'on_cancel_task': CancelTaskRequest(id='missing'),
++    'on_subscribe_to_task': SubscribeToTaskRequest(id='missing'),
++    'on_create_task_push_notification_config': TaskPushNotificationConfig(
++        task_id='missing', url='https://example.com/hook'
++    ),
++    'on_get_task_push_notification_config': (
++        GetTaskPushNotificationConfigRequest(task_id='missing', id='c1')
++    ),
++    'on_list_task_push_notification_configs': (
++        ListTaskPushNotificationConfigsRequest(task_id='missing')
++    ),
++    'on_delete_task_push_notification_config': (
++        DeleteTaskPushNotificationConfigRequest(task_id='missing', id='c1')
++    ),
++    'on_get_extended_agent_card': GetExtendedAgentCardRequest(),
++}
++
++HANDLERS = [LegacyRequestHandler, DefaultRequestHandlerV2]
++
++
++async def call(handler_cls, method, *, enabled, requested, supported=True):
++    """Calls a method and returns the A2A error it raised, if any."""
++    card = AgentCard(
++        name='test_agent',
++        version='1.0',
++        capabilities=AgentCapabilities(
++            streaming=supported,
++            push_notifications=supported,
++            extended_agent_card=supported,
++            extensions=[AgentExtension(uri=REQUIRED, required=True)],
++        ),
++    )
++    handler = handler_cls(
++        agent_executor=AsyncMock(spec=AgentExecutor),
++        task_store=InMemoryTaskStore(),
++        agent_card=card,
++        push_config_store=InMemoryPushNotificationConfigStore(),
++        extended_agent_card=card,
++        validate_required_extensions=enabled,
++    )
++    context = ServerCallContext(
++        user=UnauthenticatedUser(), requested_extensions=requested
++    )
++    result = getattr(handler, method)(REQUESTS[method], context)
++    try:
++        if inspect.isasyncgen(result):
++            async for _ in result:
++                pass
++        else:
++            await result
++    except A2AError as e:
++        return e
++    return None
++
++
++def test_every_handler_method_is_covered():
++    assert set(REQUESTS) == RequestHandler.__abstractmethods__
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize('supported', [True, False])
++@pytest.mark.parametrize('method', REQUESTS)
++@pytest.mark.parametrize('handler_cls', HANDLERS)
++async def test_rejects_missing_required_extension(
++    handler_cls, method, supported
++):
++    error = await call(
++        handler_cls,
++        method,
++        enabled=True,
++        requested=set(),
++        supported=supported,
++    )
++    assert isinstance(error, ExtensionSupportRequiredError)
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize(
++    ('enabled', 'requested'), [(True, {REQUIRED}), (False, set())]
++)
++@pytest.mark.parametrize('method', REQUESTS)
++@pytest.mark.parametrize('handler_cls', HANDLERS)
++async def test_does_not_reject_when_declared_or_disabled(
++    handler_cls, method, enabled, requested
++):
++    error = await call(
++        handler_cls, method, enabled=enabled, requested=requested
++    )
++    assert not isinstance(error, ExtensionSupportRequiredError)

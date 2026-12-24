@@ -1,0 +1,819 @@
+diff --git a/packages/phoenix-client/src/phoenix/client/utils/executors.py b/packages/phoenix-client/src/phoenix/client/utils/executors.py
+index 955703d2d0784677c44a3c7d3c7fa18254e919a3..7c8dcdae014b9fc2a3defa692cd283dc3d7ef7a1 100644
+--- a/packages/phoenix-client/src/phoenix/client/utils/executors.py
++++ b/packages/phoenix-client/src/phoenix/client/utils/executors.py
+@@ -178,6 +178,27 @@ class ConcurrencyController:
+             self._update_concurrency_target()
+ 
+ 
++async def _settle(tasks: Sequence[asyncio.Task[Any]]) -> None:
++    """
++    Waits until every task is done, without cancelling any of them.
++
++    If the caller is cancelled while waiting, the cancellation is deferred until all tasks have
++    finished, so that asynchronous cleanup is neither interrupted nor abandoned.
++    """
++    cancelled_error: Optional[asyncio.CancelledError] = None
++    while pending := [task for task in tasks if not task.done()]:
++        try:
++            await asyncio.wait(pending)
++        except asyncio.CancelledError as exc:
++            cancelled_error = exc
++    for task in tasks:
++        # retrieve exceptions so that they aren't reported by asyncio as "never retrieved"
++        if not task.cancelled() and (task_error := task.exception()) is not None:
++            logger.debug("Executor task finished with an exception", exc_info=task_error)
++    if cancelled_error is not None:
++        raise cancelled_error
++
++
+ class AsyncExecutor(Executor):
+     """
+     A class that provides asynchronous execution of tasks using a producer-consumer pattern.
+@@ -276,9 +297,11 @@ class AsyncExecutor(Executor):
+         progress_bar: Any,
+         worker_index: int,
+     ) -> None:
+-        termination_event_watcher = None
+         while True:
+             marked_done = False
++            generate_task: Optional[asyncio.Task[Any]] = None
++            generate_task_cancelled = False
++            termination_event_watcher: Optional[asyncio.Task[Any]] = None
+             # Dynamic gating before dequeue; inactive workers do not touch the queue
+             if self._concurrency_controller is not None:
+                 if worker_index >= self._concurrency_controller.target_concurrency:
+@@ -323,24 +346,28 @@ class AsyncExecutor(Executor):
+                     progress_bar.update()
+                 elif termination_event.is_set():
+                     # discard the pending task and remaining items in the queue
+-                    if not generate_task.done():
+-                        generate_task.cancel()
+-                        try:
+-                            # allow any cleanup to finish for the cancelled task
+-                            await generate_task
+-                        except asyncio.CancelledError:
+-                            # Handle the cancellation exception
+-                            pass
++                    generate_task.cancel()
++                    generate_task_cancelled = True
++                    # Allow any cleanup to finish for the cancelled task. `asyncio.wait` doesn't
++                    # forward cancellation of this worker to the task, nor hide it from us.
++                    await asyncio.wait([generate_task])
++                    if not generate_task.cancelled():
++                        generate_task.result()  # surface errors raised during cleanup
+                     queue.task_done()
+                     marked_done = True
+                     continue
+                 else:
+                     # Best-effort cancel the timed-out task without blocking the loop
++                    generate_task.cancel()
++                    generate_task_cancelled = True
++                    await asyncio.wait([generate_task], timeout=1)
+                     if not generate_task.done():
+                         generate_task.cancel()
++                        await asyncio.wait([generate_task])
++                    if not generate_task.cancelled():
+                         try:
+-                            await asyncio.wait_for(generate_task, timeout=1)
+-                        except (asyncio.TimeoutError, asyncio.CancelledError):
++                            generate_task.result()  # surface errors raised during cleanup
++                        except asyncio.TimeoutError:
+                             pass
+                     details = cast(ExecutionDetails, execution_details[index])
+                     details.log_exception(TimeoutError(f"Task timed out after {self.timeout}s"))
+@@ -394,8 +421,15 @@ class AsyncExecutor(Executor):
+             finally:
+                 if not marked_done:
+                     queue.task_done()
+-                if termination_event_watcher and not termination_event_watcher.done():
++                owned_tasks: List[asyncio.Task[Any]] = []
++                if generate_task is not None:
++                    if not generate_task_cancelled:
++                        generate_task.cancel()  # no-op unless this worker is being cancelled
++                    owned_tasks.append(generate_task)
++                if termination_event_watcher is not None:
+                     termination_event_watcher.cancel()
++                    owned_tasks.append(termination_event_watcher)
++                await _settle(owned_tasks)
+ 
+     async def execute(self, inputs: Sequence[Any]) -> Tuple[List[Any], List[ExecutionDetails]]:
+         termination_event = asyncio.Event()
+@@ -404,73 +438,86 @@ class AsyncExecutor(Executor):
+             termination_event.set()
+             tqdm.write("Process was interrupted. The return value will be incomplete...")
+ 
+-        # Only set up signal handling if we have a termination signal and we're in the main thread
+         original_handler = None
+-        if (
+-            self.termination_signal is not None
+-            and threading.current_thread() is threading.main_thread()
+-        ):
+-            original_handler = signal.signal(self.termination_signal, termination_handler)
+-        outputs = [self.fallback_return_value] * len(inputs)
+-        execution_details = [ExecutionDetails() for _ in range(len(inputs))]
+-        progress_bar = tqdm(
+-            total=len(inputs),
+-            bar_format=self.tqdm_bar_format,
+-            disable=self.tqdm_bar_format is None,
+-        )
++        progress_bar: Any = None
++        owned_tasks: List[asyncio.Task[Any]] = []
++        try:
++            # Only set up signal handling if we have a termination signal and we're in the main
++            # thread
++            if (
++                self.termination_signal is not None
++                and threading.current_thread() is threading.main_thread()
++            ):
++                original_handler = signal.signal(self.termination_signal, termination_handler)
++            outputs = [self.fallback_return_value] * len(inputs)
++            execution_details: List[ExecutionDetails] = [
++                ExecutionDetails() for _ in range(len(inputs))
++            ]
++            progress_bar = tqdm(
++                total=len(inputs),
++                bar_format=self.tqdm_bar_format,
++                disable=self.tqdm_bar_format is None,
++            )
+ 
+-        max_queue_size = 5 * self.concurrency  # limit the queue to bound memory usage
+-        max_fill = max_queue_size - (2 * self.concurrency)  # ensure there is always room to requeue
+-        queue: asyncio.PriorityQueue[Tuple[int, Any]] = asyncio.PriorityQueue(
+-            maxsize=max_queue_size
+-        )
+-        done_producing = asyncio.Event()
++            max_queue_size = 5 * self.concurrency  # limit the queue to bound memory usage
++            # ensure there is always room to requeue
++            max_fill = max_queue_size - (2 * self.concurrency)
++            queue: asyncio.PriorityQueue[Tuple[int, Any]] = asyncio.PriorityQueue(
++                maxsize=max_queue_size
++            )
++            done_producing = asyncio.Event()
+ 
+-        producer = asyncio.create_task(
+-            self.producer(inputs, queue, max_fill, done_producing, termination_event)
+-        )
+-        consumers = [
+-            asyncio.create_task(
+-                self.consumer(
+-                    outputs,
+-                    execution_details,
+-                    queue,
+-                    done_producing,
+-                    termination_event,
+-                    progress_bar,
+-                    worker_index=i,
++            owned_tasks.append(
++                asyncio.create_task(
++                    self.producer(inputs, queue, max_fill, done_producing, termination_event)
+                 )
+             )
+-            for i in range(self.concurrency)
+-        ]
+-
+-        await asyncio.gather(producer, *consumers)
+-        join_task = asyncio.create_task(queue.join())
+-        termination_event_watcher = asyncio.create_task(termination_event.wait())
+-        done, _ = await asyncio.wait(
+-            [join_task, termination_event_watcher], return_when=asyncio.FIRST_COMPLETED
+-        )
+-        if termination_event_watcher in done:
+-            # Cancel all tasks
+-            if not join_task.done():
+-                join_task.cancel()
+-            if not producer.done():
+-                producer.cancel()
+-            for task in consumers:
+-                if not task.done():
+-                    task.cancel()
+-
+-        if not termination_event_watcher.done():
+-            termination_event_watcher.cancel()
++            for worker_index in range(self.concurrency):
++                owned_tasks.append(
++                    asyncio.create_task(
++                        self.consumer(
++                            outputs,
++                            execution_details,
++                            queue,
++                            done_producing,
++                            termination_event,
++                            progress_bar,
++                            worker_index=worker_index,
++                        )
++                    )
++                )
+ 
+-        # reset the signal handler if we set one
+-        if (
+-            self.termination_signal is not None
+-            and threading.current_thread() is threading.main_thread()
+-            and original_handler is not None
+-        ):
+-            signal.signal(self.termination_signal, original_handler)
+-        return outputs, execution_details
++            # Unlike `asyncio.gather`, `asyncio.wait` doesn't forward cancellation to the tasks, so
++            # they are cancelled exactly once, below.
++            pending = set(owned_tasks)
++            while pending:
++                done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
++                for task in done:
++                    task.result()  # propagate errors and cancellation
++
++            join_task = asyncio.create_task(queue.join())
++            owned_tasks.append(join_task)
++            termination_event_watcher = asyncio.create_task(termination_event.wait())
++            owned_tasks.append(termination_event_watcher)
++            await asyncio.wait(
++                [join_task, termination_event_watcher], return_when=asyncio.FIRST_COMPLETED
++            )
++            return outputs, execution_details
++        finally:
++            try:
++                # Reset the signal handler if we set one. This happens before waiting on the tasks
++                # so that slow cleanup can still be interrupted.
++                if self.termination_signal is not None and original_handler is not None:
++                    signal.signal(self.termination_signal, original_handler)
++                # Before Python 3.12 `asyncio.wait_for` can swallow a cancellation, the event makes
++                # sure that such a worker doesn't start another generation.
++                termination_event.set()
++                for task in owned_tasks:
++                    task.cancel()
++                await _settle(owned_tasks)
++            finally:
++                if progress_bar is not None:
++                    progress_bar.close()
+ 
+     def run(self, inputs: Sequence[Any]) -> Tuple[List[Any], List[ExecutionDetails]]:
+         return asyncio.run(self.execute(inputs))
+diff --git a/packages/phoenix-client/tests/client/utils/test_executors.py b/packages/phoenix-client/tests/client/utils/test_executors.py
+index 738d8a92ca01a1c07ab6ba295af8c70991bb3508..b52e7504824659b8aedad3b6d63376a4e8ea1ffb 100644
+--- a/packages/phoenix-client/tests/client/utils/test_executors.py
++++ b/packages/phoenix-client/tests/client/utils/test_executors.py
+@@ -6,7 +6,7 @@ import signal
+ import sys
+ import threading
+ import time
+-from typing import Any, Iterator, Sequence, Union, overload
++from typing import Any, Iterator, List, Sequence, Union, overload
+ from unittest.mock import AsyncMock, Mock
+ 
+ import nest_asyncio  # type: ignore[import-untyped]
+@@ -671,3 +671,147 @@ def test_async_executor_run_works_in_background_thread() -> None:
+ 
+     assert not errors, f"run() failed in background thread: {errors}"
+     assert outputs == [0, 3, 6], f"Expected [0, 3, 6], got {outputs}"
++
++
++# AsyncExecutor cancellation tests
++
++
++class _BlockingGeneration:
++    """Blocks until cancelled, then performs asynchronous cleanup."""
++
++    def __init__(self, expected: int, cleanup_seconds: float = 0.05) -> None:
++        self.expected = expected
++        self.cleanup_seconds = cleanup_seconds
++        self.tasks: List["asyncio.Task[Any]"] = []
++        self.cleaned_up = 0
++        self.started = asyncio.Event()
++        self.cleaning = asyncio.Event()
++
++    async def __call__(self, payload: Any) -> Any:
++        task = asyncio.current_task()
++        assert task is not None
++        self.tasks.append(task)
++        if len(self.tasks) >= self.expected:
++            self.started.set()
++        try:
++            await asyncio.Event().wait()
++        finally:
++            self.cleaning.set()
++            await asyncio.sleep(self.cleanup_seconds)
++            self.cleaned_up += 1
++
++    def assert_settled(self) -> None:
++        assert self.tasks
++        assert all(task.done() for task in self.tasks)
++        assert self.cleaned_up == len(self.tasks)
++        assert asyncio.all_tasks() == {asyncio.current_task()}
++
++
++@pytest.mark.parametrize("dynamic", [False, True])
++@pytest.mark.parametrize("concurrency", [1, 3])
++async def test_async_executor_cancellation_settles_tasks(concurrency: int, dynamic: bool) -> None:
++    generation = _BlockingGeneration(expected=concurrency)
++    executor = AsyncExecutor(
++        generation,
++        concurrency=concurrency,
++        enable_dynamic_concurrency=dynamic,
++        dynamic_initial_target=concurrency,
++    )
++    original_handler = signal.getsignal(signal.SIGINT)
++    execution = asyncio.create_task(executor.execute(list(range(20))))
++    await asyncio.wait_for(generation.started.wait(), timeout=5)
++    assert signal.getsignal(signal.SIGINT) is not original_handler
++    execution.cancel()
++    with pytest.raises(asyncio.CancelledError):
++        await execution
++    generation.assert_settled()
++    assert len(generation.tasks) == concurrency
++    assert signal.getsignal(signal.SIGINT) is original_handler
++
++
++async def test_async_executor_repeated_cancellation_does_not_interrupt_cleanup() -> None:
++    generation = _BlockingGeneration(expected=2)
++    executor = AsyncExecutor(generation, concurrency=2, enable_dynamic_concurrency=False)
++    execution = asyncio.create_task(executor.execute([1, 2]))
++    await asyncio.wait_for(generation.started.wait(), timeout=5)
++    execution.cancel()
++    await asyncio.wait_for(generation.cleaning.wait(), timeout=5)
++    execution.cancel()
++    with pytest.raises(asyncio.CancelledError):
++        await execution
++    generation.assert_settled()
++
++
++@pytest.mark.parametrize("reason", ["timeout", "termination"])
++async def test_async_executor_cancellation_while_generation_is_cleaning_up(reason: str) -> None:
++    generation = _BlockingGeneration(expected=1, cleanup_seconds=0.2)
++    executor = AsyncExecutor(
++        generation,
++        concurrency=1,
++        enable_dynamic_concurrency=False,
++        timeout=1 if reason == "timeout" else 60,
++    )
++    execution = asyncio.create_task(executor.execute([1, 2, 3]))
++    await asyncio.wait_for(generation.started.wait(), timeout=5)
++    if reason == "termination":
++        signal.raise_signal(signal.SIGINT)
++    await asyncio.wait_for(generation.cleaning.wait(), timeout=5)
++    execution.cancel()
++    with pytest.raises(asyncio.CancelledError):
++        await execution
++    generation.assert_settled()
++    assert len(generation.tasks) == 1, "no generation should start after cancellation"
++
++
++async def test_async_executor_self_cancelling_generation_settles_siblings() -> None:
++    sibling = _BlockingGeneration(expected=1)
++
++    async def generate(payload: int) -> Any:
++        if payload == 0:
++            await sibling.started.wait()
++            raise asyncio.CancelledError()
++        return await sibling(payload)
++
++    original_handler = signal.getsignal(signal.SIGINT)
++    executor = AsyncExecutor(generate, concurrency=2, enable_dynamic_concurrency=False)
++    with pytest.raises(asyncio.CancelledError):
++        await asyncio.wait_for(executor.execute([0, 1]), timeout=5)
++    sibling.assert_settled()
++    assert signal.getsignal(signal.SIGINT) is original_handler
++
++
++async def test_async_executor_failing_inputs_settle_tasks() -> None:
++    class BadInputs(List[int]):
++        def __iter__(self) -> Any:
++            raise ValueError("bad inputs")
++
++    async def generate(payload: int) -> int:
++        return payload
++
++    original_handler = signal.getsignal(signal.SIGINT)
++    executor = AsyncExecutor(generate, enable_dynamic_concurrency=False)
++    with pytest.raises(ValueError, match="bad inputs"):
++        await executor.execute(BadInputs([1]))
++    assert asyncio.all_tasks() == {asyncio.current_task()}
++    assert signal.getsignal(signal.SIGINT) is original_handler
++
++
++async def test_async_executor_is_reusable_after_cancellation() -> None:
++    block = True
++    started = asyncio.Event()
++
++    async def generate(payload: int) -> int:
++        if block:
++            started.set()
++            await asyncio.Event().wait()
++        return payload
++
++    executor = AsyncExecutor(generate, enable_dynamic_concurrency=False)
++    execution = asyncio.create_task(executor.execute([1, 2]))
++    await asyncio.wait_for(started.wait(), timeout=5)
++    execution.cancel()
++    with pytest.raises(asyncio.CancelledError):
++        await execution
++    block = False
++    outputs, _ = await executor.execute([1, 2])
++    assert outputs == [1, 2]
+diff --git a/packages/phoenix-evals/src/phoenix/evals/executors.py b/packages/phoenix-evals/src/phoenix/evals/executors.py
+index 630c11466d22d470f5375ff566334e58fe7ff66f..cbb9afb4cda4de25436261314261a29fce7bcbbe 100644
+--- a/packages/phoenix-evals/src/phoenix/evals/executors.py
++++ b/packages/phoenix-evals/src/phoenix/evals/executors.py
+@@ -167,6 +167,27 @@ class ConcurrencyController:
+             self._update_concurrency_target()
+ 
+ 
++async def _settle(tasks: Sequence[asyncio.Task[Any]]) -> None:
++    """
++    Waits until every task is done, without cancelling any of them.
++
++    If the caller is cancelled while waiting, the cancellation is deferred until all tasks have
++    finished, so that asynchronous cleanup is neither interrupted nor abandoned.
++    """
++    cancelled_error: Optional[asyncio.CancelledError] = None
++    while pending := [task for task in tasks if not task.done()]:
++        try:
++            await asyncio.wait(pending)
++        except asyncio.CancelledError as exc:
++            cancelled_error = exc
++    for task in tasks:
++        # retrieve exceptions so that they aren't reported by asyncio as "never retrieved"
++        if not task.cancelled() and (task_error := task.exception()) is not None:
++            logger.debug("Executor task finished with an exception", exc_info=task_error)
++    if cancelled_error is not None:
++        raise cancelled_error
++
++
+ class AsyncExecutor(Executor):
+     """
+     A class that provides asynchronous execution of tasks using a producer-consumer pattern.
+@@ -265,9 +286,11 @@ class AsyncExecutor(Executor):
+         progress_bar: Any,
+         worker_index: int,
+     ) -> None:
+-        termination_event_watcher = None
+         while True:
+             marked_done = False
++            generate_task: Optional[asyncio.Task[Any]] = None
++            generate_task_cancelled = False
++            termination_event_watcher: Optional[asyncio.Task[Any]] = None
+             # Dynamic gating before dequeue; inactive workers do not touch the queue
+             if self._concurrency_controller is not None:
+                 if worker_index >= self._concurrency_controller.target_concurrency:
+@@ -312,24 +335,28 @@ class AsyncExecutor(Executor):
+                     progress_bar.update()
+                 elif termination_event.is_set():
+                     # discard the pending task and remaining items in the queue
+-                    if not generate_task.done():
+-                        generate_task.cancel()
+-                        try:
+-                            # allow any cleanup to finish for the cancelled task
+-                            await generate_task
+-                        except asyncio.CancelledError:
+-                            # Handle the cancellation exception
+-                            pass
++                    generate_task.cancel()
++                    generate_task_cancelled = True
++                    # Allow any cleanup to finish for the cancelled task. `asyncio.wait` doesn't
++                    # forward cancellation of this worker to the task, nor hide it from us.
++                    await asyncio.wait([generate_task])
++                    if not generate_task.cancelled():
++                        generate_task.result()  # surface errors raised during cleanup
+                     queue.task_done()
+                     marked_done = True
+                     continue
+                 else:
+                     # Best-effort cancel the timed-out task without blocking the loop
++                    generate_task.cancel()
++                    generate_task_cancelled = True
++                    await asyncio.wait([generate_task], timeout=1)
+                     if not generate_task.done():
+                         generate_task.cancel()
++                        await asyncio.wait([generate_task])
++                    if not generate_task.cancelled():
+                         try:
+-                            await asyncio.wait_for(generate_task, timeout=1)
+-                        except (asyncio.TimeoutError, asyncio.CancelledError):
++                            generate_task.result()  # surface errors raised during cleanup
++                        except asyncio.TimeoutError:
+                             pass
+                     details = cast(ExecutionDetails, execution_details[index])
+                     details.log_exception(TimeoutError(f"Task timed out after {self.timeout}s"))
+@@ -379,8 +406,15 @@ class AsyncExecutor(Executor):
+             finally:
+                 if not marked_done:
+                     queue.task_done()
+-                if termination_event_watcher and not termination_event_watcher.done():
++                owned_tasks: List[asyncio.Task[Any]] = []
++                if generate_task is not None:
++                    if not generate_task_cancelled:
++                        generate_task.cancel()  # no-op unless this worker is being cancelled
++                    owned_tasks.append(generate_task)
++                if termination_event_watcher is not None:
+                     termination_event_watcher.cancel()
++                    owned_tasks.append(termination_event_watcher)
++                await _settle(owned_tasks)
+ 
+     async def execute(self, inputs: Sequence[Any]) -> Tuple[List[Any], List[ExecutionDetails]]:
+         termination_event = asyncio.Event()
+@@ -389,73 +423,86 @@ class AsyncExecutor(Executor):
+             termination_event.set()
+             tqdm.write("Process was interrupted. The return value will be incomplete...")
+ 
+-        # Only set up signal handling if we have a termination signal and we're in the main thread
+         original_handler = None
+-        if (
+-            self.termination_signal is not None
+-            and threading.current_thread() is threading.main_thread()
+-        ):
+-            original_handler = signal.signal(self.termination_signal, termination_handler)
+-        outputs = [self.fallback_return_value] * len(inputs)
+-        execution_details: List[ExecutionDetails] = [ExecutionDetails() for _ in range(len(inputs))]
+-        progress_bar = tqdm(
+-            total=len(inputs),
+-            bar_format=self.tqdm_bar_format,
+-            disable=self.tqdm_bar_format is None,
+-        )
++        progress_bar: Any = None
++        owned_tasks: List[asyncio.Task[Any]] = []
++        try:
++            # Only set up signal handling if we have a termination signal and we're in the main
++            # thread
++            if (
++                self.termination_signal is not None
++                and threading.current_thread() is threading.main_thread()
++            ):
++                original_handler = signal.signal(self.termination_signal, termination_handler)
++            outputs = [self.fallback_return_value] * len(inputs)
++            execution_details: List[ExecutionDetails] = [
++                ExecutionDetails() for _ in range(len(inputs))
++            ]
++            progress_bar = tqdm(
++                total=len(inputs),
++                bar_format=self.tqdm_bar_format,
++                disable=self.tqdm_bar_format is None,
++            )
+ 
+-        max_queue_size = 5 * self.concurrency  # limit the queue to bound memory usage
+-        max_fill = max_queue_size - (2 * self.concurrency)  # ensure there is always room to requeue
+-        queue: asyncio.PriorityQueue[Tuple[int, Any]] = asyncio.PriorityQueue(
+-            maxsize=max_queue_size
+-        )
+-        done_producing = asyncio.Event()
++            max_queue_size = 5 * self.concurrency  # limit the queue to bound memory usage
++            # ensure there is always room to requeue
++            max_fill = max_queue_size - (2 * self.concurrency)
++            queue: asyncio.PriorityQueue[Tuple[int, Any]] = asyncio.PriorityQueue(
++                maxsize=max_queue_size
++            )
++            done_producing = asyncio.Event()
+ 
+-        producer = asyncio.create_task(
+-            self.producer(inputs, queue, max_fill, done_producing, termination_event)
+-        )
+-        consumers = [
+-            asyncio.create_task(
+-                self.consumer(
+-                    outputs,
+-                    execution_details,
+-                    queue,
+-                    done_producing,
+-                    termination_event,
+-                    progress_bar,
+-                    worker_index=i,
++            owned_tasks.append(
++                asyncio.create_task(
++                    self.producer(inputs, queue, max_fill, done_producing, termination_event)
+                 )
+             )
+-            for i in range(self.concurrency)
+-        ]
+-
+-        await asyncio.gather(producer, *consumers)
+-        join_task = asyncio.create_task(queue.join())
+-        termination_event_watcher = asyncio.create_task(termination_event.wait())
+-        done, _ = await asyncio.wait(
+-            [join_task, termination_event_watcher], return_when=asyncio.FIRST_COMPLETED
+-        )
+-        if termination_event_watcher in done:
+-            # Cancel all tasks
+-            if not join_task.done():
+-                join_task.cancel()
+-            if not producer.done():
+-                producer.cancel()
+-            for task in consumers:
+-                if not task.done():
+-                    task.cancel()
+-
+-        if not termination_event_watcher.done():
+-            termination_event_watcher.cancel()
++            for worker_index in range(self.concurrency):
++                owned_tasks.append(
++                    asyncio.create_task(
++                        self.consumer(
++                            outputs,
++                            execution_details,
++                            queue,
++                            done_producing,
++                            termination_event,
++                            progress_bar,
++                            worker_index=worker_index,
++                        )
++                    )
++                )
+ 
+-        # reset the signal handler if we set one
+-        if (
+-            self.termination_signal is not None
+-            and threading.current_thread() is threading.main_thread()
+-            and original_handler is not None
+-        ):
+-            signal.signal(self.termination_signal, original_handler)
+-        return outputs, execution_details
++            # Unlike `asyncio.gather`, `asyncio.wait` doesn't forward cancellation to the tasks, so
++            # they are cancelled exactly once, below.
++            pending = set(owned_tasks)
++            while pending:
++                done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
++                for task in done:
++                    task.result()  # propagate errors and cancellation
++
++            join_task = asyncio.create_task(queue.join())
++            owned_tasks.append(join_task)
++            termination_event_watcher = asyncio.create_task(termination_event.wait())
++            owned_tasks.append(termination_event_watcher)
++            await asyncio.wait(
++                [join_task, termination_event_watcher], return_when=asyncio.FIRST_COMPLETED
++            )
++            return outputs, execution_details
++        finally:
++            try:
++                # Reset the signal handler if we set one. This happens before waiting on the tasks
++                # so that slow cleanup can still be interrupted.
++                if self.termination_signal is not None and original_handler is not None:
++                    signal.signal(self.termination_signal, original_handler)
++                # Before Python 3.12 `asyncio.wait_for` can swallow a cancellation, the event makes
++                # sure that such a worker doesn't start another generation.
++                termination_event.set()
++                for task in owned_tasks:
++                    task.cancel()
++                await _settle(owned_tasks)
++            finally:
++                if progress_bar is not None:
++                    progress_bar.close()
+ 
+     def run(self, inputs: Sequence[Any]) -> Tuple[List[Any], List[ExecutionDetails]]:
+         return asyncio.run(self.execute(inputs))
+diff --git a/packages/phoenix-evals/tests/phoenix/evals/test_executor.py b/packages/phoenix-evals/tests/phoenix/evals/test_executor.py
+index 1fcba7f31c8e009bf635491a92fe58e14ccb7dd3..da8d0b8ade05ef9fdf24f1a7211d93ee0c2272c1 100644
+--- a/packages/phoenix-evals/tests/phoenix/evals/test_executor.py
++++ b/packages/phoenix-evals/tests/phoenix/evals/test_executor.py
+@@ -6,6 +6,7 @@ import signal
+ import sys
+ import threading
+ import time
++from typing import Any, List
+ from unittest.mock import AsyncMock, Mock
+ 
+ import nest_asyncio
+@@ -793,3 +794,147 @@ async def test_async_executor_timeouts_count_toward_max_retries():
+     assert details[0].status == ExecutionStatus.FAILED
+     assert len(details[0].exceptions) == 3
+     assert all(isinstance(exc, TimeoutError) for exc in details[0].exceptions)
++
++
++# AsyncExecutor cancellation tests
++
++
++class _BlockingGeneration:
++    """Blocks until cancelled, then performs asynchronous cleanup."""
++
++    def __init__(self, expected: int, cleanup_seconds: float = 0.05) -> None:
++        self.expected = expected
++        self.cleanup_seconds = cleanup_seconds
++        self.tasks: List["asyncio.Task[Any]"] = []
++        self.cleaned_up = 0
++        self.started = asyncio.Event()
++        self.cleaning = asyncio.Event()
++
++    async def __call__(self, payload: Any) -> Any:
++        task = asyncio.current_task()
++        assert task is not None
++        self.tasks.append(task)
++        if len(self.tasks) >= self.expected:
++            self.started.set()
++        try:
++            await asyncio.Event().wait()
++        finally:
++            self.cleaning.set()
++            await asyncio.sleep(self.cleanup_seconds)
++            self.cleaned_up += 1
++
++    def assert_settled(self) -> None:
++        assert self.tasks
++        assert all(task.done() for task in self.tasks)
++        assert self.cleaned_up == len(self.tasks)
++        assert asyncio.all_tasks() == {asyncio.current_task()}
++
++
++@pytest.mark.parametrize("dynamic", [False, True])
++@pytest.mark.parametrize("concurrency", [1, 3])
++async def test_async_executor_cancellation_settles_tasks(concurrency: int, dynamic: bool) -> None:
++    generation = _BlockingGeneration(expected=concurrency)
++    executor = AsyncExecutor(
++        generation,
++        concurrency=concurrency,
++        enable_dynamic_concurrency=dynamic,
++        dynamic_initial_target=concurrency,
++    )
++    original_handler = signal.getsignal(signal.SIGINT)
++    execution = asyncio.create_task(executor.execute(list(range(20))))
++    await asyncio.wait_for(generation.started.wait(), timeout=5)
++    assert signal.getsignal(signal.SIGINT) is not original_handler
++    execution.cancel()
++    with pytest.raises(asyncio.CancelledError):
++        await execution
++    generation.assert_settled()
++    assert len(generation.tasks) == concurrency
++    assert signal.getsignal(signal.SIGINT) is original_handler
++
++
++async def test_async_executor_repeated_cancellation_does_not_interrupt_cleanup() -> None:
++    generation = _BlockingGeneration(expected=2)
++    executor = AsyncExecutor(generation, concurrency=2, enable_dynamic_concurrency=False)
++    execution = asyncio.create_task(executor.execute([1, 2]))
++    await asyncio.wait_for(generation.started.wait(), timeout=5)
++    execution.cancel()
++    await asyncio.wait_for(generation.cleaning.wait(), timeout=5)
++    execution.cancel()
++    with pytest.raises(asyncio.CancelledError):
++        await execution
++    generation.assert_settled()
++
++
++@pytest.mark.parametrize("reason", ["timeout", "termination"])
++async def test_async_executor_cancellation_while_generation_is_cleaning_up(reason: str) -> None:
++    generation = _BlockingGeneration(expected=1, cleanup_seconds=0.2)
++    executor = AsyncExecutor(
++        generation,
++        concurrency=1,
++        enable_dynamic_concurrency=False,
++        timeout=1 if reason == "timeout" else 60,
++    )
++    execution = asyncio.create_task(executor.execute([1, 2, 3]))
++    await asyncio.wait_for(generation.started.wait(), timeout=5)
++    if reason == "termination":
++        signal.raise_signal(signal.SIGINT)
++    await asyncio.wait_for(generation.cleaning.wait(), timeout=5)
++    execution.cancel()
++    with pytest.raises(asyncio.CancelledError):
++        await execution
++    generation.assert_settled()
++    assert len(generation.tasks) == 1, "no generation should start after cancellation"
++
++
++async def test_async_executor_self_cancelling_generation_settles_siblings() -> None:
++    sibling = _BlockingGeneration(expected=1)
++
++    async def generate(payload: int) -> Any:
++        if payload == 0:
++            await sibling.started.wait()
++            raise asyncio.CancelledError()
++        return await sibling(payload)
++
++    original_handler = signal.getsignal(signal.SIGINT)
++    executor = AsyncExecutor(generate, concurrency=2, enable_dynamic_concurrency=False)
++    with pytest.raises(asyncio.CancelledError):
++        await asyncio.wait_for(executor.execute([0, 1]), timeout=5)
++    sibling.assert_settled()
++    assert signal.getsignal(signal.SIGINT) is original_handler
++
++
++async def test_async_executor_failing_inputs_settle_tasks() -> None:
++    class BadInputs(List[int]):
++        def __iter__(self) -> Any:
++            raise ValueError("bad inputs")
++
++    async def generate(payload: int) -> int:
++        return payload
++
++    original_handler = signal.getsignal(signal.SIGINT)
++    executor = AsyncExecutor(generate, enable_dynamic_concurrency=False)
++    with pytest.raises(ValueError, match="bad inputs"):
++        await executor.execute(BadInputs([1]))
++    assert asyncio.all_tasks() == {asyncio.current_task()}
++    assert signal.getsignal(signal.SIGINT) is original_handler
++
++
++async def test_async_executor_is_reusable_after_cancellation() -> None:
++    block = True
++    started = asyncio.Event()
++
++    async def generate(payload: int) -> int:
++        if block:
++            started.set()
++            await asyncio.Event().wait()
++        return payload
++
++    executor = AsyncExecutor(generate, enable_dynamic_concurrency=False)
++    execution = asyncio.create_task(executor.execute([1, 2]))
++    await asyncio.wait_for(started.wait(), timeout=5)
++    execution.cancel()
++    with pytest.raises(asyncio.CancelledError):
++        await execution
++    block = False
++    outputs, _ = await executor.execute([1, 2])
++    assert outputs == [1, 2]

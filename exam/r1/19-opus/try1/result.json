@@ -1,0 +1,37 @@
+{
+ "task": "livekit__agents-8974",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:c23ac767548e11388adc9b50aa785e3b515196eb94ab3ca7dce9e7371a36f86c",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:31:25Z",
+ "seconds": 77.3,
+ "exit": 0,
+ "turns": 10,
+ "commands": 9,
+ "tokens": {
+  "input": 14,
+  "cache_read": 132427,
+  "cache_write": 32013,
+  "output": 4999
+ },
+ "cost": 0.3826,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 8525,
+ "reply": "Deepgram Nova STT now reports only the audio it actually sent, so idle time and slow socket closes no longer add to `session.usage`. The Deepgram and related STT tests pass, but I couldn't compare against Deepgram's real `Metadata.duration` because there's no internet access here.\n\n**The fix**, in the Deepgram plugin's `stt.py`, follows the same approach as Flux:\n- **Top-up removed:** the connection-lifetime remainder is gone, along with `_reported_duration` and `conn_start_time`.\n- **Audio before a hang-up still counts:** anything sent since the last 5-second report is now reported whenever the connection ends, including on hang-up, reconnect or error. This happens before the socket closes, so a slow or interrupted close can't lose it.\n- **Failed sends aren't counted:** each chunk is counted only after it has been sent successfully.\n\n**Tests:** I added Nova tests for hanging up, ending input normally, idle time plus a slow close, and a socket that drops mid-stream. The idle/slow-close and dropped-socket tests fail on the old code and pass now. I also corrected a docstring in `test_stt_usage_on_close.py` that said Deepgram bills by connection time.\n\nThe shared STT contract tests need `msgpack`, which isn't installed here. I ran the Deepgram ones with a temporary stand-in outside the repo: 59 passed and 4 were skipped.",
+ "error": null
+}

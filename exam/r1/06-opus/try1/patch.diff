@@ -1,0 +1,429 @@
+diff --git a/changelog b/changelog
+index 68f3e5dda9ee09fa993e70d96c78d8890b2faef6..33df5b245653ed795ac4ff908cedf01b0f92b636 100644
+--- a/changelog
++++ b/changelog
+@@ -1,3 +1,14 @@
++2026-12-24  Kirill Pavlov <k@p99.io>
++
++	* FIX: responses are always valid JSON. A NaN, Infinity or -Infinity
++	anywhere in a result was sent as a literal which strict parsers
++	reject; the response is now -32603 Internal error for the same id.
++	In a batch, only the affected response is replaced. The Django and
++	Flask backends are fixed too. A serializer set by the application on
++	response.serialize is used as is.
++	* FIX: a JSON-RPC 1.0 request with NaN or Infinity in its id gets an
++	Invalid Request error, as 2.0 requests do since 1.15.1.
++
+ 2026-12-05  Kirill Pavlov <k@p99.io>
+ 
+ 	* DOC: documentation pages and README are Markdown (MyST), built with
+diff --git a/docs/source/errors.md b/docs/source/errors.md
+index 1afa688af2a964bca7778b4b6a45d14801e8e73e..42ee7766ae533da02b840d495d7866930a38bcc2 100644
+--- a/docs/source/errors.md
++++ b/docs/source/errors.md
+@@ -54,7 +54,7 @@ writing `errors.ParseError` avoids clashes with other libraries' `ParseError` or
+ | `InvalidRequestError` | -32600 | Invalid Request | The JSON is not a valid request object. |
+ | `MethodNotFoundError` | -32601 | Method not found | No method with that name is registered. |
+ | `InvalidParamsError` | -32602 | Invalid params | The params don't match the method's signature, or the method raised it. |
+-| `InternalError` | -32603 | Internal error | The response could not be serialized. |
++| `InternalError` | -32603 | Internal error | The response could not be serialized, e.g. the result contains `NaN` or `Infinity`. |
+ | `ServerError` | -32000 | Server error | Any other exception raised by a method. |
+ 
+ ## Exceptions you don't handle
+diff --git a/docs/source/principles.md b/docs/source/principles.md
+index 24ba42c86b29b7d9237b847300749dd299718e55..2383bc0004ebd86ee3d9cbca7e1fab9e50e9c0a4 100644
+--- a/docs/source/principles.md
++++ b/docs/source/principles.md
+@@ -24,10 +24,11 @@ framework. Framework support lives in small, optional adapters.
+   exceptions in methods and results that can't be serialized all become JSON-RPC error
+   responses, never an HTTP 500. (The one exception is the specification's own: an invalid
+   JSON-RPC 1.0 request closes the connection.)
++- Responses are always valid JSON: a result containing `NaN` or `Infinity` becomes an
++  Internal error.
+ - Ids that aren't valid JSON, such as `NaN`, are rejected.
+ - *(planned)* Internal exception details are not sent to clients unless enabled
+-  ([#148](https://github.com/pavlov99/json-rpc/issues/148)); request and batch sizes are
+-  limited, and results that aren't valid JSON, such as `NaN`, are rejected
++  ([#148](https://github.com/pavlov99/json-rpc/issues/148)); request and batch sizes are limited
+   ([#173](https://github.com/pavlov99/json-rpc/issues/173)).
+ 
+ ## Errors are exceptions
+diff --git a/jsonrpc/backend/django.py b/jsonrpc/backend/django.py
+index dc52a39ce4434917203a47f3f294516b2b57dee9..a4d2c8c5f3e7641ec4705cda4563c038de0e7d70 100644
+--- a/jsonrpc/backend/django.py
++++ b/jsonrpc/backend/django.py
+@@ -5,7 +5,6 @@ try:
+ except ImportError:
+     from django.urls import re_path as url  # Django >=4.0
+ 
+-import json
+ import logging
+ 
+ from django.conf import settings
+@@ -13,14 +12,14 @@ from django.http import HttpResponse, HttpResponseNotAllowed
+ 
+ from ..dispatcher import Dispatcher
+ from ..manager import JSONRPCResponseManager, Response
+-from ..utils import DatetimeDecimalEncoder, render_method_map
++from ..utils import DatetimeDecimalEncoder, dumps_strict, render_method_map
+ 
+ logger = logging.getLogger(__name__)
+ 
+ 
+ def response_serialize(obj):
+     """Serializes response's data object to JSON."""
+-    return json.dumps(obj, cls=DatetimeDecimalEncoder)
++    return dumps_strict(obj, cls=DatetimeDecimalEncoder)
+ 
+ 
+ class JSONRPCAPI:
+diff --git a/jsonrpc/backend/flask.py b/jsonrpc/backend/flask.py
+index 016c1536521d53ada17eabc538ec2f8b6553ad7b..d16058de2789896b02e14f5772207af17a03660a 100644
+--- a/jsonrpc/backend/flask.py
++++ b/jsonrpc/backend/flask.py
+@@ -1,4 +1,3 @@
+-import json
+ import logging
+ from uuid import uuid4
+ 
+@@ -7,7 +6,7 @@ from flask import Blueprint, Response, request
+ from ..dispatcher import Dispatcher
+ from ..manager import JSONRPCResponseManager
+ from ..manager import Response as JSONRPCResponse
+-from ..utils import DatetimeDecimalEncoder, render_method_map
++from ..utils import DatetimeDecimalEncoder, dumps_strict, render_method_map
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -91,7 +90,7 @@ class JSONRPCAPI:
+ 
+     @staticmethod
+     def _serialize(s):
+-        return json.dumps(s, cls=DatetimeDecimalEncoder)
++        return dumps_strict(s, cls=DatetimeDecimalEncoder)
+ 
+ 
+ api = JSONRPCAPI()
+diff --git a/jsonrpc/base.py b/jsonrpc/base.py
+index 1777dc30db51bfa8dc8174bf5a94d69fca37dfbe..7f7148bdb5c475f0da9059313f2eb5287c579706 100644
+--- a/jsonrpc/base.py
++++ b/jsonrpc/base.py
+@@ -1,7 +1,7 @@
+ import logging
+ 
+ from .errors import InternalError
+-from .utils import JSONSerializable
++from .utils import JSONSerializable, dumps_strict
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -62,6 +62,8 @@ class JSONRPCBaseRequest(JSONSerializable):
+ class JSONRPCBaseResponse(JSONSerializable):
+     """Base class for JSON-RPC 1.0 and JSON-RPC 2.0 responses."""
+ 
++    serialize = staticmethod(dumps_strict)
++
+     def __init__(self, **kwargs):
+         self.data = dict()
+ 
+@@ -96,7 +98,7 @@ class JSONRPCBaseResponse(JSONSerializable):
+         """Serialized response; always a valid JSON-RPC response.
+ 
+         If the response cannot be serialized (e.g. a method returned an
+-        object the serializer does not support), a fallback response for the
++        object the serializer does not support, or NaN), a fallback response for the
+         same id is serialized instead, see fallback_data.
+ 
+         .. versionchanged: 1.15.1
+diff --git a/jsonrpc/jsonrpc1.py b/jsonrpc/jsonrpc1.py
+index 0142bf20afb45fce768469daa5f1ec9752e2613f..8711afb555dfc2aeb9eaa3556fa128756eeaed45 100644
+--- a/jsonrpc/jsonrpc1.py
++++ b/jsonrpc/jsonrpc1.py
+@@ -1,6 +1,24 @@
+ from .base import JSONRPCBaseRequest, JSONRPCBaseResponse
+ from .errors import JSONRPCError
+ from .exceptions import JSONRPCInvalidRequestException
++from .utils import dumps_strict
++
++
++def _validate_id(value):
++    """Raise ValueError if value contains NaN or Infinity.
++
++    JSON-RPC 1.0 ids can be of any type, but json.loads accepts NaN and
++    Infinity, which are not JSON: a response with such an id could not be
++    serialized.
++
++    """
++    try:
++        dumps_strict(value)
++    except TypeError:
++        # Not a type json supports: left to the response serializer.
++        pass
++    except ValueError as e:
++        raise ValueError("id should be a JSON value") from e
+ 
+ 
+ class JSONRPC10Request(JSONRPCBaseRequest):
+@@ -62,6 +80,7 @@ class JSONRPC10Request(JSONRPCBaseRequest):
+ 
+     @_id.setter
+     def _id(self, value):
++        _validate_id(value)
+         self._data["id"] = value
+ 
+     @property
+@@ -95,7 +114,7 @@ class JSONRPC10Request(JSONRPCBaseRequest):
+             try:
+                 return cls(method=data["method"], params=data["params"], _id=data["id"])
+             except ValueError as e:
+-                # Invalid method or params: an Invalid Request response, not
++                # Invalid method, params or id: an Invalid Request response, not
+                 # an exception escaping the manager (HTTP 500), #191.
+                 raise JSONRPCInvalidRequestException(str(e)) from e
+         else:
+@@ -162,4 +181,5 @@ class JSONRPC10Response(JSONRPCBaseResponse):
+     def _id(self, value):
+         if value is None:
+             raise ValueError("id could not be null for JSON-RPC1.0 Response")
++        _validate_id(value)
+         self._data["id"] = value
+diff --git a/jsonrpc/jsonrpc2.py b/jsonrpc/jsonrpc2.py
+index e0fffac13c964bca981c813d635273247daf2d57..0c7c11009d7a9b83587d0700fa02b534c29e9305 100644
+--- a/jsonrpc/jsonrpc2.py
++++ b/jsonrpc/jsonrpc2.py
+@@ -5,6 +5,7 @@ import math
+ from .base import JSONRPCBaseRequest, JSONRPCBaseResponse, serializes
+ from .errors import InvalidRequestError, JSONRPCError
+ from .exceptions import JSONRPCInvalidRequestException
++from .utils import dumps_strict
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -294,7 +295,7 @@ class JSONRPC20Response(JSONRPCBaseResponse):
+ class JSONRPC20BatchResponse:
+     JSONRPC_VERSION = "2.0"
+ 
+-    serialize = staticmethod(json.dumps)
++    serialize = staticmethod(dumps_strict)
+ 
+     def __init__(self, *responses):
+         self.responses = responses
+diff --git a/jsonrpc/tests/test_backend_django/test_backend.py b/jsonrpc/tests/test_backend_django/test_backend.py
+index 080a8b510a86265f230c2e8cb120722b0ca8585e..17550fe8d6ede3c933dcf5d0fc8fc04bcde9722f 100644
+--- a/jsonrpc/tests/test_backend_django/test_backend.py
++++ b/jsonrpc/tests/test_backend_django/test_backend.py
+@@ -15,6 +15,7 @@ except ImportError:
+     raise unittest.SkipTest("Django not found for testing") from None
+ 
+ import json
++from decimal import Decimal
+ from unittest.mock import patch
+ 
+ from ...backend.django import JSONRPCAPI, api
+@@ -94,6 +95,37 @@ class TestDjangoBackend(TestCase):
+         self.assertEqual(data["error"]["code"], -32603)
+         self.assertEqual(data["id"], "0")
+ 
++    def test_nan_result_is_json_rpc_error(self):
++        @api.dispatcher.add_method
++        def nan_result(request):
++            return {"a": [float("nan")]}
++
++        @api.dispatcher.add_method
++        def decimal_nan_result(request):
++            return Decimal("NaN")
++
++        @api.dispatcher.add_method
++        def decimal_result(request):
++            return Decimal("1.5")
++
++        response = self.client.post(
++            "",
++            json.dumps(
++                [
++                    {"jsonrpc": "2.0", "method": "nan_result", "id": 1},
++                    {"jsonrpc": "2.0", "method": "decimal_nan_result", "id": 2},
++                    {"jsonrpc": "2.0", "method": "decimal_result", "id": 3},
++                ]
++            ),
++            content_type="application/json",
++        )
++        self.assertEqual(response.status_code, 200)
++        self.assertNotIn(b"NaN", response.content)
++        data = json.loads(response.content.decode("utf8"))
++        self.assertEqual(data[0]["error"]["code"], -32603)
++        self.assertEqual(data[1]["error"]["code"], -32603)
++        self.assertEqual(data[2]["result"], 1.5)
++
+     def test_resource_map_escapes_html(self):
+         @api.dispatcher.add_method
+         def xss(request):
+diff --git a/jsonrpc/tests/test_backend_flask/test_backend.py b/jsonrpc/tests/test_backend_flask/test_backend.py
+index b8f5906942d144509ec6a5493115ec6e6ecfc2e7..c5b8f205593662768784023d0b7649123f4c2c1c 100644
+--- a/jsonrpc/tests/test_backend_flask/test_backend.py
++++ b/jsonrpc/tests/test_backend_flask/test_backend.py
+@@ -1,5 +1,6 @@
+ import json
+ import unittest
++from decimal import Decimal
+ from unittest.mock import patch
+ 
+ try:
+@@ -72,6 +73,39 @@ class TestFlaskBackend(unittest.TestCase):
+         self.assertEqual(data["error"]["code"], -32603)
+         self.assertEqual(data["id"], "0")
+ 
++    def test_nan_result_is_json_rpc_error(self):
++        api = JSONRPCAPI()
++
++        @api.dispatcher.add_method
++        def nan_result():
++            return {"a": [float("nan")]}
++
++        @api.dispatcher.add_method
++        def decimal_nan_result():
++            return Decimal("NaN")
++
++        @api.dispatcher.add_method
++        def decimal_result():
++            return Decimal("1.5")
++
++        response = self._get_test_client(api).post(
++            "/",
++            data=json.dumps(
++                [
++                    {"jsonrpc": "2.0", "method": "nan_result", "id": 1},
++                    {"jsonrpc": "2.0", "method": "decimal_nan_result", "id": 2},
++                    {"jsonrpc": "2.0", "method": "decimal_result", "id": 3},
++                ]
++            ),
++            content_type="application/json",
++        )
++        self.assertEqual(response.status_code, 200)
++        self.assertNotIn(b"NaN", response.data)
++        data = json.loads(response.data.decode("utf8"))
++        self.assertEqual(data[0]["error"]["code"], -32603)
++        self.assertEqual(data[1]["error"]["code"], -32603)
++        self.assertEqual(data[2]["result"], 1.5)
++
+     def test_resource_map_escapes_html(self):
+         api = JSONRPCAPI()
+ 
+diff --git a/jsonrpc/tests/test_serialization.py b/jsonrpc/tests/test_serialization.py
+index 8930997e1255ad1b4364f0e51d52cc27aca5cc08..5837250d855de2f04a7726c4eac9d64311590166 100644
+--- a/jsonrpc/tests/test_serialization.py
++++ b/jsonrpc/tests/test_serialization.py
+@@ -122,3 +122,76 @@ class TestUnserializableResponses(unittest.TestCase):
+     def test_serializable_response_unchanged(self):
+         data = self.handle({"jsonrpc": "2.0", "method": "ok", "id": 1})
+         self.assertEqual(data, {"jsonrpc": "2.0", "result": "ok", "id": 1})
++
++
++def strict_loads(s):
++    """json.loads that rejects NaN and Infinity, as other parsers do."""
++
++    def reject(name):
++        raise ValueError(f"invalid JSON constant {name}")
++
++    return json.loads(s, parse_constant=reject)
++
++
++class TestNonFiniteNumbers(unittest.TestCase):
++    """NaN and Infinity are not JSON: they never appear in a response."""
++
++    VALUES = (float("nan"), float("inf"), float("-inf"))
++
++    def handle(self, request, value):
++        dispatcher = Dispatcher()
++        dispatcher["value"] = lambda: value
++        dispatcher["ok"] = lambda: "ok"
++        dispatcher["raise"] = lambda: raise_(ValueError(value))
++        response = JSONRPCResponseManager.handle(json.dumps(request), dispatcher)
++        return strict_loads(response.json)
++
++    def test_result(self):
++        request = {"jsonrpc": "2.0", "method": "value", "id": 1}
++        for value in self.VALUES:
++            for result in (value, [1, value], {"a": {"b": [value]}}):
++                self.assertEqual(
++                    self.handle(request, result),
++                    {"jsonrpc": "2.0", "error": INTERNAL_ERROR, "id": 1},
++                )
++
++    def test_jsonrpc10_result(self):
++        for value in self.VALUES:
++            self.assertEqual(
++                self.handle({"method": "value", "params": [], "id": 1}, value),
++                {"result": None, "error": INTERNAL_ERROR, "id": 1},
++            )
++
++    def test_batch_replaces_only_the_affected_response(self):
++        batch = [
++            {"jsonrpc": "2.0", "method": "ok", "id": 1},
++            {"jsonrpc": "2.0", "method": "value", "id": 2},
++            {"jsonrpc": "2.0", "method": "ok", "id": 3},
++        ]
++        for value in self.VALUES:
++            self.assertEqual(
++                self.handle(batch, value),
++                [
++                    {"jsonrpc": "2.0", "result": "ok", "id": 1},
++                    {"jsonrpc": "2.0", "error": INTERNAL_ERROR, "id": 2},
++                    {"jsonrpc": "2.0", "result": "ok", "id": 3},
++                ],
++            )
++
++    def test_exception_args_are_repr(self):
++        data = self.handle({"jsonrpc": "2.0", "method": "raise", "id": 1}, float("nan"))
++        self.assertEqual(data["error"]["code"], -32000)
++        self.assertEqual(data["error"]["data"]["args"], ["nan"])
++
++    def test_jsonrpc10_id_is_invalid_request(self):
++        # The fallback response has the same id, so it can't be NaN either.
++        for value in self.VALUES:
++            for id_ in (value, [value], {"a": value}):
++                data = self.handle({"method": "ok", "params": [], "id": id_}, None)
++                self.assertEqual(data["error"]["code"], -32600)
++                self.assertIsNone(data["id"])
++
++    def test_jsonrpc10_ids_of_any_type(self):
++        for id_ in (0, 1.5, "a", True, [1, "x"], {"a": None}):
++            data = self.handle({"method": "ok", "params": [], "id": id_}, None)
++            self.assertEqual(data, {"result": "ok", "error": None, "id": id_})
+diff --git a/jsonrpc/utils.py b/jsonrpc/utils.py
+index 389073560935488ced879d78fb039fb211d22290..e47247a5094ad357f2d880aa1817a9296671cc44 100644
+--- a/jsonrpc/utils.py
++++ b/jsonrpc/utils.py
+@@ -7,7 +7,7 @@ import inspect
+ import json
+ from abc import ABC, abstractmethod
+ from collections.abc import Callable, Mapping
+-from typing import Any, TypeVar
++from typing import Any, ClassVar, TypeVar
+ 
+ T = TypeVar("T", bound="JSONSerializable")
+ 
+@@ -17,10 +17,22 @@ def html_escape(s: str) -> str:
+     return html.escape(s, quote=True)
+ 
+ 
++def dumps_strict(obj: Any, cls: type[json.JSONEncoder] | None = None) -> str:
++    """Serialize obj to valid JSON; the default serializer of responses.
++
++    ``json.dumps`` writes NaN and Infinity as literals which are not JSON, so
++    strict parsers reject the whole document. This raises ValueError instead.
++
++    .. versionadded: 2.0
++
++    """
++    return json.dumps(obj, cls=cls, allow_nan=False)
++
++
+ class JSONSerializable(ABC):
+     """Common functionality for json serializable objects."""
+ 
+-    serialize = staticmethod(json.dumps)
++    serialize: ClassVar[Callable[..., str]] = staticmethod(json.dumps)
+     deserialize = staticmethod(json.loads)
+ 
+     @abstractmethod

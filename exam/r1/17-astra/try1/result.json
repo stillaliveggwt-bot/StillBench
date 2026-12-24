@@ -1,0 +1,36 @@
+{
+ "task": "openfga__python-sdk-331",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:edd5eff0eab80bb13631ea87a93a3a1c36e4da98c889d8e9a2d67d0c4be3acb7",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:28:27Z",
+ "seconds": 349.6,
+ "exit": 0,
+ "turns": 27,
+ "commands": 26,
+ "tokens": {
+  "input": 70375,
+  "cache_read": 892186,
+  "cache_write": 0,
+  "output": 11706
+ },
+ "cost": 1.3881,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 38387,
+ "reply": "Fixed OAuth2 token retries in both synchronous and asynchronous clients. Token requests now honor configured retry limits, exponential backoff, `Retry-After` headers, and per-request overrides.\n\nAdded regression tests. All 605 non-integration tests pass. The 12 integration tests require a running OpenFGA server.",
+ "error": null
+}

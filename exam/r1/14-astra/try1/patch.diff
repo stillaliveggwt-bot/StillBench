@@ -1,0 +1,195 @@
+diff --git a/aws_lambda_powertools/utilities/parser/_apigw_cert.py b/aws_lambda_powertools/utilities/parser/_apigw_cert.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..e538a3b8b663bea3da6c2366ecf7286bc6a158a3
+--- /dev/null
++++ b/aws_lambda_powertools/utilities/parser/_apigw_cert.py
+@@ -0,0 +1,16 @@
++"""Client certificate models shared by API Gateway REST and HTTP APIs."""
++
++from pydantic import BaseModel
++
++
++class ApiGatewayUserCertValidity(BaseModel):
++    notBefore: str
++    notAfter: str
++
++
++class ApiGatewayUserCert(BaseModel):
++    clientCertPem: str
++    subjectDN: str
++    issuerDN: str
++    serialNumber: str
++    validity: ApiGatewayUserCertValidity
+diff --git a/aws_lambda_powertools/utilities/parser/models/__init__.py b/aws_lambda_powertools/utilities/parser/models/__init__.py
+index bdfa9bdf111b140fea01509b2e3c14ed3aad8464..da527833763ffb60f1af1692b7e582173d2b2d6d 100644
+--- a/aws_lambda_powertools/utilities/parser/models/__init__.py
++++ b/aws_lambda_powertools/utilities/parser/models/__init__.py
+@@ -27,6 +27,7 @@ if TYPE_CHECKING:
+         ApiGatewayAuthorizerRequestV2,
+         APIGatewayProxyEventV2Model,
+         RequestContextV2,
++        RequestContextV2Authentication,
+         RequestContextV2Authorizer,
+         RequestContextV2AuthorizerIam,
+         RequestContextV2AuthorizerIamCognito,
+@@ -176,6 +177,7 @@ _MODEL_MODULES = {
+     "ApiGatewayAuthorizerRequestV2": "apigwv2",
+     "APIGatewayProxyEventV2Model": "apigwv2",
+     "RequestContextV2": "apigwv2",
++    "RequestContextV2Authentication": "apigwv2",
+     "RequestContextV2Authorizer": "apigwv2",
+     "RequestContextV2AuthorizerIam": "apigwv2",
+     "RequestContextV2AuthorizerIamCognito": "apigwv2",
+@@ -313,6 +315,7 @@ __all__ = [
+     "APIGatewayWebSocketEventRequestContextBase",
+     "RequestContextV2",
+     "RequestContextV2Http",
++    "RequestContextV2Authentication",
+     "RequestContextV2Authorizer",
+     "RequestContextV2AuthorizerJwt",
+     "RequestContextV2AuthorizerIam",
+diff --git a/aws_lambda_powertools/utilities/parser/models/apigw.py b/aws_lambda_powertools/utilities/parser/models/apigw.py
+index 48369a42f71bd4bc3323a2021e22476ca4f77ce7..d58cebab64cc56461181c358bd90f07e6f2be50c 100644
+--- a/aws_lambda_powertools/utilities/parser/models/apigw.py
++++ b/aws_lambda_powertools/utilities/parser/models/apigw.py
+@@ -4,22 +4,13 @@ from typing import Any, Literal
+ from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+ from pydantic.networks import IPvAnyNetwork
+ 
++from aws_lambda_powertools.utilities.parser._apigw_cert import (
++    ApiGatewayUserCert,
++    ApiGatewayUserCertValidity,  # noqa: F401  # backwards compatibility
++)
+ from aws_lambda_powertools.utilities.parser.functions import _validate_source_ip
+ 
+ 
+-class ApiGatewayUserCertValidity(BaseModel):
+-    notBefore: str
+-    notAfter: str
+-
+-
+-class ApiGatewayUserCert(BaseModel):
+-    clientCertPem: str
+-    subjectDN: str
+-    issuerDN: str
+-    serialNumber: str
+-    validity: ApiGatewayUserCertValidity
+-
+-
+ class APIGatewayEventIdentity(BaseModel):
+     accessKey: str | None = None
+     accountId: str | None = None
+diff --git a/aws_lambda_powertools/utilities/parser/models/apigwv2.py b/aws_lambda_powertools/utilities/parser/models/apigwv2.py
+index ea43d94a5570506199ab63d389691f6a33728064..0b1c3f463b7a78e3c1ad3834cb59c49b61e90617 100644
+--- a/aws_lambda_powertools/utilities/parser/models/apigwv2.py
++++ b/aws_lambda_powertools/utilities/parser/models/apigwv2.py
+@@ -4,9 +4,14 @@ from typing import Any, Literal
+ from pydantic import BaseModel, Field, field_validator
+ from pydantic.networks import IPvAnyNetwork
+ 
++from aws_lambda_powertools.utilities.parser._apigw_cert import ApiGatewayUserCert
+ from aws_lambda_powertools.utilities.parser.functions import _validate_source_ip
+ 
+ 
++class RequestContextV2Authentication(BaseModel):
++    clientCert: ApiGatewayUserCert | None = None
++
++
+ class RequestContextV2AuthorizerIamCognito(BaseModel):
+     amr: list[str]
+     identityId: str
+@@ -50,6 +55,7 @@ class RequestContextV2Http(BaseModel):
+ class RequestContextV2(BaseModel):
+     accountId: str
+     apiId: str
++    authentication: RequestContextV2Authentication | None = None
+     authorizer: RequestContextV2Authorizer | None = None
+     domainName: str
+     domainPrefix: str
+diff --git a/docs/utilities/parser.md b/docs/utilities/parser.md
+index a2e3fe992c9eb2b5de6c2f14d2c0630045ca2e40..b46d7b7d2139d7c8e9a185618883dbc9ede86bc9 100644
+--- a/docs/utilities/parser.md
++++ b/docs/utilities/parser.md
+@@ -161,6 +161,14 @@ The example above uses `SqsModel`. Other built-in models can be found below.
+ | **VpcLatticeModel**                               | Lambda Event Source payload for Amazon VPC Lattice                                            |
+ | **VpcLatticeV2Model**                             | Lambda Event Source payload for Amazon VPC Lattice v2 payload                                 |
+ 
++#### Reading an API Gateway client certificate
++
++When you enable mutual TLS on an HTTP API custom domain, both `APIGatewayProxyEventV2Model` and `ApiGatewayAuthorizerRequestV2` expose the client certificate at `requestContext.authentication.clientCert`. If API Gateway omits `authentication` or sends `null`, the field is `None`.
++
++```python
++--8<-- "examples/parser/src/apigw_v2_client_certificate.py"
++```
++
+ #### Extending built-in models
+ 
+ You can extend them to include your own models, and yet have all other known fields parsed along the way.
+diff --git a/examples/parser/src/apigw_v2_client_certificate.py b/examples/parser/src/apigw_v2_client_certificate.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..642a8592840fa2b70e2a4a10b9869e3e684bfb69
+--- /dev/null
++++ b/examples/parser/src/apigw_v2_client_certificate.py
+@@ -0,0 +1,11 @@
++from aws_lambda_powertools.utilities.parser import parse
++from aws_lambda_powertools.utilities.parser.models import APIGatewayProxyEventV2Model
++
++
++def get_client_subject(event: dict) -> str | None:
++    parsed_event = parse(event=event, model=APIGatewayProxyEventV2Model)
++    authentication = parsed_event.requestContext.authentication
++    if authentication is None or authentication.clientCert is None:
++        return None
++
++    return authentication.clientCert.subjectDN
+diff --git a/tests/unit/parser/_pydantic/test_apigwv2.py b/tests/unit/parser/_pydantic/test_apigwv2.py
+index a9c7a3ef9e1056f3ab547df9deb04d785216d279..c9a0d88ec8949e96c5ada2d538f4210ed41d2bea 100644
+--- a/tests/unit/parser/_pydantic/test_apigwv2.py
++++ b/tests/unit/parser/_pydantic/test_apigwv2.py
+@@ -5,6 +5,7 @@ from aws_lambda_powertools.utilities.parser import envelopes, parse
+ from aws_lambda_powertools.utilities.parser.models import (
+     ApiGatewayAuthorizerRequestV2,
+     APIGatewayProxyEventV2Model,
++    LambdaFunctionUrlModel,
+     RequestContextV2,
+     RequestContextV2Authorizer,
+ )
+@@ -25,6 +26,38 @@ def test_apigw_v2_event_with_envelope():
+     assert parsed_event.username == "Ran"
+ 
+ 
++@pytest.mark.parametrize(
++    ("model", "event_file"),
++    [
++        (APIGatewayProxyEventV2Model, "apiGatewayProxyV2Event.json"),
++        (ApiGatewayAuthorizerRequestV2, "apiGatewayAuthorizerV2Event.json"),
++    ],
++)
++def test_apigw_v2_preserves_client_certificate(model, event_file):
++    raw_event = load_event(event_file)
++    raw_cert = raw_event["requestContext"]["authentication"]["clientCert"]
++
++    parsed_event = parse(event=raw_event, model=model)
++
++    cert = parsed_event.requestContext.authentication.clientCert
++    assert cert.subjectDN == raw_cert["subjectDN"]
++    assert cert.validity.notBefore == raw_cert["validity"]["notBefore"]
++    assert cert.model_dump() == raw_cert
++
++
++@pytest.mark.parametrize(
++    ("model", "event_file"),
++    [
++        (APIGatewayProxyEventV2Model, "apiGatewayProxyV2IamEvent.json"),
++        (LambdaFunctionUrlModel, "lambdaFunctionUrlIAMEvent.json"),
++    ],
++)
++def test_apigw_v2_missing_or_null_authentication(model, event_file):
++    parsed_event = parse(event=load_event(event_file), model=model)
++
++    assert parsed_event.requestContext.authentication is None
++
++
+ def test_apigw_v2_event_jwt_authorizer():
+     raw_event = load_event("apiGatewayProxyV2Event.json")
+     parsed_event: APIGatewayProxyEventV2Model = APIGatewayProxyEventV2Model(**raw_event)

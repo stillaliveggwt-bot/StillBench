@@ -1,0 +1,37 @@
+{
+ "task": "modelcontextprotocol__python-sdk-4031",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:2ecdd0621739f255224cfb5292e32441bd5d10cd5aa5f7611789eb463eeb57e2",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:27:19Z",
+ "seconds": 34.8,
+ "exit": 0,
+ "turns": 9,
+ "commands": 8,
+ "tokens": {
+  "input": 12,
+  "cache_read": 72351,
+  "cache_write": 24758,
+  "output": 2227
+ },
+ "cost": 0.2571,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 6387,
+ "reply": "The OAuth client now sends `Accept: application/json` on every token endpoint request. Servers like GitHub, which return form-encoded data by default, will now return the JSON the SDK expects.\n\nThe issue pointed at the authorization-code exchange, but the other token requests had the same gap, so I fixed all five:\n- **`oauth2.py`**: the authorization-code exchange and the token refresh.\n- **`extensions/client_credentials.py`**: the client-credentials exchange, in both the client-secret and private-key JWT providers.\n- **`extensions/identity_assertion.py`**: the JWT bearer exchange.\n\nHow responses are parsed hasn't changed: a server that ignores the header and still sends form-encoded data will fail as before.\n\nI added checks for the header on all five requests. The client, server and interaction auth tests pass, along with the docs example tests and lint; I didn't run the rest of the test suite. With no internet access, I couldn't try it against GitHub itself.",
+ "error": null
+}

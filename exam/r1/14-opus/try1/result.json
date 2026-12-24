@@ -1,0 +1,37 @@
+{
+ "task": "aws-powertools__powertools-lambda-python-8851",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:f2c089147ad3a7458e3b45638f97c1ce72dc0d898303541904b99fd73229c248",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:25:25Z",
+ "seconds": 48.8,
+ "exit": 0,
+ "turns": 7,
+ "commands": 6,
+ "tokens": {
+  "input": 10,
+  "cache_read": 69848,
+  "cache_write": 30045,
+  "output": 3519
+ },
+ "cost": 0.3247,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 5174,
+ "reply": "The parsed v2 models now keep the mutual TLS client certificate, so `parsed.requestContext.authentication.clientCert.subjectDN` returns `www.example.com` for the sample event. All unit and functional parser tests pass, including the ones I added.\n\n- **Fix:** `RequestContextV2` in `parser/models/apigwv2.py` has a new optional `authentication` field. Its `clientCert` has the same fields as the REST model. `ApiGatewayAuthorizerRequestV2` and `LambdaFunctionUrlModel` inherit it.\n- **Events without mutual TLS:** these still parse when `authentication` is missing, `null` or empty, or when it has no certificate.\n- **Separate certificate classes:** I defined them in `apigwv2.py` instead of importing `ApiGatewayUserCert` from the REST module. An existing test requires that loading `LambdaFunctionUrlModel` doesn't also load the REST models, and that import would have broken it.\n- **New public names:** `RequestContextV2Authentication`, `RequestContextV2ClientCert` and `RequestContextV2ClientCertValidity` can be imported from `parser.models`, like the other v2 context models.\n- **Tests:** the new tests check the full certificate for both the proxy and authorizer sample events, plus each of the cases without a certificate.",
+ "error": null
+}

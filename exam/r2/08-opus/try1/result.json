@@ -1,0 +1,37 @@
+{
+ "task": "strawberry-graphql__strawberry-django-979",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:84420078c0bf7bbb0252217359b348209b884f6c82e4bd2b6fc57fdbea79ab3c",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:33:59Z",
+ "seconds": 286.2,
+ "exit": 0,
+ "turns": 7,
+ "commands": 6,
+ "tokens": {
+  "input": 10,
+  "cache_read": 65990,
+  "cache_write": 37839,
+  "output": 7684
+ },
+ "cost": 0.4696,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 27280,
+ "reply": "Adding objects to a many-to-many relation with `set` now sends the `m2m_changed` signal (`pre_add` and `post_add`), in both create and update mutations. The full test suite passes, including the new tests. Ruff reports only older warnings in `pyproject.toml`, and I didn't run pyright.\n\n**Cause:** the `set` code in `update_m2m` (`strawberry_django/mutations/resolvers.py`) created and saved the linking rows itself. Django only sends `m2m_changed` when you go through the relation's manager. Removals already did that, so only they triggered the signal.\n\n**Fix:**\n- **Auto-created through models** (the usual case): new objects are now added with `manager.add()`, which sends one `pre_add`/`post_add` pair for all of them. Setting the same values again sends nothing.\n- **Your own through models** (`through=...`): rows are still validated and saved one by one, with the signal now sent around each new row. I didn't use `add(through_defaults=...)` as the issue suggested, because it inserts in bulk. That would skip validation, any custom `save()`, and `post_save`, which is the reporter's workaround. Changing only the extra fields on an existing link still saves the row but doesn't send `m2m_changed`.\n\nWith your own through model, adding several objects sends one signal pair per object, not a single combined one.\n\nI added tests in `tests/mutations/test_m2m_changed.py` covering both kinds of through model, the reverse side of the relation, and repeated or unchanged values. I also added the `RELEASE.md` that the project requires for releasable changes.",
+ "error": null
+}

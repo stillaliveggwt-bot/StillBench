@@ -1,0 +1,37 @@
+{
+ "task": "strands-agents__harness-sdk-7030",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:945e5eac27caf4f0d121bbc88b64b744088bae65b36085a70c939815c708fe8f",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:18:21Z",
+ "seconds": 62.1,
+ "exit": 0,
+ "turns": 5,
+ "commands": 4,
+ "tokens": {
+  "input": 8,
+  "cache_read": 21565,
+  "cache_write": 15254,
+  "output": 2681
+ },
+ "cost": 0.18,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 81138,
+ "reply": "I fixed the bug: `MCPClient` now handles MIME types that include parameters or unusual casing, both for embedded blobs and for images. All the MCP unit tests pass, along with `ruff` and `mypy`.\n\n- **Fix:** in `strands-py/src/strands/tools/mcp/mcp_client.py`, a small new helper, `_normalize_mime_type`, strips anything after `;`, trims whitespace and lowercases the type. `map_mcp_content_to_tool_result_content` now uses it before any comparison.\n    - Blobs such as `application/json; charset=utf-8` and `application/problem+json; charset=utf-8` now come through as text.\n    - `image/png; charset=binary` now maps to an image, both as an embedded blob and as `ImageContent`, which no longer raises `KeyError`.\n- **Tests:** I added cases to `test_mcp_client.py` covering parameters, spacing around `;`, and mixed case for text blobs, image blobs and image content.\n\n**Unchanged behaviour:**\n- Unknown blob types such as `application/octet-stream` are still dropped.\n- `ImageContent` with an unsupported image type still raises `KeyError`.\n- Text blobs are always decoded as UTF-8, even if the `charset` parameter names something else.",
+ "error": null
+}

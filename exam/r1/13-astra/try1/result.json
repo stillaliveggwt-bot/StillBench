@@ -1,0 +1,36 @@
+{
+ "task": "langchain-ai__langchain-41820",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:4873e871c28f5f9b6291845a53eddaef7516fb7e857c2672112c4fafb1a598a7",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:22:53Z",
+ "seconds": 223.4,
+ "exit": 0,
+ "turns": 20,
+ "commands": 19,
+ "tokens": {
+  "input": 48466,
+  "cache_read": 529733,
+  "cache_write": 0,
+  "output": 6046
+ },
+ "cost": 0.8415,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 10780,
+ "reply": "Fixed `astream_events(version=\"v2\")` to emit terminal error events for failed chains, chat models, LLMs, and retrievers, including failed child runs during fallbacks.\n\nFailed runs are removed from internal tracking, and original exceptions still propagate. V1 behavior remains unchanged.\n\nAdded regression tests and updated documentation. Validation: 546 tests passed, 2 skipped, 3 expected failures.",
+ "error": null
+}

@@ -1,0 +1,263 @@
+diff --git a/docs/ai/ai_learnings.md b/docs/ai/ai_learnings.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..f71efb75368a5ebd5cd8d3b1ad49b12bbb156882
+--- /dev/null
++++ b/docs/ai/ai_learnings.md
+@@ -0,0 +1,9 @@
++## 2026-12-24 — Sort imports with the installed Ruff
++
++- **Mistake**: I grouped google.protobuf separately in tests/server/request_handlers/test_required_extensions.py:7.
++- **Trigger**: Ruff reported unsorted-imports.
++- **Root cause**: I assumed the existing grouping would match the local Ruff environment, where a2a and google are grouped together.
++- **Recurrence of**: new
++- **Rule**: Run Ruff's import fixer on new test modules before the final lint pass.
++
++---
+diff --git a/src/a2a/server/request_handlers/default_request_handler.py b/src/a2a/server/request_handlers/default_request_handler.py
+index c65a452c7b776fb7d5ae7c2337662bfe0d2fb66f..79a2a06152b563c46970b76fddb92a0ed66f2435 100644
+--- a/src/a2a/server/request_handlers/default_request_handler.py
++++ b/src/a2a/server/request_handlers/default_request_handler.py
+@@ -63,7 +63,6 @@ from a2a.utils.errors import (
+     TaskNotFoundError,
+     UnsupportedOperationError,
+ )
+-from a2a.utils.extension_validator import validate_required_extensions
+ from a2a.utils.input_mode_validator import validate_input_modes
+ from a2a.utils.proto_utils import warn_on_missing_required_fields
+ from a2a.utils.task import (
+@@ -132,8 +131,8 @@ class LegacyRequestHandler(RequestHandler):
+               because an agent whose declared modes do not spell the media
+               types its clients really send would start refusing traffic it
+               previously accepted.
+-            validate_required_extensions: Reject a message whose request
+-              does not declare every extension the card marks ``required``
++            validate_required_extensions: Reject any request that does not
++              declare every extension the card marks ``required``
+               with ``ExtensionSupportRequiredError``. Defaults to False,
+               because a card that marks an extension required its clients
+               do not yet send would start refusing traffic it previously
+@@ -304,10 +303,6 @@ class LegacyRequestHandler(RequestHandler):
+         """
+         if self._validate_input_modes:
+             validate_input_modes(params.message, self._agent_card)
+-        if self._validate_required_extensions:
+-            validate_required_extensions(
+-                context.requested_extensions, self._agent_card
+-            )
+ 
+         # Create task manager and validate existing task
+         # Proto empty strings should be treated as None
+diff --git a/src/a2a/server/request_handlers/default_request_handler_v2.py b/src/a2a/server/request_handlers/default_request_handler_v2.py
+index 8904b94208b046c34898c2289d5849b87ca10059..0b5ebdb3af7e48895a1770574b1f4c06ca3c4ae9 100644
+--- a/src/a2a/server/request_handlers/default_request_handler_v2.py
++++ b/src/a2a/server/request_handlers/default_request_handler_v2.py
+@@ -70,7 +70,6 @@ from a2a.utils.errors import (
+     TaskNotFoundError,
+     UnsupportedOperationError,
+ )
+-from a2a.utils.extension_validator import validate_required_extensions
+ from a2a.utils.input_mode_validator import validate_input_modes
+ from a2a.utils.proto_utils import warn_on_missing_required_fields
+ from a2a.utils.task import (
+@@ -114,6 +113,10 @@ class DefaultRequestHandlerV2(RequestHandler):
+     follow-up recreates it from the store. ``None`` (default) never releases;
+     any other value must be greater than 0.
+ 
++    ``validate_required_extensions`` rejects any request that does not
++    declare every extension the agent card marks ``required``. Defaults to
++    False.
++
+     ``plugins`` selects the plugin manager whose hooks run for this handler.
+     It defaults to the global manager (`a2a.plugins.get_global()`) at
+     construction time.
+@@ -411,10 +414,6 @@ class DefaultRequestHandlerV2(RequestHandler):
+         validate_history_length(params.configuration)
+         if self._validate_input_modes:
+             validate_input_modes(params.message, self._agent_card)
+-        if self._validate_required_extensions:
+-            validate_required_extensions(
+-                call_context.requested_extensions, self._agent_card
+-            )
+ 
+         original_task_id = params.message.task_id or None
+         original_context_id = params.message.context_id or None
+diff --git a/src/a2a/server/request_handlers/request_handler.py b/src/a2a/server/request_handlers/request_handler.py
+index 6fb42098f35fffa397c8989df7f9ddb515d26bea..5e884fa32f954a2a6ed014ae12176980e13b11aa 100644
+--- a/src/a2a/server/request_handlers/request_handler.py
++++ b/src/a2a/server/request_handlers/request_handler.py
+@@ -28,6 +28,7 @@ from a2a.types.a2a_pb2 import (
+     TaskPushNotificationConfig,
+ )
+ from a2a.utils.errors import UnsupportedOperationError
++from a2a.utils.extension_validator import validate_required_extensions
+ from a2a.utils.proto_utils import validate_proto_required_fields
+ 
+ 
+@@ -244,8 +245,20 @@ class RequestHandler(ABC):
+         """
+ 
+ 
++def _validate_request(
++    self: Any, params: ProtoMessage | None, context: ServerCallContext
++) -> None:
++    if params is not None:
++        validate_proto_required_fields(params)
++    # Custom handlers using the public decorator need not expose an agent card.
++    if getattr(self, '_validate_required_extensions', False):
++        validate_required_extensions(
++            context.requested_extensions, self._agent_card
++        )
++
++
+ def validate_request_params(method: Callable) -> Callable:
+-    """Decorator for RequestHandler methods to validate required fields on incoming requests."""
++    """Validate required fields and, when enabled, required extensions."""
+     if inspect.isasyncgenfunction(method):
+ 
+         @functools.wraps(method)
+@@ -256,8 +269,7 @@ def validate_request_params(method: Callable) -> Callable:
+             *args: Any,
+             **kwargs: Any,
+         ) -> Any:
+-            if params is not None:
+-                validate_proto_required_fields(params)
++            _validate_request(self, params, context)
+             # Ensure the inner async generator is closed explicitly;
+             # bare async-for does not call aclose() on GeneratorExit,
+             # which on Python 3.12+ prevents the except/finally blocks
+@@ -280,8 +292,7 @@ def validate_request_params(method: Callable) -> Callable:
+         *args: Any,
+         **kwargs: Any,
+     ) -> Any:
+-        if params is not None:
+-            validate_proto_required_fields(params)
++        _validate_request(self, params, context)
+         return await method(self, params, context, *args, **kwargs)
+ 
+     return async_wrapper
+diff --git a/tests/server/request_handlers/test_required_extensions.py b/tests/server/request_handlers/test_required_extensions.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..5fe3ff57b5f70f4606e0ed1fa6a64098fce26c01
+--- /dev/null
++++ b/tests/server/request_handlers/test_required_extensions.py
+@@ -0,0 +1,120 @@
++"""Required extensions apply to all requests, not just message sends."""
++
++from unittest.mock import AsyncMock
++
++import pytest
++
++from a2a.server.agent_execution import AgentExecutor
++from a2a.server.context import ServerCallContext
++from a2a.server.request_handlers import (
++    DefaultRequestHandlerV2,
++    LegacyRequestHandler,
++)
++from a2a.server.tasks import InMemoryTaskStore
++from a2a.types.a2a_pb2 import (
++    AgentCapabilities,
++    AgentCard,
++    AgentExtension,
++    CancelTaskRequest,
++    DeleteTaskPushNotificationConfigRequest,
++    GetExtendedAgentCardRequest,
++    GetTaskPushNotificationConfigRequest,
++    GetTaskRequest,
++    ListTaskPushNotificationConfigsRequest,
++    ListTasksRequest,
++    SubscribeToTaskRequest,
++    TaskPushNotificationConfig,
++)
++from a2a.utils.errors import ExtensionSupportRequiredError
++from google.protobuf.message import Message as ProtoMessage
++
++
++REQUIRED = 'https://example.com/ext/required/v1'
++Handler = LegacyRequestHandler | DefaultRequestHandlerV2
++pytestmark = [
++    pytest.mark.asyncio,
++    pytest.mark.parametrize(
++        'handler_type', [LegacyRequestHandler, DefaultRequestHandlerV2]
++    ),
++]
++
++
++@pytest.fixture
++def card() -> AgentCard:
++    return AgentCard(
++        capabilities=AgentCapabilities(
++            streaming=True,
++            push_notifications=True,
++            extended_agent_card=True,
++            extensions=[AgentExtension(uri=REQUIRED, required=True)],
++        )
++    )
++
++
++@pytest.mark.parametrize(
++    ('method', 'params'),
++    [
++        ('on_get_task', GetTaskRequest(id='t')),
++        ('on_list_tasks', ListTasksRequest()),
++        ('on_cancel_task', CancelTaskRequest(id='t')),
++        ('on_subscribe_to_task', SubscribeToTaskRequest(id='t')),
++        (
++            'on_create_task_push_notification_config',
++            TaskPushNotificationConfig(
++                task_id='t', url='https://example.com/push'
++            ),
++        ),
++        (
++            'on_get_task_push_notification_config',
++            GetTaskPushNotificationConfigRequest(task_id='t', id='c'),
++        ),
++        (
++            'on_list_task_push_notification_configs',
++            ListTaskPushNotificationConfigsRequest(task_id='t'),
++        ),
++        (
++            'on_delete_task_push_notification_config',
++            DeleteTaskPushNotificationConfigRequest(task_id='t', id='c'),
++        ),
++        ('on_get_extended_agent_card', GetExtendedAgentCardRequest()),
++    ],
++)
++async def test_missing_required_extension(
++    handler_type: type[Handler],
++    card: AgentCard,
++    method: str,
++    params: ProtoMessage,
++) -> None:
++    handler = handler_type(
++        agent_executor=AsyncMock(spec=AgentExecutor),
++        task_store=InMemoryTaskStore(),
++        agent_card=card,
++        validate_required_extensions=True,
++    )
++
++    with pytest.raises(ExtensionSupportRequiredError) as exc:
++        result = getattr(handler, method)(params, ServerCallContext())
++        if method == 'on_subscribe_to_task':
++            await anext(result)
++        else:
++            await result
++    assert REQUIRED in exc.value.message
++
++
++@pytest.mark.parametrize('enabled', [True, False])
++async def test_list_tasks_with_requested_extension_or_validation_disabled(
++    handler_type: type[Handler], card: AgentCard, enabled: bool
++) -> None:
++    handler = handler_type(
++        agent_executor=AsyncMock(spec=AgentExecutor),
++        task_store=InMemoryTaskStore(),
++        agent_card=card,
++        validate_required_extensions=enabled,
++    )
++    context = ServerCallContext(
++        requested_extensions={REQUIRED} if enabled else set()
++    )
++
++    page = await handler.on_list_tasks(ListTasksRequest(), context)
++
++    assert not page.tasks

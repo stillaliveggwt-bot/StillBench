@@ -1,0 +1,24 @@
+{
+ "verdict": "other tests broke",
+ "patch_error": null,
+ "container": "false 0",
+ "again": null,
+ "parts": {
+  "pr": {
+   "seconds": 3.6,
+   "finished": true,
+   "targets_not_passing": [],
+   "keep_not_passing": [],
+   "tests": 23
+  },
+  "suite": {
+   "seconds": 56.9,
+   "finished": true,
+   "targets_not_passing": [],
+   "keep_not_passing": [
+    "tests/test_examples.py::test_docs_examples[docs/client/oauth-clients.md:112-114]"
+   ],
+   "tests": 6286
+  }
+ }
+}

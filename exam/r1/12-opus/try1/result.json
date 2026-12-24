@@ -1,0 +1,37 @@
+{
+ "task": "aws-powertools__powertools-lambda-python-8839",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:88c23b91e67f780ce3b7394e465012103c548b2a0de9c4fec37787c0b3eb7a93",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:22:43Z",
+ "seconds": 147.4,
+ "exit": 0,
+ "turns": 10,
+ "commands": 9,
+ "tokens": {
+  "input": 18,
+  "cache_read": 191677,
+  "cache_write": 36271,
+  "output": 5876
+ },
+ "cost": 0.4461,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 11562,
+ "reply": "An empty or invalid `POWERTOOLS_PARAMETERS_SSM_DECRYPT` no longer crashes SSM lookups. It now emits a `PowertoolsUserWarning` naming the ignored value, and the lookup continues without decryption.\n\n- **Resolver:** I added `resolve_parameters_ssm_decrypt()` in `parameters/base.py`, next to the existing `resolve_parameters_max_age()` and following the same pattern. An explicit `decrypt=True` or `decrypt=False` always wins, and the environment variable isn't read at all in that case.\n- **Call sites:** all six SSM entry points in `parameters/ssm.py` now use it, and I removed the imports that were no longer needed. The shared `resolve_truthy_env_var_choice` helper is unchanged, so other utilities behave as before.\n- **Tests:** new regression tests run against all six entry points. They cover empty and invalid values (exactly one warning, no decryption), valid or unset values, and explicit arguments overriding the variable.\n\nAll 556 tests in the parameters, feature flags and shared-functions suites pass. With the fix temporarily removed, the 12 invalid-value tests fail, so they do catch the original bug.\n\nThe issue asks maintainers to confirm that falling back to `False` with a warning is the behaviour they want; I implemented it as proposed. With a mistyped value, `SecureString` parameters come back still encrypted, and the warning is the only sign of it.",
+ "error": null
+}

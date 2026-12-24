@@ -1,0 +1,135 @@
+diff --git a/aws_lambda_powertools/utilities/data_classes/sns_event.py b/aws_lambda_powertools/utilities/data_classes/sns_event.py
+index 828b6e18264d30034253c240439e6261c170b2dc..14854feb0881f62b0ee685063ad2971b32c125c4 100644
+--- a/aws_lambda_powertools/utilities/data_classes/sns_event.py
++++ b/aws_lambda_powertools/utilities/data_classes/sns_event.py
+@@ -22,10 +22,18 @@ class SNSMessageAttribute(DictWrapper):
+ 
+ 
+ class SNSMessage(DictWrapper):
++    """SNS message, from either a Lambda SNS event or the body of an SQS message delivered by SNS.
++
++    SNS uses different key names when delivering to SQS (`UnsubscribeURL` and `SigningCertURL`),
++    and leaves out optional keys that are not set.
++    """
++
+     @property
+-    def signature_version(self) -> str:
+-        """Version of the Amazon SNS signature used."""
+-        return self["SignatureVersion"]
++    def signature_version(self) -> str | None:
++        """Version of the Amazon SNS signature used.
++
++        Not present for FIFO topics with content-based deduplication."""
++        return self.get("SignatureVersion")
+ 
+     @property
+     def timestamp(self) -> str:
+@@ -33,14 +41,19 @@ class SNSMessage(DictWrapper):
+         return self["Timestamp"]
+ 
+     @property
+-    def signature(self) -> str:
+-        """Base64-encoded "SHA1withRSA" signature of the Message, MessageId, Type, Timestamp, and TopicArn values."""
+-        return self["Signature"]
++    def signature(self) -> str | None:
++        """Base64-encoded "SHA1withRSA" signature of the Message, MessageId, Type, Timestamp, and TopicArn values.
++
++        Not present for FIFO topics with content-based deduplication."""
++        return self.get("Signature")
+ 
+     @property
+-    def signing_cert_url(self) -> str:
+-        """The URL to the certificate that was used to sign the message."""
+-        return self["SigningCertUrl"]
++    def signing_cert_url(self) -> str | None:
++        """The URL to the certificate that was used to sign the message.
++
++        Not present for FIFO topics with content-based deduplication."""
++        # SNS to SQS messages use SigningCertURL
++        return self.get("SigningCertUrl", self.get("SigningCertURL"))
+ 
+     @property
+     def message_id(self) -> str:
+@@ -56,7 +69,8 @@ class SNSMessage(DictWrapper):
+ 
+     @property
+     def message_attributes(self) -> dict[str, SNSMessageAttribute]:
+-        return {k: SNSMessageAttribute(v) for (k, v) in self["MessageAttributes"].items()}
++        """The user-defined message attributes. Empty when the message has none."""
++        return {k: SNSMessageAttribute(v) for (k, v) in (self.get("MessageAttributes") or {}).items()}
+ 
+     @property
+     def get_type(self) -> str:
+@@ -71,6 +85,9 @@ class SNSMessage(DictWrapper):
+         """A URL that you can use to unsubscribe the endpoint from this topic.
+ 
+         If you visit this URL, Amazon SNS unsubscribes the endpoint and stops sending notifications to this endpoint."""
++        # SNS to SQS messages use UnsubscribeURL
++        if "UnsubscribeURL" in self:
++            return self["UnsubscribeURL"]
+         return self["UnsubscribeUrl"]
+ 
+     @property
+@@ -79,9 +96,9 @@ class SNSMessage(DictWrapper):
+         return self["TopicArn"]
+ 
+     @property
+-    def subject(self) -> str:
+-        """The Subject parameter specified when the notification was published to the topic."""
+-        return self["Subject"]
++    def subject(self) -> str | None:
++        """The Subject parameter specified when the notification was published to the topic, if any."""
++        return self.get("Subject")
+ 
+ 
+ class SNSEventRecord(DictWrapper):
+diff --git a/tests/unit/data_classes/required_dependencies/test_sqs_event.py b/tests/unit/data_classes/required_dependencies/test_sqs_event.py
+index 7ac420939881daa14f9012598652f3ad823a9cc2..83202f6da5eae841d2d28eb807e90f9ac1c856f9 100644
+--- a/tests/unit/data_classes/required_dependencies/test_sqs_event.py
++++ b/tests/unit/data_classes/required_dependencies/test_sqs_event.py
+@@ -164,6 +164,45 @@ def test_decode_nested_sns_event():
+     raw_message = json.loads(raw_body["Message"])
+     assert message["message"] == raw_message["message"]
+     assert message["username"] == raw_message["username"]
++    assert sns_message.signature == raw_body["Signature"]
++    assert sns_message.signing_cert_url == raw_body["SigningCertURL"]
++    assert sns_message.unsubscribe_url == raw_body["UnsubscribeURL"]
++    assert sns_message.subject is None
++    assert sns_message.message_attributes == {}
++
++
++def test_decode_nested_sns_event_with_subject_and_message_attributes():
++    # GIVEN an SNS message delivered to SQS with a subject and message attributes
++    raw_event = load_event("snsSqsEvent.json")
++    raw_body = json.loads(raw_event["Records"][0]["body"])
++    raw_body["Subject"] = "My subject"
++    raw_body["MessageAttributes"] = {"Test": {"Type": "String", "Value": "TestString"}}
++    raw_event["Records"][0]["body"] = json.dumps(raw_body)
++
++    # WHEN decoding the nested SNS message
++    sns_message = next(SQSEvent(raw_event).records).decoded_nested_sns_event
++
++    # THEN both are returned
++    assert sns_message.subject == "My subject"
++    assert sns_message.message_attributes["Test"].get_type == "String"
++    assert sns_message.message_attributes["Test"].value == "TestString"
++
++
++def test_decode_nested_sns_event_fifo_without_signature():
++    # GIVEN an SNS message from a FIFO topic with content-based deduplication, which is not signed
++    raw_event = load_event("snsSqsFifoEvent.json")
++    raw_body = json.loads(raw_event["Records"][0]["body"])
++
++    # WHEN decoding the nested SNS message
++    sns_message = next(SQSEvent(raw_event).records).decoded_nested_sns_event
++
++    # THEN the missing properties do not raise
++    assert sns_message.signature is None
++    assert sns_message.signature_version is None
++    assert sns_message.signing_cert_url is None
++    assert sns_message.subject is None
++    assert sns_message.message_attributes == {}
++    assert sns_message.unsubscribe_url == raw_body["UnsubscribeURL"]
+ 
+ 
+ def test_sqs_event_typing():

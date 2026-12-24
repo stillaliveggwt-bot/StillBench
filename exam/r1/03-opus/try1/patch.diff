@@ -1,0 +1,233 @@
+diff --git a/HISTORY.md b/HISTORY.md
+index 3e2a19235667a4ed928443aa5cef86b6e65ac461..504cfad97e3b51a7bc3b631c96f05f8e1759fb32 100644
+--- a/HISTORY.md
++++ b/HISTORY.md
+@@ -11,6 +11,7 @@ Major changes:
+ - Breaking: `cli_utils.examine()` takes `url` and `options` as keyword-only arguments, `settings.args_to_extractor()` no longer accepts `url`, by @adbar
+ - Crawler: `CrawlParameters.i` only counts pages that could be fetched, a failed start page leaves it at 0, by @adbar
+ - Python API: `ValueError` for unknown output formats, `url` argument applies with `options`, by @adbar
++- LXML tree input: comments, processing instructions and invalid XML characters are removed from the copy, as for string input, by @adbar
+ - Metadata: OpenGraph, sitenames, title site suffixes, tags, relative images, wrapped JSON-LD, more JSON-LD article types, author names and faster author search, by @adbar
+ - Metadata: partial `date_extraction_params` and `date_config` of `extract_metadata()` are merged over the defaults, sitenames are only capitalized when fully lowercase ("eBay" stays), by @adbar
+ 
+diff --git a/tests/unit_tests.py b/tests/unit_tests.py
+index 9fa50f4943582a17cfece9f515191686da8d72f0..859c47b92154f58acedb269413a30fa65385f250 100644
+--- a/tests/unit_tests.py
++++ b/tests/unit_tests.py
+@@ -54,6 +54,7 @@ from trafilatura.utils import (
+     INVALID_XML_CHARREFS,
+     INVALID_XML_CHARS,
+     LANGID_FLAG,
++    copy_tree,
+     detect_encoding,
+     get_html_parser,
+     is_dubious_html,
+@@ -253,6 +254,55 @@ def test_line_processing(line, preserve_space, trailing_space, expected):
+     assert line_processing(line, preserve_space, trailing_space) == expected
+ 
+ 
++@pytest.mark.parametrize(
++    "body",
++    [
++        "<p>Start of the text. <!-- note --> End of the text.</p>",
++        "<p>Start of the text. <?php echo 1; ?> End of the text.</p>",
++        "<ul><li>One <!-- a --> two</li><li>Three<?x y> four</li></ul>",
++        "<table><tr><td>One <!-- a --> two</td><td>Three</td></tr><tr><td>Four</td><td>Five</td></tr></table>",
++        "<blockquote>One <!-- a --> two</blockquote>",
++        "<h2>Title <!-- draft --> here</h2><p>Text.</p>",
++        "<pre><code>a = 1 <!-- b --># c</code></pre>",
++        "<p>Some text.\x0b</p>",
++        "<p>Some <b>bold\x01</b>\x0c text\uffff.</p>",
++        "<pre><code>a = 1\x0b</code></pre>",
++        '<p>A <a href="https://example.org/a\x0bb">link</a> <img src="https://example.org/a.jpg" alt="al\x01t"/> here.</p>',
++        "<p>Published on May <!-- -->3<!-- -->, <!-- -->2020</p>",
++    ],
++)
++def test_tree_input_cleaning(body):
++    "Comments, processing instructions and invalid characters in a tree do not change the result."
++    doc = f"<html><body><article><p>{'Filler text. ' * 30}</p>{body}</article></body></html>"
++    tree = html.fromstring(doc)
++    before = [(elem.tag, elem.text, elem.tail, elem.items()) for elem in tree.iter()]
++    for options in (
++        {},
++        {"fast": True},
++        {"output_format": "xml", "include_links": True, "include_images": True, "with_metadata": True},
++    ):
++        expected = extract(doc, **options)
++        assert expected is not None
++        assert extract(tree, **options) == expected
++    assert html2txt(tree) == html2txt(doc)
++    assert html2txt(tree, clean=False) == html2txt(doc, clean=False)
++    assert baseline(tree)[1:] == baseline(doc)[1:]
++    # the caller's tree stays untouched
++    assert [(elem.tag, elem.text, elem.tail, elem.items()) for elem in tree.iter()] == before
++
++
++def test_copy_tree():
++    "Merged text nodes, read-only entities and invalid attribute names."
++    tree = html.fromstring('<div><p a\x0bb="c\x0b" id="x\x0b">A<!-- c --> b<?x y> c</p>\x0b</div>')
++    result = copy_tree(tree)
++    assert result[0].xpath("text()") == ["A b c"]
++    assert result[0].get("id") == "x"
++    assert result[0].tail is None
++    parser = html.XHTMLParser(resolve_entities=False)
++    tree = html.fromstring('<!DOCTYPE p [<!ENTITY e "x">]><p>A<!-- c -->&e; b<!-- d --> c</p>', parser=parser)
++    assert etree.tostring(copy_tree(tree), encoding="unicode") == "<p>A&e; b c</p>"
++
++
+ def test_input(options):
+     """test if loaded strings/trees are handled properly"""
+     teststring = "高山云雾出好茶".encode()
+diff --git a/trafilatura/baseline.py b/trafilatura/baseline.py
+index 712fa9bf0b903790346eaa626b9d77f53b70181d..62495b53aa3017c20bcd5c77b36aa52d92724cf7 100644
+--- a/trafilatura/baseline.py
++++ b/trafilatura/baseline.py
+@@ -14,7 +14,7 @@ from lxml.etree import Element, SubElement, _Element
+ from lxml.html import HtmlElement, fragment_fromstring
+ 
+ from .settings import BASIC_CLEAN_XPATH, DEDUPE_SCAN_CAP, MIN_DUPLICATE_LENGTH
+-from .utils import HtmlInput, as_list, load_html, remove_control_characters, trim
++from .utils import HtmlInput, as_list, copy_tree, load_html, remove_control_characters, trim
+ from .xml import delete_element
+ 
+ # detection (not removal, unlike HTML_STRIP_TAGS): must not fire on comparison-operator prose
+@@ -131,7 +131,7 @@ def _build_body(texts: Iterable[str], dedupe: bool = False) -> tuple[_Element, s
+     postbody = Element("body")
+     temp_text = ""
+     for text in texts:
+-        # strip control chars lxml rejects in .text (element inputs skip load_html's cleaning)
++        # strip control chars lxml rejects in .text
+         text = remove_control_characters(text)
+         # keep short paragraphs (<= MIN_DUPLICATE_LENGTH) even if they recur -- only long substring
+         # repeats (e.g. a <p> nested in its <blockquote>) are artifacts. Scan capped at
+@@ -187,7 +187,7 @@ def baseline(filecontent: HtmlInput) -> tuple[_Element, str, int]:
+     if tree is None:
+         return Element("body"), "", 0
+     if isinstance(filecontent, HtmlElement):
+-        tree = copy(tree)  # basic_cleaning below mutates the tree
++        tree = copy_tree(tree)  # basic_cleaning below mutates the tree
+ 
+     # scrape from embedded JSON: full-text properties first, teaser descriptions kept for
+     # later. dedupe: pages often embed the same JSON-LD block twice (theme + SEO plugin)
+@@ -231,7 +231,7 @@ def baseline(filecontent: HtmlInput) -> tuple[_Element, str, int]:
+     body_elem = tree.find(".//body")
+     if body_elem is not None:
+         p_elem = SubElement(postbody, "p")
+-        # strip control chars lxml rejects in .text (element inputs skip load_html's cleaning)
++        # strip control chars lxml rejects in .text
+         p_elem.text = remove_control_characters("\n".join(text for e in body_elem.itertext() if (text := trim(e))))
+         if not teaser or len(p_elem.text) >= teaser[2]:
+             return postbody, p_elem.text, len(p_elem.text)
+@@ -293,7 +293,7 @@ def html2txt(content: HtmlInput, clean: bool = True) -> str:
+     if tree is None:
+         return ""
+     if isinstance(content, HtmlElement):
+-        tree = copy(tree)  # the steps below modify the tree
++        tree = copy_tree(tree)  # the steps below modify the tree
+     body = tree.find(".//body")
+     if body is None:
+         # a caller-supplied element without <body> is itself the content; a parsed
+diff --git a/trafilatura/core.py b/trafilatura/core.py
+index cf9c77f7e1b8101f8384156a2ecbdab795458818..dfecf76c078f905de9cab52437abd46260a9d5f1 100644
+--- a/trafilatura/core.py
++++ b/trafilatura/core.py
+@@ -31,6 +31,7 @@ from .utils import (
+     LANGID_FLAG,
+     HtmlInput,
+     check_html_lang,
++    copy_tree,
+     language_classifier,
+     language_filter,
+     load_html,
+@@ -398,7 +399,7 @@ def bare_extraction(
+             LOGGER.error("empty HTML tree: %s", url)
+             raise ValueError
+         if tree is filecontent:
+-            tree = copy(tree)
++            tree = copy_tree(tree)
+ 
+         # quick and dirty HTML lang check
+         if options.lang and (options.fast or not LANGID_FLAG):
+diff --git a/trafilatura/utils.py b/trafilatura/utils.py
+index e8c95ac1551c282cc879872be45d096d6824635e..babaa07694323fde11d42e07143052e336ea854a 100644
+--- a/trafilatura/utils.py
++++ b/trafilatura/utils.py
+@@ -9,8 +9,10 @@ import re
+ import sys
+ import zlib
+ from collections.abc import Callable, Iterable, Iterator, Mapping
++from contextlib import suppress
++from copy import copy
+ from functools import lru_cache
+-from itertools import islice
++from itertools import chain, islice
+ from typing import TYPE_CHECKING, Any, Literal, TypeAlias, cast
+ from unicodedata import normalize
+ 
+@@ -55,7 +57,7 @@ except ImportError:
+ 
+ from charset_normalizer import from_bytes
+ from courlan import fix_relative_urls, get_base_url
+-from lxml.etree import ElementDefaultClassLookup, _Element
++from lxml.etree import Comment, ElementDefaultClassLookup, ProcessingInstruction, XPath, _Element, strip_tags
+ from lxml.html import HtmlComment, HtmlElement, HtmlEntity, HTMLParser, HtmlProcessingInstruction, fromstring
+ 
+ # response types
+@@ -305,11 +307,16 @@ def is_dubious_html(beginning: str) -> bool:
+     return "html" not in beginning
+ 
+ 
++def _has_invalid_chars(text: str, data: bytes) -> bool:
++    "Look for INVALID_XML_CHARS in a text and its ASCII-encoded form, much faster than the regex."
++    return len(data.translate(None, _INVALID_XML_BYTES)) != len(data) or any(c in text for c in _INVALID_XML_NONASCII)
++
++
+ def repair_faulty_html(htmlstring: str, beginning: str) -> str:
+     "Repair faulty HTML strings to make then palatable for libxml2."
+     # the invalid characters and char refs are ASCII, "replace" keeps their positions
+     data = htmlstring.encode("ascii", "replace")
+-    if len(data.translate(None, _INVALID_XML_BYTES)) != len(data) or any(c in htmlstring for c in _INVALID_XML_NONASCII):
++    if _has_invalid_chars(htmlstring, data):
+         htmlstring = INVALID_XML_CHARS.sub("", htmlstring)
+         data = htmlstring.encode("ascii", "replace")
+     if _INVALID_XML_CHARREFS_BYTES.search(data):
+@@ -423,6 +430,39 @@ def load_html(htmlobject: HtmlInput, max_size: int | None = None) -> HtmlElement
+     return tree
+ 
+ 
++ALL_ATTRIBUTES_XPATH = XPath(".//@*", smart_strings=False)
++
++
++def copy_tree(tree: HtmlElement) -> HtmlElement:
++    """Copy a tree supplied by the caller and bring it in line with the output of load_html():
++    no comments, no processing instructions and no invalid XML characters."""
++    tree = copy(tree)
++    has_extra_nodes = next(tree.iter(Comment, ProcessingInstruction), None) is not None
++    if has_extra_nodes:
++        strip_tags(tree, Comment, ProcessingInstruction)  # keeps the tails
++    # single check on all text and attribute values
++    content = "".join(chain(tree.itertext(), ALL_ATTRIBUTES_XPATH(tree)))
++    has_invalid_chars = _has_invalid_chars(content, content.encode("ascii", "replace"))
++    if not has_extra_nodes and not has_invalid_chars:
++        return tree
++    for elem in tree.iter():
++        # also after strip_tags() alone: it leaves adjacent text nodes, which XPath text() sees
++        # as separate strings, writing the text back merges them
++        if elem.tail:
++            elem.tail = INVALID_XML_CHARS.sub("", elem.tail) or None
++        if not isinstance(elem.tag, str):  # entity: read-only text, no attributes
++            continue
++        if elem.text:
++            elem.text = INVALID_XML_CHARS.sub("", elem.text) or None
++        if has_invalid_chars:
++            for name, value in elem.items():
++                if INVALID_XML_CHARS.search(value):
++                    # lxml refuses to write to an attribute whose name is invalid as well
++                    with suppress(ValueError):
++                        elem.set(name, INVALID_XML_CHARS.sub("", value))
++    return tree
++
++
+ def safe_base_url(url: str) -> str:
+     "Get the base URL, empty string if malformed."
+     try:

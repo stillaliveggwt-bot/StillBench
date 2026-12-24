@@ -1,0 +1,36 @@
+{
+ "task": "ekzhu__datasketch-375",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:0166dbc8120008990c37327d38cfd87ddb62b6f76760718837fdc5b685624b9f",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:34:19Z",
+ "seconds": 78.0,
+ "exit": 0,
+ "turns": 10,
+ "commands": 9,
+ "tokens": {
+  "input": 17878,
+  "cache_read": 92135,
+  "cache_write": 0,
+  "output": 2129
+ },
+ "cost": 0.265,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 6206,
+ "reply": "Fixed the MinHash GPU benchmark to validate positive integer arguments, propagate unexpected warmup and measurement errors, and report `NaN` only when the required GPU is unavailable.\n\nAdded regression tests and made Matplotlib optional for non-plotting runs.\n\nVerified the reported command now exits with a clear error. Tests: 53 passed, 2 skipped.",
+ "error": null
+}

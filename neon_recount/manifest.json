@@ -1,0 +1,1202 @@
+[
+ {
+  "round": 1,
+  "number": 1,
+  "model": "X",
+  "task_id": "msoffcrypto-tool-117",
+  "task": "../tasks/msoffcrypto-tool-117/task.json",
+  "check1": "../exam/r1/01-opus/try1/g1/runs/check-8eebb6a7.tar.gz",
+  "check2": "../exam/r1/01-opus/try1/g2/runs/check-c6a9a916.tar.gz",
+  "patch": "../exam/r1/01-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 1,
+  "model": "Y",
+  "task_id": "msoffcrypto-tool-117",
+  "task": "../tasks/msoffcrypto-tool-117/task.json",
+  "check1": "../exam/r1/01-astra/try1/g1/runs/check-e6422d90.tar.gz",
+  "check2": "../exam/r1/01-astra/try1/g2/runs/check-2d4e4bef.tar.gz",
+  "patch": "../exam/r1/01-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 2,
+  "model": "X",
+  "task_id": "powertools-lambda-python-8914",
+  "task": "../tasks/powertools-lambda-python-8914/task.json",
+  "check1": "../exam/r1/02-opus/try1/g1/runs/check-c1a1984a.tar.gz",
+  "check2": "../exam/r1/02-opus/try1/g2/runs/check-f17b929b.tar.gz",
+  "patch": "../exam/r1/02-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 2,
+  "model": "Y",
+  "task_id": "powertools-lambda-python-8914",
+  "task": "../tasks/powertools-lambda-python-8914/task.json",
+  "check1": "../exam/r1/02-astra/try1/g1/runs/check-37278b9a.tar.gz",
+  "check2": "../exam/r1/02-astra/try1/g2/runs/check-c09e8f83.tar.gz",
+  "patch": "../exam/r1/02-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 3,
+  "model": "X",
+  "task_id": "trafilatura-1149",
+  "task": "../tasks/trafilatura-1149/task.json",
+  "check1": "../exam/r1/03-opus/try1/g1/runs/check-85d8cbdf.tar.gz",
+  "check2": "../exam/r1/03-opus/try1/g2/runs/check-aeb8b9e1.tar.gz",
+  "patch": "../exam/r1/03-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 3,
+  "model": "Y",
+  "task_id": "trafilatura-1149",
+  "task": "../tasks/trafilatura-1149/task.json",
+  "check1": "../exam/r1/03-astra/try1/g1/runs/check-81cd3474.tar.gz",
+  "check2": "../exam/r1/03-astra/try1/g2/runs/check-5c58fc1a.tar.gz",
+  "patch": "../exam/r1/03-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 4,
+  "model": "X",
+  "task_id": "phoenix-17623",
+  "task": "../tasks/phoenix-17623/task.json",
+  "check1": "../exam/r1/04-opus/try1/g1/runs/check-e15fe085.tar.gz",
+  "check2": "../exam/r1/04-opus/try1/g2/runs/check-705bc5d9.tar.gz",
+  "patch": "../exam/r1/04-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 4,
+  "model": "Y",
+  "task_id": "phoenix-17623",
+  "task": "../tasks/phoenix-17623/task.json",
+  "check1": "../exam/r1/04-astra/try1/g1/runs/check-10efbb23.tar.gz",
+  "check2": "../exam/r1/04-astra/try1/g2/runs/check-aa33eb2b.tar.gz",
+  "patch": "../exam/r1/04-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 5,
+  "model": "X",
+  "task_id": "mdutils-176",
+  "task": "../tasks/mdutils-176/task.json",
+  "check1": "../exam/r1/05-opus/try1/g1/runs/check-7173dc1a.tar.gz",
+  "check2": "../exam/r1/05-opus/try1/g2/runs/check-b72841ad.tar.gz",
+  "patch": "../exam/r1/05-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 5,
+  "model": "Y",
+  "task_id": "mdutils-176",
+  "task": "../tasks/mdutils-176/task.json",
+  "check1": "../exam/r1/05-astra/try1/g1/runs/check-30452ee6.tar.gz",
+  "check2": "../exam/r1/05-astra/try1/g2/runs/check-55927e74.tar.gz",
+  "patch": "../exam/r1/05-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 6,
+  "model": "X",
+  "task_id": "json-rpc-200",
+  "task": "../tasks/json-rpc-200/task.json",
+  "check1": "../exam/r1/06-opus/try1/g1/runs/check-3ccd8358.tar.gz",
+  "check2": "../exam/r1/06-opus/try1/g2/runs/check-961bb06b.tar.gz",
+  "patch": "../exam/r1/06-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 6,
+  "model": "Y",
+  "task_id": "json-rpc-200",
+  "task": "../tasks/json-rpc-200/task.json",
+  "check1": "../exam/r1/06-astra/try1/g1/runs/check-bf2d8bf5.tar.gz",
+  "check2": "../exam/r1/06-astra/try1/g2/runs/check-7e1e4c2a.tar.gz",
+  "patch": "../exam/r1/06-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 7,
+  "model": "X",
+  "task_id": "harness-sdk-6538",
+  "task": "../tasks/harness-sdk-6538/task.json",
+  "check1": "../exam/r1/07-opus/try1/g1/runs/check-21183605.tar.gz",
+  "check2": "../exam/r1/07-opus/try1/g2/runs/check-35051cdc.tar.gz",
+  "patch": "../exam/r1/07-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 7,
+  "model": "Y",
+  "task_id": "harness-sdk-6538",
+  "task": "../tasks/harness-sdk-6538/task.json",
+  "check1": "../exam/r1/07-astra/try1/g1/runs/check-3a794df5.tar.gz",
+  "check2": "../exam/r1/07-astra/try1/g2/runs/check-4f42383b.tar.gz",
+  "patch": "../exam/r1/07-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 8,
+  "model": "X",
+  "task_id": "python-sdk-4046",
+  "task": "../tasks/python-sdk-4046/task.json",
+  "check1": "../exam/r1/08-opus/try1/g1/runs/check-30db8aed.tar.gz",
+  "check2": "../exam/r1/08-opus/try1/g2/runs/check-7b1df6a7.tar.gz",
+  "patch": "../exam/r1/08-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 8,
+  "model": "Y",
+  "task_id": "python-sdk-4046",
+  "task": "../tasks/python-sdk-4046/task.json",
+  "check1": "../exam/r1/08-astra/try1/g1/runs/check-f97751d8.tar.gz",
+  "check2": "../exam/r1/08-astra/try1/g2/runs/check-b223a1eb.tar.gz",
+  "patch": "../exam/r1/08-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 9,
+  "model": "X",
+  "task_id": "harness-sdk-7030",
+  "task": "../tasks/harness-sdk-7030/task.json",
+  "check1": "../exam/r1/09-opus/try1/g1/runs/check-22a67541.tar.gz",
+  "check2": "../exam/r1/09-opus/try1/g2/runs/check-4fd91eee.tar.gz",
+  "patch": "../exam/r1/09-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 9,
+  "model": "Y",
+  "task_id": "harness-sdk-7030",
+  "task": "../tasks/harness-sdk-7030/task.json",
+  "check1": "../exam/r1/09-astra/try1/g1/runs/check-06fa8ed3.tar.gz",
+  "check2": "../exam/r1/09-astra/try1/g2/runs/check-6076897e.tar.gz",
+  "patch": "../exam/r1/09-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 10,
+  "model": "X",
+  "task_id": "python-discovery-236",
+  "task": "../tasks/python-discovery-236/task.json",
+  "check1": "../exam/r1/10-opus/try1/g1/runs/check-be2f29d8.tar.gz",
+  "check2": "../exam/r1/10-opus/try1/g2/runs/check-b51a6c3c.tar.gz",
+  "patch": "../exam/r1/10-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 10,
+  "model": "Y",
+  "task_id": "python-discovery-236",
+  "task": "../tasks/python-discovery-236/task.json",
+  "check1": "../exam/r1/10-astra/try1/g1/runs/check-a52f43bf.tar.gz",
+  "check2": "../exam/r1/10-astra/try1/g2/runs/check-02e0803e.tar.gz",
+  "patch": "../exam/r1/10-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 11,
+  "model": "X",
+  "task_id": "agent-framework-9968",
+  "task": "../tasks/agent-framework-9968/task.json",
+  "check1": "../exam/r1/11-opus/try1/g1/runs/check-431cb17c.tar.gz",
+  "check2": "../exam/r1/11-opus/try1/g2/runs/check-20797114.tar.gz",
+  "patch": "../exam/r1/11-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 11,
+  "model": "Y",
+  "task_id": "agent-framework-9968",
+  "task": "../tasks/agent-framework-9968/task.json",
+  "check1": "../exam/r1/11-astra/try1/g1/runs/check-bba64db6.tar.gz",
+  "check2": "../exam/r1/11-astra/try1/g2/runs/check-db0efbc6.tar.gz",
+  "patch": "../exam/r1/11-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 12,
+  "model": "X",
+  "task_id": "powertools-lambda-python-8839",
+  "task": "../tasks/powertools-lambda-python-8839/task.json",
+  "check1": "../exam/r1/12-opus/try1/g1/runs/check-8b0b2b1b.tar.gz",
+  "check2": "../exam/r1/12-opus/try1/g2/runs/check-81a5ee11.tar.gz",
+  "patch": "../exam/r1/12-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 12,
+  "model": "Y",
+  "task_id": "powertools-lambda-python-8839",
+  "task": "../tasks/powertools-lambda-python-8839/task.json",
+  "check1": "../exam/r1/12-astra/try1/g1/runs/check-25311e38.tar.gz",
+  "check2": "../exam/r1/12-astra/try1/g2/runs/check-c50b5d08.tar.gz",
+  "patch": "../exam/r1/12-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 13,
+  "model": "X",
+  "task_id": "langchain-41820",
+  "task": "../tasks/langchain-41820/task.json",
+  "check1": "../exam/r1/13-opus/try1/g1/runs/check-000289c3.tar.gz",
+  "check2": "../exam/r1/13-opus/try1/g2/runs/check-f89f09be.tar.gz",
+  "patch": "../exam/r1/13-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 13,
+  "model": "Y",
+  "task_id": "langchain-41820",
+  "task": "../tasks/langchain-41820/task.json",
+  "check1": "../exam/r1/13-astra/try1/g1/runs/check-b85e3961.tar.gz",
+  "check2": "../exam/r1/13-astra/try1/g2/runs/check-c88f1a62.tar.gz",
+  "patch": "../exam/r1/13-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 14,
+  "model": "X",
+  "task_id": "powertools-lambda-python-8851",
+  "task": "../tasks/powertools-lambda-python-8851/task.json",
+  "check1": "../exam/r1/14-opus/try1/g1/runs/check-dd9bda34.tar.gz",
+  "check2": "../exam/r1/14-opus/try1/g2/runs/check-99970d97.tar.gz",
+  "patch": "../exam/r1/14-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 14,
+  "model": "Y",
+  "task_id": "powertools-lambda-python-8851",
+  "task": "../tasks/powertools-lambda-python-8851/task.json",
+  "check1": "../exam/r1/14-astra/try1/g1/runs/check-57ff88ab.tar.gz",
+  "check2": "../exam/r1/14-astra/try1/g2/runs/check-abe00468.tar.gz",
+  "patch": "../exam/r1/14-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 15,
+  "model": "X",
+  "task_id": "a2a-python-1466",
+  "task": "../tasks/a2a-python-1466/task.json",
+  "check1": "../exam/r1/15-opus/try1/g1/runs/check-ed6d48eb.tar.gz",
+  "check2": "../exam/r1/15-opus/try1/g2/runs/check-935552d2.tar.gz",
+  "patch": "../exam/r1/15-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 15,
+  "model": "Y",
+  "task_id": "a2a-python-1466",
+  "task": "../tasks/a2a-python-1466/task.json",
+  "check1": "../exam/r1/15-astra/try1/g1/runs/check-ce9a85eb.tar.gz",
+  "check2": "../exam/r1/15-astra/try1/g2/runs/check-6a9a8201.tar.gz",
+  "patch": "../exam/r1/15-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 16,
+  "model": "X",
+  "task_id": "python-sdk-4031",
+  "task": "../tasks/python-sdk-4031/task.json",
+  "check1": "../exam/r1/16-opus/try1/g1/runs/check-a1c6cba1.tar.gz",
+  "check2": "../exam/r1/16-opus/try1/g2/runs/check-215ddf99.tar.gz",
+  "patch": "../exam/r1/16-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 16,
+  "model": "Y",
+  "task_id": "python-sdk-4031",
+  "task": "../tasks/python-sdk-4031/task.json",
+  "check1": "../exam/r1/16-astra/try1/g1/runs/check-2e6d98d4.tar.gz",
+  "check2": "../exam/r1/16-astra/try1/g2/runs/check-adcbd0b6.tar.gz",
+  "patch": "../exam/r1/16-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 17,
+  "model": "X",
+  "task_id": "python-sdk-331",
+  "task": "../tasks/python-sdk-331/task.json",
+  "check1": "../exam/r1/17-opus/try1/g1/runs/check-7b0a1d2e.tar.gz",
+  "check2": "../exam/r1/17-opus/try1/g2/runs/check-45a98afa.tar.gz",
+  "patch": "../exam/r1/17-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 17,
+  "model": "Y",
+  "task_id": "python-sdk-331",
+  "task": "../tasks/python-sdk-331/task.json",
+  "check1": "../exam/r1/17-astra/try1/g1/runs/check-c4af0090.tar.gz",
+  "check2": "../exam/r1/17-astra/try1/g2/runs/check-83696c90.tar.gz",
+  "patch": "../exam/r1/17-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 18,
+  "model": "X",
+  "task_id": "python-slack-sdk-2090",
+  "task": "../tasks/python-slack-sdk-2090/task.json",
+  "check1": "../exam/r1/18-opus/try1/g1/runs/check-c6617cae.tar.gz",
+  "check2": "../exam/r1/18-opus/try1/g2/runs/check-e256fad3.tar.gz",
+  "patch": "../exam/r1/18-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 18,
+  "model": "Y",
+  "task_id": "python-slack-sdk-2090",
+  "task": "../tasks/python-slack-sdk-2090/task.json",
+  "check1": "../exam/r1/18-astra/try1/g1/runs/check-0f178f61.tar.gz",
+  "check2": "../exam/r1/18-astra/try1/g2/runs/check-d5d65362.tar.gz",
+  "patch": "../exam/r1/18-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 19,
+  "model": "X",
+  "task_id": "agents-8974",
+  "task": "../tasks/agents-8974/task.json",
+  "check1": "../exam/r1/19-opus/try1/g1/runs/check-e1740f0e.tar.gz",
+  "check2": "../exam/r1/19-opus/try1/g2/runs/check-459e424f.tar.gz",
+  "patch": "../exam/r1/19-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 19,
+  "model": "Y",
+  "task_id": "agents-8974",
+  "task": "../tasks/agents-8974/task.json",
+  "check1": "../exam/r1/19-astra/try1/g1/runs/check-7ad35e20.tar.gz",
+  "check2": "../exam/r1/19-astra/try1/g2/runs/check-c29f4031.tar.gz",
+  "patch": "../exam/r1/19-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 20,
+  "model": "X",
+  "task_id": "griffe-516",
+  "task": "../tasks/griffe-516/task.json",
+  "check1": "../exam/r1/20-opus/try1/g1/runs/check-eb00b2f9.tar.gz",
+  "check2": "../exam/r1/20-opus/try1/g2/runs/check-6b783e5e.tar.gz",
+  "patch": "../exam/r1/20-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 20,
+  "model": "Y",
+  "task_id": "griffe-516",
+  "task": "../tasks/griffe-516/task.json",
+  "check1": "../exam/r1/20-astra/try1/g1/runs/check-016653dd.tar.gz",
+  "check2": "../exam/r1/20-astra/try1/g2/runs/check-9a99ea39.tar.gz",
+  "patch": "../exam/r1/20-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 21,
+  "model": "X",
+  "task_id": "datasketch-375",
+  "task": "../tasks/datasketch-375/task.json",
+  "check1": "../exam/r1/21-opus/try1/g1/runs/check-7ffbdcc0.tar.gz",
+  "check2": "../exam/r1/21-opus/try1/g2/runs/check-c17190e8.tar.gz",
+  "patch": "../exam/r1/21-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 21,
+  "model": "Y",
+  "task_id": "datasketch-375",
+  "task": "../tasks/datasketch-375/task.json",
+  "check1": "../exam/r1/21-astra/try1/g1/runs/check-456b12c2.tar.gz",
+  "check2": "../exam/r1/21-astra/try1/g2/runs/check-49dbe3b5.tar.gz",
+  "patch": "../exam/r1/21-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 22,
+  "model": "X",
+  "task_id": "openinference-4617",
+  "task": "../tasks/openinference-4617/task.json",
+  "check1": "../exam/r1/22-opus/try1/g1/runs/check-fb3c0420.tar.gz",
+  "check2": "../exam/r1/22-opus/try1/g2/runs/check-e6e41ca8.tar.gz",
+  "patch": "../exam/r1/22-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 22,
+  "model": "Y",
+  "task_id": "openinference-4617",
+  "task": "../tasks/openinference-4617/task.json",
+  "check1": "../exam/r1/22-astra/try1/g1/runs/check-5961c15e.tar.gz",
+  "check2": "../exam/r1/22-astra/try1/g2/runs/check-0fc18e25.tar.gz",
+  "patch": "../exam/r1/22-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 23,
+  "model": "X",
+  "task_id": "msoffcrypto-tool-110",
+  "task": "../tasks/msoffcrypto-tool-110/task.json",
+  "check1": "../exam/r1/23-opus/try1/g1/runs/check-a4ff889c.tar.gz",
+  "check2": "../exam/r1/23-opus/try1/g2/runs/check-355761b4.tar.gz",
+  "patch": "../exam/r1/23-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 23,
+  "model": "Y",
+  "task_id": "msoffcrypto-tool-110",
+  "task": "../tasks/msoffcrypto-tool-110/task.json",
+  "check1": "../exam/r1/23-astra/try1/g1/runs/check-fc178db4.tar.gz",
+  "check2": "../exam/r1/23-astra/try1/g2/runs/check-f1fc8405.tar.gz",
+  "patch": "../exam/r1/23-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 24,
+  "model": "X",
+  "task_id": "pip-licenses-466",
+  "task": "../tasks/pip-licenses-466/task.json",
+  "check1": "../exam/r1/24-opus/try1/g1/runs/check-61a7367a.tar.gz",
+  "check2": "../exam/r1/24-opus/try1/g2/runs/check-c0a96107.tar.gz",
+  "patch": "../exam/r1/24-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 24,
+  "model": "Y",
+  "task_id": "pip-licenses-466",
+  "task": "../tasks/pip-licenses-466/task.json",
+  "check1": "../exam/r1/24-astra/try1/g1/runs/check-f434ddea.tar.gz",
+  "check2": "../exam/r1/24-astra/try1/g2/runs/check-23ef981b.tar.gz",
+  "patch": "../exam/r1/24-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 25,
+  "model": "X",
+  "task_id": "trafilatura-1164",
+  "task": "../tasks/trafilatura-1164/task.json",
+  "check1": "../exam/r1/25-opus/try1/g1/runs/check-be018c70.tar.gz",
+  "check2": "../exam/r1/25-opus/try1/g2/runs/check-35967a75.tar.gz",
+  "patch": "../exam/r1/25-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 25,
+  "model": "Y",
+  "task_id": "trafilatura-1164",
+  "task": "../tasks/trafilatura-1164/task.json",
+  "check1": "../exam/r1/25-astra/try1/g1/runs/check-78dffb75.tar.gz",
+  "check2": "../exam/r1/25-astra/try1/g2/runs/check-436a47a8.tar.gz",
+  "patch": "../exam/r1/25-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 26,
+  "model": "X",
+  "task_id": "agent-framework-10003",
+  "task": "../tasks/agent-framework-10003/task.json",
+  "check1": "../exam/r1/26-opus/try1/g1/runs/check-6b8f7c1a.tar.gz",
+  "check2": "../exam/r1/26-opus/try1/g2/runs/check-e6a49b6b.tar.gz",
+  "patch": "../exam/r1/26-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 26,
+  "model": "Y",
+  "task_id": "agent-framework-10003",
+  "task": "../tasks/agent-framework-10003/task.json",
+  "check1": "../exam/r1/26-astra/try1/g1/runs/check-25b6784b.tar.gz",
+  "check2": "../exam/r1/26-astra/try1/g2/runs/check-772978f3.tar.gz",
+  "patch": "../exam/r1/26-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 27,
+  "model": "X",
+  "task_id": "openinference-4495",
+  "task": "../tasks/openinference-4495/task.json",
+  "check1": "../exam/r1/27-opus/try1/g1/runs/check-22c611e5.tar.gz",
+  "check2": "../exam/r1/27-opus/try1/g2/runs/check-bae9bdbe.tar.gz",
+  "patch": "../exam/r1/27-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 27,
+  "model": "Y",
+  "task_id": "openinference-4495",
+  "task": "../tasks/openinference-4495/task.json",
+  "check1": "../exam/r1/27-astra/try1/g1/runs/check-bae86fc9.tar.gz",
+  "check2": "../exam/r1/27-astra/try1/g2/runs/check-8465c787.tar.gz",
+  "patch": "../exam/r1/27-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 28,
+  "model": "X",
+  "task_id": "tox-4688",
+  "task": "../tasks/tox-4688/task.json",
+  "check1": "../exam/r1/28-opus/try1/g1/runs/check-bc0349fc.tar.gz",
+  "check2": "../exam/r1/28-opus/try1/g2/runs/check-dad8bd78.tar.gz",
+  "patch": "../exam/r1/28-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 28,
+  "model": "Y",
+  "task_id": "tox-4688",
+  "task": "../tasks/tox-4688/task.json",
+  "check1": "../exam/r1/28-astra/try1/g1/runs/check-5e77735d.tar.gz",
+  "check2": "../exam/r1/28-astra/try1/g2/runs/check-07608b39.tar.gz",
+  "patch": "../exam/r1/28-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 29,
+  "model": "X",
+  "task_id": "jusText-96",
+  "task": "../tasks/jusText-96/task.json",
+  "check1": "../exam/r1/29-opus/try1/g1/runs/check-66b3cdad.tar.gz",
+  "check2": "../exam/r1/29-opus/try1/g2/runs/check-1590bffb.tar.gz",
+  "patch": "../exam/r1/29-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 29,
+  "model": "Y",
+  "task_id": "jusText-96",
+  "task": "../tasks/jusText-96/task.json",
+  "check1": "../exam/r1/29-astra/try1/g1/runs/check-da0dee70.tar.gz",
+  "check2": "../exam/r1/29-astra/try1/g2/runs/check-44e7113a.tar.gz",
+  "patch": "../exam/r1/29-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 30,
+  "model": "X",
+  "task_id": "openinference-4457",
+  "task": "../tasks/openinference-4457/task.json",
+  "check1": "../exam/r1/30-opus/try1/g1/runs/check-7b190d17.tar.gz",
+  "check2": "../exam/r1/30-opus/try1/g2/runs/check-159a3f88.tar.gz",
+  "patch": "../exam/r1/30-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 30,
+  "model": "Y",
+  "task_id": "openinference-4457",
+  "task": "../tasks/openinference-4457/task.json",
+  "check1": "../exam/r1/30-astra/try1/g1/runs/check-bdeed79f.tar.gz",
+  "check2": "../exam/r1/30-astra/try1/g2/runs/check-f6afd395.tar.gz",
+  "patch": "../exam/r1/30-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 31,
+  "model": "X",
+  "task_id": "python-genai-3281",
+  "task": "../tasks/python-genai-3281/task.json",
+  "check1": "../exam/r1/31-opus/try1/g1/runs/check-ca4b5ab2.tar.gz",
+  "check2": "../exam/r1/31-opus/try1/g2/runs/check-554ae804.tar.gz",
+  "patch": "../exam/r1/31-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 31,
+  "model": "Y",
+  "task_id": "python-genai-3281",
+  "task": "../tasks/python-genai-3281/task.json",
+  "check1": "../exam/r1/31-astra/try1/g1/runs/check-fc985a7c.tar.gz",
+  "check2": "../exam/r1/31-astra/try1/g2/runs/check-d186c232.tar.gz",
+  "patch": "../exam/r1/31-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 32,
+  "model": "X",
+  "task_id": "python-genai-3416",
+  "task": "../tasks/python-genai-3416/task.json",
+  "check1": "../exam/r1/32-opus/try1/g1/runs/check-8318acbd.tar.gz",
+  "check2": "../exam/r1/32-opus/try1/g2/runs/check-b201170f.tar.gz",
+  "patch": "../exam/r1/32-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 32,
+  "model": "Y",
+  "task_id": "python-genai-3416",
+  "task": "../tasks/python-genai-3416/task.json",
+  "check1": "../exam/r1/32-astra/try1/g1/runs/check-714b07b2.tar.gz",
+  "check2": "../exam/r1/32-astra/try1/g2/runs/check-7b516051.tar.gz",
+  "patch": "../exam/r1/32-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 33,
+  "model": "X",
+  "task_id": "anyio-1550",
+  "task": "../tasks/anyio-1550/task.json",
+  "check1": "../exam/r1/33-opus/try1/g1/runs/check-daa82838.tar.gz",
+  "check2": "../exam/r1/33-opus/try1/g2/runs/check-c72e2741.tar.gz",
+  "patch": "../exam/r1/33-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 33,
+  "model": "Y",
+  "task_id": "anyio-1550",
+  "task": "../tasks/anyio-1550/task.json",
+  "check1": "../exam/r1/33-astra/try1/g1/runs/check-63e81566.tar.gz",
+  "check2": "../exam/r1/33-astra/try1/g2/runs/check-018ce1d1.tar.gz",
+  "patch": "../exam/r1/33-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 34,
+  "model": "X",
+  "task_id": "a2a-python-1587",
+  "task": "../tasks/a2a-python-1587/task.json",
+  "check1": "../exam/r1/34-opus/try1/g1/runs/check-8169ba6a.tar.gz",
+  "check2": "../exam/r1/34-opus/try1/g2/runs/check-2d9f82e4.tar.gz",
+  "patch": "../exam/r1/34-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 34,
+  "model": "Y",
+  "task_id": "a2a-python-1587",
+  "task": "../tasks/a2a-python-1587/task.json",
+  "check1": "../exam/r1/34-astra/try1/g1/runs/check-f0a3c685.tar.gz",
+  "check2": "../exam/r1/34-astra/try1/g2/runs/check-2368451e.tar.gz",
+  "patch": "../exam/r1/34-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 35,
+  "model": "X",
+  "task_id": "python-discovery-227",
+  "task": "../tasks/python-discovery-227/task.json",
+  "check1": "../exam/r1/35-opus/try1/g1/runs/check-e7e5687c.tar.gz",
+  "check2": "../exam/r1/35-opus/try1/g2/runs/check-edb1d891.tar.gz",
+  "patch": "../exam/r1/35-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 35,
+  "model": "Y",
+  "task_id": "python-discovery-227",
+  "task": "../tasks/python-discovery-227/task.json",
+  "check1": "../exam/r1/35-astra/try1/g1/runs/check-1f45bcc2.tar.gz",
+  "check2": "../exam/r1/35-astra/try1/g2/runs/check-9a8bc653.tar.gz",
+  "patch": "../exam/r1/35-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 36,
+  "model": "X",
+  "task_id": "a2a-python-1518",
+  "task": "../tasks/a2a-python-1518/task.json",
+  "check1": "../exam/r1/36-opus/try1/g1/runs/check-0940f331.tar.gz",
+  "check2": "../exam/r1/36-opus/try1/g2/runs/check-144110c6.tar.gz",
+  "patch": "../exam/r1/36-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 36,
+  "model": "Y",
+  "task_id": "a2a-python-1518",
+  "task": "../tasks/a2a-python-1518/task.json",
+  "check1": "../exam/r1/36-astra/try1/g1/runs/check-d1cefbcf.tar.gz",
+  "check2": "../exam/r1/36-astra/try1/g2/runs/check-0d738f4b.tar.gz",
+  "patch": "../exam/r1/36-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 37,
+  "model": "X",
+  "task_id": "tox-4696",
+  "task": "../tasks/tox-4696/task.json",
+  "check1": "../exam/r1/37-opus/try1/g1/runs/check-65738125.tar.gz",
+  "check2": "../exam/r1/37-opus/try1/g2/runs/check-f48656c4.tar.gz",
+  "patch": "../exam/r1/37-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 37,
+  "model": "Y",
+  "task_id": "tox-4696",
+  "task": "../tasks/tox-4696/task.json",
+  "check1": "../exam/r1/37-astra/try1/g1/runs/check-51ffa564.tar.gz",
+  "check2": "../exam/r1/37-astra/try1/g2/runs/check-ba432778.tar.gz",
+  "patch": "../exam/r1/37-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 38,
+  "model": "X",
+  "task_id": "posthog-python-1299",
+  "task": "../tasks/posthog-python-1299/task.json",
+  "check1": "../exam/r1/38-opus/try1/g1/runs/check-c2ce1ef0.tar.gz",
+  "check2": "../exam/r1/38-opus/try1/g2/runs/check-de609af1.tar.gz",
+  "patch": "../exam/r1/38-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 38,
+  "model": "Y",
+  "task_id": "posthog-python-1299",
+  "task": "../tasks/posthog-python-1299/task.json",
+  "check1": "../exam/r1/38-astra/try1/g1/runs/check-cc1cae31.tar.gz",
+  "check2": "../exam/r1/38-astra/try1/g2/runs/check-6e06d3f4.tar.gz",
+  "patch": "../exam/r1/38-astra/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 39,
+  "model": "X",
+  "task_id": "harness-sdk-5792",
+  "task": "../tasks/harness-sdk-5792/task.json",
+  "check1": "../exam/r1/39-opus/try1/g1/runs/check-f4ecb6d6.tar.gz",
+  "check2": "../exam/r1/39-opus/try1/g2/runs/check-cbc182ea.tar.gz",
+  "patch": "../exam/r1/39-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 39,
+  "model": "Y",
+  "task_id": "harness-sdk-5792",
+  "task": "../tasks/harness-sdk-5792/task.json",
+  "check1": "../exam/r1/39-astra/try2/g1/runs/check-6fb8166f.tar.gz",
+  "check2": "../exam/r1/39-astra/try2/g2/runs/check-306f5971.tar.gz",
+  "patch": "../exam/r1/39-astra/try2/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 40,
+  "model": "X",
+  "task_id": "strawberry-django-979",
+  "task": "../tasks/strawberry-django-979/task.json",
+  "check1": "../exam/r1/40-opus/try1/g1/runs/check-b27a6b14.tar.gz",
+  "check2": "../exam/r1/40-opus/try1/g2/runs/check-253c1fe4.tar.gz",
+  "patch": "../exam/r1/40-opus/try1/patch.diff"
+ },
+ {
+  "round": 1,
+  "number": 40,
+  "model": "Y",
+  "task_id": "strawberry-django-979",
+  "task": "../tasks/strawberry-django-979/task.json",
+  "check1": "../exam/r1/40-astra/try1/g1/runs/check-6297df2a.tar.gz",
+  "check2": "../exam/r1/40-astra/try1/g2/runs/check-0ad4426b.tar.gz",
+  "patch": "../exam/r1/40-astra/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 1,
+  "model": "X",
+  "task_id": "python-discovery-227",
+  "task": "../tasks/python-discovery-227/task.json",
+  "check1": "../exam/r2/01-opus/try1/g1/runs/check-67e7666e.tar.gz",
+  "check2": "../exam/r2/01-opus/try1/g2/runs/check-2e38adcf.tar.gz",
+  "patch": "../exam/r2/01-opus/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 1,
+  "model": "Y",
+  "task_id": "python-discovery-227",
+  "task": "../tasks/python-discovery-227/task.json",
+  "check1": "../exam/r2/01-astra/try1/g1/runs/check-7dfb7bae.tar.gz",
+  "check2": "../exam/r2/01-astra/try1/g2/runs/check-6db75b49.tar.gz",
+  "patch": "../exam/r2/01-astra/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 2,
+  "model": "X",
+  "task_id": "python-genai-3416",
+  "task": "../tasks/python-genai-3416/task.json",
+  "check1": "../exam/r2/02-opus/try1/g1/runs/check-47b68a26.tar.gz",
+  "check2": "../exam/r2/02-opus/try1/g2/runs/check-22db0728.tar.gz",
+  "patch": "../exam/r2/02-opus/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 2,
+  "model": "Y",
+  "task_id": "python-genai-3416",
+  "task": "../tasks/python-genai-3416/task.json",
+  "check1": "../exam/r2/02-astra/try1/g1/runs/check-299970f1.tar.gz",
+  "check2": "../exam/r2/02-astra/try1/g2/runs/check-eb60588b.tar.gz",
+  "patch": "../exam/r2/02-astra/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 3,
+  "model": "X",
+  "task_id": "harness-sdk-5792",
+  "task": "../tasks/harness-sdk-5792/task.json",
+  "check1": "../exam/r2/03-opus/try1/g1/runs/check-9f2fcb8c.tar.gz",
+  "check2": "../exam/r2/03-opus/try1/g2/runs/check-8da25564.tar.gz",
+  "patch": "../exam/r2/03-opus/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 3,
+  "model": "Y",
+  "task_id": "harness-sdk-5792",
+  "task": "../tasks/harness-sdk-5792/task.json",
+  "check1": "../exam/r2/03-astra/try1/g1/runs/check-ed387f2f.tar.gz",
+  "check2": "../exam/r2/03-astra/try1/g2/runs/check-faa22b00.tar.gz",
+  "patch": "../exam/r2/03-astra/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 4,
+  "model": "X",
+  "task_id": "anyio-1550",
+  "task": "../tasks/anyio-1550/task.json",
+  "check1": "../exam/r2/04-opus/try1/g1/runs/check-3ae7c457.tar.gz",
+  "check2": "../exam/r2/04-opus/try1/g2/runs/check-e1db6693.tar.gz",
+  "patch": "../exam/r2/04-opus/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 4,
+  "model": "Y",
+  "task_id": "anyio-1550",
+  "task": "../tasks/anyio-1550/task.json",
+  "check1": "../exam/r2/04-astra/try1/g1/runs/check-76300c21.tar.gz",
+  "check2": "../exam/r2/04-astra/try1/g2/runs/check-710c22b4.tar.gz",
+  "patch": "../exam/r2/04-astra/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 5,
+  "model": "X",
+  "task_id": "a2a-python-1587",
+  "task": "../tasks/a2a-python-1587/task.json",
+  "check1": "../exam/r2/05-opus/try1/g1/runs/check-eca4312b.tar.gz",
+  "check2": "../exam/r2/05-opus/try1/g2/runs/check-94079eb5.tar.gz",
+  "patch": "../exam/r2/05-opus/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 5,
+  "model": "Y",
+  "task_id": "a2a-python-1587",
+  "task": "../tasks/a2a-python-1587/task.json",
+  "check1": "../exam/r2/05-astra/try1/g1/runs/check-2bb866ed.tar.gz",
+  "check2": "../exam/r2/05-astra/try1/g2/runs/check-218f435a.tar.gz",
+  "patch": "../exam/r2/05-astra/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 6,
+  "model": "X",
+  "task_id": "python-genai-3281",
+  "task": "../tasks/python-genai-3281/task.json",
+  "check1": "../exam/r2/06-opus/try1/g1/runs/check-a78aa3a0.tar.gz",
+  "check2": "../exam/r2/06-opus/try1/g2/runs/check-dddaff05.tar.gz",
+  "patch": "../exam/r2/06-opus/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 6,
+  "model": "Y",
+  "task_id": "python-genai-3281",
+  "task": "../tasks/python-genai-3281/task.json",
+  "check1": "../exam/r2/06-astra/try1/g1/runs/check-53970f5f.tar.gz",
+  "check2": "../exam/r2/06-astra/try1/g2/runs/check-ce76f17f.tar.gz",
+  "patch": "../exam/r2/06-astra/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 7,
+  "model": "X",
+  "task_id": "a2a-python-1518",
+  "task": "../tasks/a2a-python-1518/task.json",
+  "check1": "../exam/r2/07-opus/try1/g1/runs/check-a090aaa2.tar.gz",
+  "check2": "../exam/r2/07-opus/try1/g2/runs/check-63a2879e.tar.gz",
+  "patch": "../exam/r2/07-opus/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 7,
+  "model": "Y",
+  "task_id": "a2a-python-1518",
+  "task": "../tasks/a2a-python-1518/task.json",
+  "check1": "../exam/r2/07-astra/try1/g1/runs/check-cd1e5e85.tar.gz",
+  "check2": "../exam/r2/07-astra/try1/g2/runs/check-32b95f08.tar.gz",
+  "patch": "../exam/r2/07-astra/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 8,
+  "model": "X",
+  "task_id": "strawberry-django-979",
+  "task": "../tasks/strawberry-django-979/task.json",
+  "check1": "../exam/r2/08-opus/try1/g1/runs/check-d8eea0da.tar.gz",
+  "check2": "../exam/r2/08-opus/try1/g2/runs/check-2f593a30.tar.gz",
+  "patch": "../exam/r2/08-opus/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 8,
+  "model": "Y",
+  "task_id": "strawberry-django-979",
+  "task": "../tasks/strawberry-django-979/task.json",
+  "check1": "../exam/r2/08-astra/try1/g1/runs/check-72d2fd64.tar.gz",
+  "check2": "../exam/r2/08-astra/try1/g2/runs/check-cbbf83bb.tar.gz",
+  "patch": "../exam/r2/08-astra/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 9,
+  "model": "X",
+  "task_id": "tox-4696",
+  "task": "../tasks/tox-4696/task.json",
+  "check1": "../exam/r2/09-opus/try1/g1/runs/check-5a958f3e.tar.gz",
+  "check2": "../exam/r2/09-opus/try1/g2/runs/check-d102fcd5.tar.gz",
+  "patch": "../exam/r2/09-opus/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 9,
+  "model": "Y",
+  "task_id": "tox-4696",
+  "task": "../tasks/tox-4696/task.json",
+  "check1": "../exam/r2/09-astra/try1/g1/runs/check-b28fe8e5.tar.gz",
+  "check2": "../exam/r2/09-astra/try1/g2/runs/check-46a020e7.tar.gz",
+  "patch": "../exam/r2/09-astra/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 10,
+  "model": "X",
+  "task_id": "posthog-python-1299",
+  "task": "../tasks/posthog-python-1299/task.json",
+  "check1": "../exam/r2/10-opus/try1/g1/runs/check-4403e91a.tar.gz",
+  "check2": "../exam/r2/10-opus/try1/g2/runs/check-471816f1.tar.gz",
+  "patch": "../exam/r2/10-opus/try1/patch.diff"
+ },
+ {
+  "round": 2,
+  "number": 10,
+  "model": "Y",
+  "task_id": "posthog-python-1299",
+  "task": "../tasks/posthog-python-1299/task.json",
+  "check1": "../exam/r2/10-astra/try1/g1/runs/check-b102c69e.tar.gz",
+  "check2": "../exam/r2/10-astra/try1/g2/runs/check-9fc33ad2.tar.gz",
+  "patch": "../exam/r2/10-astra/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 1,
+  "model": "X",
+  "task_id": "tox-4696",
+  "task": "../tasks/tox-4696/task.json",
+  "check1": "../exam/r3/01-opus/try1/g1/runs/check-53beeb35.tar.gz",
+  "check2": "../exam/r3/01-opus/try1/g2/runs/check-6f2a0bf0.tar.gz",
+  "patch": "../exam/r3/01-opus/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 1,
+  "model": "Y",
+  "task_id": "tox-4696",
+  "task": "../tasks/tox-4696/task.json",
+  "check1": "../exam/r3/01-astra/try1/g1/runs/check-25c189cd.tar.gz",
+  "check2": "../exam/r3/01-astra/try1/g2/runs/check-2d85c96b.tar.gz",
+  "patch": "../exam/r3/01-astra/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 2,
+  "model": "X",
+  "task_id": "anyio-1550",
+  "task": "../tasks/anyio-1550/task.json",
+  "check1": "../exam/r3/02-opus/try1/g1/runs/check-4a67ce8d.tar.gz",
+  "check2": "../exam/r3/02-opus/try1/g2/runs/check-c571be7c.tar.gz",
+  "patch": "../exam/r3/02-opus/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 2,
+  "model": "Y",
+  "task_id": "anyio-1550",
+  "task": "../tasks/anyio-1550/task.json",
+  "check1": "../exam/r3/02-astra/try1/g1/runs/check-85331ca9.tar.gz",
+  "check2": "../exam/r3/02-astra/try1/g2/runs/check-918c70e6.tar.gz",
+  "patch": "../exam/r3/02-astra/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 3,
+  "model": "X",
+  "task_id": "harness-sdk-5792",
+  "task": "../tasks/harness-sdk-5792/task.json",
+  "check1": "../exam/r3/03-opus/try1/g1/runs/check-843ad9fb.tar.gz",
+  "check2": "../exam/r3/03-opus/try1/g2/runs/check-71536090.tar.gz",
+  "patch": "../exam/r3/03-opus/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 3,
+  "model": "Y",
+  "task_id": "harness-sdk-5792",
+  "task": "../tasks/harness-sdk-5792/task.json",
+  "check1": "../exam/r3/03-astra/try1/g1/runs/check-67d2fd36.tar.gz",
+  "check2": "../exam/r3/03-astra/try1/g2/runs/check-76205162.tar.gz",
+  "patch": "../exam/r3/03-astra/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 4,
+  "model": "X",
+  "task_id": "strawberry-django-979",
+  "task": "../tasks/strawberry-django-979/task.json",
+  "check1": "../exam/r3/04-opus/try1/g1/runs/check-1e2ec870.tar.gz",
+  "check2": "../exam/r3/04-opus/try1/g2/runs/check-c8ca4787.tar.gz",
+  "patch": "../exam/r3/04-opus/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 4,
+  "model": "Y",
+  "task_id": "strawberry-django-979",
+  "task": "../tasks/strawberry-django-979/task.json",
+  "check1": "../exam/r3/04-astra/try1/g1/runs/check-820ed8c3.tar.gz",
+  "check2": "../exam/r3/04-astra/try1/g2/runs/check-f942e921.tar.gz",
+  "patch": "../exam/r3/04-astra/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 5,
+  "model": "X",
+  "task_id": "a2a-python-1587",
+  "task": "../tasks/a2a-python-1587/task.json",
+  "check1": "../exam/r3/05-opus/try1/g1/runs/check-91017201.tar.gz",
+  "check2": "../exam/r3/05-opus/try1/g2/runs/check-39a52711.tar.gz",
+  "patch": "../exam/r3/05-opus/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 5,
+  "model": "Y",
+  "task_id": "a2a-python-1587",
+  "task": "../tasks/a2a-python-1587/task.json",
+  "check1": "../exam/r3/05-astra/try1/g1/runs/check-b1dd4bda.tar.gz",
+  "check2": "../exam/r3/05-astra/try1/g2/runs/check-0940f0b6.tar.gz",
+  "patch": "../exam/r3/05-astra/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 6,
+  "model": "X",
+  "task_id": "python-genai-3416",
+  "task": "../tasks/python-genai-3416/task.json",
+  "check1": "../exam/r3/06-opus/try1/g1/runs/check-f89e9f62.tar.gz",
+  "check2": "../exam/r3/06-opus/try1/g2/runs/check-5c82c4e6.tar.gz",
+  "patch": "../exam/r3/06-opus/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 6,
+  "model": "Y",
+  "task_id": "python-genai-3416",
+  "task": "../tasks/python-genai-3416/task.json",
+  "check1": "../exam/r3/06-astra/try1/g1/runs/check-e2923754.tar.gz",
+  "check2": "../exam/r3/06-astra/try1/g2/runs/check-ea16a6ec.tar.gz",
+  "patch": "../exam/r3/06-astra/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 7,
+  "model": "X",
+  "task_id": "python-genai-3281",
+  "task": "../tasks/python-genai-3281/task.json",
+  "check1": "../exam/r3/07-opus/try1/g1/runs/check-b4d94907.tar.gz",
+  "check2": "../exam/r3/07-opus/try1/g2/runs/check-622ed319.tar.gz",
+  "patch": "../exam/r3/07-opus/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 7,
+  "model": "Y",
+  "task_id": "python-genai-3281",
+  "task": "../tasks/python-genai-3281/task.json",
+  "check1": "../exam/r3/07-astra/try1/g1/runs/check-f2a65df5.tar.gz",
+  "check2": "../exam/r3/07-astra/try1/g2/runs/check-9d30dde9.tar.gz",
+  "patch": "../exam/r3/07-astra/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 8,
+  "model": "X",
+  "task_id": "python-discovery-227",
+  "task": "../tasks/python-discovery-227/task.json",
+  "check1": "../exam/r3/08-opus/try1/g1/runs/check-97527e2e.tar.gz",
+  "check2": "../exam/r3/08-opus/try1/g2/runs/check-72666352.tar.gz",
+  "patch": "../exam/r3/08-opus/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 8,
+  "model": "Y",
+  "task_id": "python-discovery-227",
+  "task": "../tasks/python-discovery-227/task.json",
+  "check1": "../exam/r3/08-astra/try1/g1/runs/check-4196a9ef.tar.gz",
+  "check2": "../exam/r3/08-astra/try1/g2/runs/check-0ab4a983.tar.gz",
+  "patch": "../exam/r3/08-astra/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 9,
+  "model": "X",
+  "task_id": "posthog-python-1299",
+  "task": "../tasks/posthog-python-1299/task.json",
+  "check1": "../exam/r3/09-opus/try1/g1/runs/check-d36a03f5.tar.gz",
+  "check2": "../exam/r3/09-opus/try1/g2/runs/check-a15e73bc.tar.gz",
+  "patch": "../exam/r3/09-opus/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 9,
+  "model": "Y",
+  "task_id": "posthog-python-1299",
+  "task": "../tasks/posthog-python-1299/task.json",
+  "check1": "../exam/r3/09-astra/try1/g1/runs/check-10eb2ea8.tar.gz",
+  "check2": "../exam/r3/09-astra/try1/g2/runs/check-b447e706.tar.gz",
+  "patch": "../exam/r3/09-astra/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 10,
+  "model": "X",
+  "task_id": "a2a-python-1518",
+  "task": "../tasks/a2a-python-1518/task.json",
+  "check1": "../exam/r3/10-opus/try1/g1/runs/check-c1362465.tar.gz",
+  "check2": "../exam/r3/10-opus/try1/g2/runs/check-c393a74f.tar.gz",
+  "patch": "../exam/r3/10-opus/try1/patch.diff"
+ },
+ {
+  "round": 3,
+  "number": 10,
+  "model": "Y",
+  "task_id": "a2a-python-1518",
+  "task": "../tasks/a2a-python-1518/task.json",
+  "check1": "../exam/r3/10-astra/try1/g1/runs/check-d9cd9053.tar.gz",
+  "check2": "../exam/r3/10-astra/try1/g2/runs/check-db990124.tar.gz",
+  "patch": "../exam/r3/10-astra/try1/patch.diff"
+ }
+]

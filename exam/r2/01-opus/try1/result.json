@@ -1,0 +1,37 @@
+{
+ "task": "tox-dev__python-discovery-227",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:3ad59838ac43e1c79122a148da73e7cf3a939f7e5d0081e427cfc148a4fbc813",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:19:09Z",
+ "seconds": 86.0,
+ "exit": 0,
+ "turns": 8,
+ "commands": 7,
+ "tokens": {
+  "input": 12,
+  "cache_read": 101582,
+  "cache_write": 30766,
+  "output": 4769
+ },
+ "cost": 0.3619,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 8397,
+ "reply": "A two-part spec such as `==3.11` now finds a uv-managed Python 3.11.2, just as it does on `PATH`. The full test suite passes, including eight new cases. I also ran a cut-down version of the issue's script against this container's Python 3.13.18. `==3.13` found it through a uv-style directory. I didn't run the Docker reproducer itself, and `ruff` isn't installed here, so linting is unchecked.\n\n**Cause:** the uv directory-name filter compared the full patch version (`3.11.2`) with the spec. `PythonInfo.satisfies()` only compares as many version parts as the spec gives, so uv installs were dropped before that check ran.\n\n**Fix:** I moved the `PythonInfo.satisfies()` version comparison, unchanged, into a shared helper, `interpreter_satisfies` in `_specifier.py`. Both `PythonInfo` and the uv filter in `_discovery.py` now use it, so they can't disagree again.\n\n**Other specs affected in the uv store:**\n- `<=3.11` now accepts 3.11.2.\n- `>=3.15` now accepts a 3.15 prerelease such as 3.15.0b3.\n- `!=3.11` and `>3.11` now skip 3.11.2 straight away. It was already rejected later, after the interpreter had been launched.\n- Three-part specs such as `==3.11.3` or `>=3.15.0` behave as before.\n\nThe new tests are in `tests/test_iter_interpreters.py`, and I added a changelog entry.",
+ "error": null
+}

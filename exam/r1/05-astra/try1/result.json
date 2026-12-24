@@ -1,0 +1,36 @@
+{
+ "task": "didix21__mdutils-176",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:dd864e752aaabee833ed80b0bcf8346420fcc6c1f3e7d331f800181da0c0bbd4",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:00:47Z",
+ "seconds": 234.4,
+ "exit": 0,
+ "turns": 17,
+ "commands": 16,
+ "tokens": {
+  "input": 34228,
+  "cache_read": 292585,
+  "cache_write": 0,
+  "output": 9339
+ },
+ "cost": 0.7644,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 15398,
+ "reply": "Fixed duplicate TOC anchors to count document titles, TOC headings, and unlisted headers in document order, including marker placement. Existing nested-list and two-element tuple inputs remain supported.\n\nAdded regression tests. All 184 tests pass.",
+ "error": null
+}

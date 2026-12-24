@@ -1,0 +1,37 @@
+{
+ "task": "slackapi__python-slack-sdk-2090",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:a726ae5671ea53747bb1e8a263711af158bd6ef27353902c7a719ac1039828e3",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:30:29Z",
+ "seconds": 35.8,
+ "exit": 0,
+ "turns": 5,
+ "commands": 4,
+ "tokens": {
+  "input": 8,
+  "cache_read": 32876,
+  "cache_write": 19502,
+  "output": 2200
+ },
+ "cost": 0.2066,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 12736,
+ "reply": "I fixed the stale token bug. After `save_bot()` or `async_save_bot()`, the cache now returns the new bot token for user installations, matching the backend.\n\n**Fix:** both methods now also clear the cached installations for the bot's workspace, using the same `enterprise-team-` prefix logic that `save()` and `async_save()` already use. The changes are in `cacheable_installation_store.py` and `async_cacheable_installation_store.py`.\n\n**Tests:** I added one sync and one async regression test. Each caches two users in a workspace, saves a new bot token and checks that both users get it. They also check that another workspace's cache is left alone, using a similar team ID (`T1112` alongside `T111`).\n\nBoth new tests fail without the fix and pass with it. All 103 sync and async OAuth tests pass; I didn't run the rest of the test suite or the lint scripts.",
+ "error": null
+}

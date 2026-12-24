@@ -1,0 +1,36 @@
+{
+ "task": "microsoft__agent-framework-9968",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:0adcf61ec938426d929fcb6cbda834d16db5a691a3643a4e05e720d44d5e832d",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:20:02Z",
+ "seconds": 163.0,
+ "exit": 0,
+ "turns": 18,
+ "commands": 17,
+ "tokens": {
+  "input": 38038,
+  "cache_read": 386775,
+  "cache_write": 0,
+  "output": 4727
+ },
+ "cost": 0.6481,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 13160,
+ "reply": "Fixed Mistral chat and embedding clients to use the injected SDK client's endpoint and skip API key and server URL resolution. Model resolution, owned-client precedence, and resource ownership remain unchanged.\n\nAdded regression tests. **177 tests passed, 12 skipped.**",
+ "error": null
+}

@@ -1,0 +1,208 @@
+diff --git a/logs/cacheable.db b/logs/cacheable.db
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/logs/pytest.log b/logs/pytest.log
+new file mode 100644
+index 0000000000000000000000000000000000000000..58ea1e09851b075e4ce13dcf29f5aff05926824e
+--- /dev/null
++++ b/logs/pytest.log
+@@ -0,0 +1,66 @@
++2026-12-24 06:31:01 DEBUG Using selector: EpollSelector
++2026-12-24 06:31:01 DEBUG Using selector: EpollSelector
++2026-12-24 06:31:01 DEBUG Using selector: EpollSelector
++2026-12-24 06:31:01 DEBUG Using selector: EpollSelector
++2026-12-24 06:31:01 DEBUG Tables have been created (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG New rows in slack_bots and slack_installations have been created (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG find_bot's query result: found (database: logs/cacheable.db)
++2026-12-24 06:31:01 ERROR Failed to find bot installation data for enterprise: E111, team: T111: no such table: slack_bots
++Traceback (most recent call last):
++  File "/work/slack_sdk/oauth/installation_store/sqlite3/__init__.py", line 301, in find_bot
++    cur = conn.execute(
++        """
++    ...<25 lines>...
++        [self.client_id, enterprise_id or "", team_id or ""],
++    )
++sqlite3.OperationalError: no such table: slack_bots
++2026-12-24 06:31:01 DEBUG Tables have been created (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG New rows in slack_bots and slack_installations have been created (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG find_bot's query result: found (database: logs/cacheable.db)
++2026-12-24 06:31:01 ERROR Failed to find bot installation data for enterprise: E111, team: T111: no such table: slack_bots
++Traceback (most recent call last):
++  File "/work/slack_sdk/oauth/installation_store/sqlite3/__init__.py", line 301, in find_bot
++    cur = conn.execute(
++        """
++    ...<25 lines>...
++        [self.client_id, enterprise_id or "", team_id or ""],
++    )
++sqlite3.OperationalError: no such table: slack_bots
++2026-12-24 06:31:01 DEBUG Tables have been created (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG New rows in slack_bots and slack_installations have been created (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG find_bot's query result: found (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG New rows in slack_bots and slack_installations have been created (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG find_bot's query result: found (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG find_bot's query result: not found (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG find_bot's query result: not found (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG find_bot's query result: not found (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG find_installation's query result: found (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG find_installation's query result: found (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG New rows in slack_bots and slack_installations have been created (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG find_bot's query result: not found (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG 0 installations are stored in logs/cacheable.db
++2026-12-24 06:31:01 DEBUG New rows in slack_bots and slack_installations have been created (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG find_bot's query result: found (database: logs/cacheable.db)
++2026-12-24 06:31:01 ERROR Failed to find bot installation data for enterprise: E111, team: T111: no such table: slack_bots
++Traceback (most recent call last):
++  File "/work/slack_sdk/oauth/installation_store/sqlite3/__init__.py", line 301, in find_bot
++    cur = conn.execute(
++        """
++    ...<25 lines>...
++        [self.client_id, enterprise_id or "", team_id or ""],
++    )
++sqlite3.OperationalError: no such table: slack_bots
++2026-12-24 06:31:01 DEBUG Tables have been created (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG New rows in slack_bots and slack_installations have been created (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG find_bot's query result: found (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG New rows in slack_bots and slack_installations have been created (database: logs/cacheable.db)
++2026-12-24 06:31:01 DEBUG find_bot's query result: found (database: logs/cacheable.db)
++2026-12-24 06:31:01 ERROR Failed to find bot installation data for enterprise: E111, team: T111: no such table: slack_bots
++Traceback (most recent call last):
++  File "/work/slack_sdk/oauth/installation_store/sqlite3/__init__.py", line 301, in find_bot
++    cur = conn.execute(
++        """
++    ...<25 lines>...
++        [self.client_id, enterprise_id or "", team_id or ""],
++    )
++sqlite3.OperationalError: no such table: slack_bots
+diff --git a/logs/test.db b/logs/test.db
+new file mode 100644
+index 0000000000000000000000000000000000000000..2d1ec4de52158969d32dcc1c49b134f49e65cd4b
+GIT binary patch
+literal 28672
+zcmeI3zi-n(6vyo*P1K^+Or+y=sM@N(5D^j*3k5nLRTZU0f(6S>uB}zaPVEb{LaNjt
+zF@TtuSXr15|3d!)BnAd1W;RwPcurI24%=<hHUTMLM^<d#yLaz>?!9M6zN{=S+Jdun
+z&#zd56}8Knu4}g#(==^`_B`!JTR$CSk51@YmyXj8SG3uZK18j#>{o5@*WibNce%a(
+zk92|!1V8`;IzeFnVJ=@78`J9*VXZmbvua|~41^_kARp)NJXn}tU0|#8w-*<f+`=XX
+z*<YJoX0|K%2KQOjw=0&v%eMF~Bh{YmmV92}u9%MXY7EK*-x199Xs<a=T!`;fZJ(P|
+zf6HW|uq!+gRuoR|FZJgOlcRdwwB0h_2^_1mWv+Q5FzvE*mTUTTZ|UyBBc@6*&y}tu
+z_*rsn@`My7*h&8T<b1#rn+3Nji4C?(7#xR}$wk$nmm}GHVRTe~{k$<zEmK=Z{mLY@
+zt|yp&wke7nK53e)YL(nONs8dLAgRKv%-5}&BiQ)(v2b0BA|Q;JxKxvI8+sc(j?qZr
+zV+wDJyQ<Fk(4pYT?uSyffcvKu4N6{>2Pw{mx_rLw^I%glahkE285U5|arU%0dqat+
+zFli%?%)`VA<jgv;w;h=B6dr~y>GT|Kxlvw5Q+YKGN)GpUMn^qMHQx_2EzEbyk4jZ>
+zWU_uKlP}yX>MyQKx!zQ53EOj}q*pFy6S7|spsCqul>wzGA*rJDh&w8CN+=hp^`IFa
+zafMA=5(>rrzFc8yN`HJ<Cbk`VW;Fx8UE>r5fqI%z3x?V_5oW?P^_+Z_)$@g7QGYup
+zl^zAgVXaXv^{KiW^;Z!{0N4XnNeYCT@1$gNr%P8noTQ4C+$a~SWQqT;KFKym<tT1^
+zL#$QTQv{B6uc6`$^|v+j*$S{*@+!8wVLsz)o1V92riT>W160w{rscXkEdtZTkM31*
+zNbw$?yKZmP{6+;n&a!jgMH+Kwirs43qkvp2&wiT;f1A^fe$A*4{~rF)iHC9M1OX5L
+z0T2KI5C8!X009sH0T2Lzt`g7-NyF)<d5xXa@dB^yU7)TuRSg;6w2X0}83)Es<9nN(
+zAr1l{00JNY0w4eaAOHd&00JNY0wB;80tG!&)Du=JjnL>hdaa+yj19;uTZj8HqfL2Q
+z9ur&{46O{`|9>&w8$nl0#vmX70w4eaAOHd&00JNY0w4eaAkZTO-n8fEllH{t+7Lfl
+z|3CaG{It;#q96bQAOHd&00JNY0w4eaAOHd&&`ARNawoO-obKrTf8C%@&$$nWK>!3m
+z00ck)1V8`;KmY_l00cmwdj$UF|NlcT!}b54yXP)O0s#;J0T2KI5C8!X009sH0T2KI
+M5I84+Ywh*_1FPp@hyVZp
+
+literal 0
+HcmV?d00001
+
+diff --git a/slack_sdk/oauth/installation_store/async_cacheable_installation_store.py b/slack_sdk/oauth/installation_store/async_cacheable_installation_store.py
+index aa441fc1b06a4a46ab1b991d79e11c1299a34ad6..75fdb11f5aa855ee5fe9ed962f44744a4f5c6b4f 100644
+--- a/slack_sdk/oauth/installation_store/async_cacheable_installation_store.py
++++ b/slack_sdk/oauth/installation_store/async_cacheable_installation_store.py
+@@ -42,6 +42,11 @@ class AsyncCacheableInstallationStore(AsyncInstallationStore):
+         key = f"{bot.enterprise_id or ''}-{bot.team_id or ''}"
+         if key in self.cached_bots:
+             self.cached_bots.pop(key)
++        # Installations embed the workspace's latest bot data, so they become stale too
++        key_prefix = f"{bot.enterprise_id or ''}-{bot.team_id or ''}-"
++        for key in list(self.cached_installations.keys()):
++            if key.startswith(key_prefix):
++                self.cached_installations.pop(key)
+         return await self.underlying.async_save_bot(bot)
+ 
+     async def async_find_bot(
+diff --git a/slack_sdk/oauth/installation_store/cacheable_installation_store.py b/slack_sdk/oauth/installation_store/cacheable_installation_store.py
+index 57e1c493873ce6ae091a0e3d287a9fe9221208fc..b05a0d5c718e6a6b015944821c9078d280e156ba 100644
+--- a/slack_sdk/oauth/installation_store/cacheable_installation_store.py
++++ b/slack_sdk/oauth/installation_store/cacheable_installation_store.py
+@@ -41,6 +41,11 @@ class CacheableInstallationStore(InstallationStore):
+         key = f"{bot.enterprise_id or ''}-{bot.team_id or ''}"
+         if key in self.cached_bots:
+             self.cached_bots.pop(key)
++        # Installations embed the workspace's latest bot data, so they become stale too
++        key_prefix = f"{bot.enterprise_id or ''}-{bot.team_id or ''}-"
++        for key in list(self.cached_installations.keys()):
++            if key.startswith(key_prefix):
++                self.cached_installations.pop(key)
+         return self.underlying.save_bot(bot)
+ 
+     def find_bot(
+diff --git a/tests/slack_sdk/oauth/installation_store/test_simple_cache.py b/tests/slack_sdk/oauth/installation_store/test_simple_cache.py
+index 712c599475d46fb3195471db03811a0a8f80ceb2..6f23cb7583de63cd167ebca2215d668d650a7365 100644
+--- a/tests/slack_sdk/oauth/installation_store/test_simple_cache.py
++++ b/tests/slack_sdk/oauth/installation_store/test_simple_cache.py
+@@ -170,3 +170,30 @@ class TestCacheable(unittest.TestCase):
+         store.save(build_installation(user_id="U222", bot_token="xoxb-u222"))
+         i = store.find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
+         self.assertEqual(i.bot_token, "xoxb-u222")
++
++    def test_save_bot_evicts_stale_installations(self):
++        base_dir = tempfile.TemporaryDirectory()
++        self.addCleanup(base_dir.cleanup)
++        file_store = FileInstallationStore(base_dir=base_dir.name, client_id="111.222")
++        store = CacheableInstallationStore(file_store)
++
++        installation = build_installation(user_id="U111", bot_token="xoxb-initial")
++        store.save(installation)
++        store.save(build_installation(user_id="U222", bot_token="xoxb-initial"))
++        other = build_installation(user_id="U111", bot_token="xoxb-other")
++        other.team_id = "T1112"
++        store.save(other)
++        for user_id in ("U111", "U222"):
++            store.find_installation(enterprise_id="E111", team_id="T111", user_id=user_id)
++        cached_other = store.find_installation(enterprise_id="E111", team_id="T1112", user_id="U111")
++
++        bot = installation.to_bot()
++        bot.bot_token = "xoxb-refreshed"
++        store.save_bot(bot)
++
++        for user_id in ("U111", "U222"):
++            i = store.find_installation(enterprise_id="E111", team_id="T111", user_id=user_id)
++            self.assertEqual(i.bot_token, "xoxb-refreshed")
++        # The cache for other workspaces must be preserved
++        i = store.find_installation(enterprise_id="E111", team_id="T1112", user_id="U111")
++        self.assertIs(i, cached_other)
+diff --git a/tests/slack_sdk_async/oauth/installation_store/test_simple_cache.py b/tests/slack_sdk_async/oauth/installation_store/test_simple_cache.py
+index fc95e7bc6452224aa33b54ccecde377092e75a51..b18b510d4d02c04ecc499b554fb76cfcfcf7da0b 100644
+--- a/tests/slack_sdk_async/oauth/installation_store/test_simple_cache.py
++++ b/tests/slack_sdk_async/oauth/installation_store/test_simple_cache.py
+@@ -122,3 +122,31 @@ class TestCacheable(unittest.TestCase):
+         await store.async_save(build_installation(user_id="U222", bot_token="xoxb-u222"))
+         i = await store.async_find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
+         self.assertEqual(i.bot_token, "xoxb-u222")
++
++    @async_test
++    async def test_save_bot_evicts_stale_installations(self):
++        base_dir = tempfile.TemporaryDirectory()
++        self.addCleanup(base_dir.cleanup)
++        file_store = FileInstallationStore(base_dir=base_dir.name, client_id="111.222")
++        store = AsyncCacheableInstallationStore(file_store)
++
++        installation = build_installation(user_id="U111", bot_token="xoxb-initial")
++        await store.async_save(installation)
++        await store.async_save(build_installation(user_id="U222", bot_token="xoxb-initial"))
++        other = build_installation(user_id="U111", bot_token="xoxb-other")
++        other.team_id = "T1112"
++        await store.async_save(other)
++        for user_id in ("U111", "U222"):
++            await store.async_find_installation(enterprise_id="E111", team_id="T111", user_id=user_id)
++        cached_other = await store.async_find_installation(enterprise_id="E111", team_id="T1112", user_id="U111")
++
++        bot = installation.to_bot()
++        bot.bot_token = "xoxb-refreshed"
++        await store.async_save_bot(bot)
++
++        for user_id in ("U111", "U222"):
++            i = await store.async_find_installation(enterprise_id="E111", team_id="T111", user_id=user_id)
++            self.assertEqual(i.bot_token, "xoxb-refreshed")
++        # The cache for other workspaces must be preserved
++        i = await store.async_find_installation(enterprise_id="E111", team_id="T1112", user_id="U111")
++        self.assertIs(i, cached_other)

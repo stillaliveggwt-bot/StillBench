@@ -1,0 +1,249 @@
+diff --git a/google/genai/_common.py b/google/genai/_common.py
+index 184270c005dd9fcc1406d60662bdff2b0f71ba82..7550f37d79d64ca350d48276fdf21871b35d4bf2 100644
+--- a/google/genai/_common.py
++++ b/google/genai/_common.py
+@@ -23,6 +23,7 @@ import functools
+ import logging
+ import re
+ import sys
++import threading
+ import typing
+ from typing import Any, Callable, FrozenSet, Optional, Union, get_args, get_origin
+ import uuid
+@@ -597,6 +598,17 @@ def _format_collection(
+   return f'{brackets[0]}\n' + ',\n'.join(elements) + f',\n{indent}{brackets[1]}'
+ 
+ 
++# Serializes the deferred building of models (see `BaseModel.model_rebuild`).
++#
++# Newer Pydantic versions guard rebuilds with a global lock of their own. Share
++# it when it exists, rather than nesting a second lock around it, so that the
++# two can never be acquired in opposite orders by different threads. The lock
++# must be reentrant because building one model can trigger building another.
++_model_build_lock: Any = (
++    getattr(pydantic.main, '_rebuild_lock', None) or threading.RLock()
++)
++
++
+ class BaseModel(pydantic.BaseModel):
+ 
+   model_config = pydantic.ConfigDict(
+@@ -613,10 +625,54 @@ class BaseModel(pydantic.BaseModel):
+       # Build each model's validator and serializer on first use rather than
+       # at import. `types` defines several hundred models and any one caller
+       # touches a small fraction of them, so building them all up front is
+-      # most of what importing this package costs.
++      # most of what importing this package costs. `model_rebuild` below makes
++      # that first use safe when it happens in several threads at once.
+       defer_build=True,
+   )
+ 
++  @classmethod
++  def model_rebuild(
++      cls,
++      *,
++      force: bool = False,
++      raise_errors: bool = True,
++      _parent_namespace_depth: int = 2,
++      _types_namespace: Any = None,
++  ) -> Optional[bool]:
++    """Builds the model's validator and serializer, one thread at a time.
++
++    Pydantic calls this on the first use of a model whose build was deferred.
++    Not every supported Pydantic version does so safely: a thread that saw the
++    model as incomplete could discard the validator another thread had just
++    built, and until it was replaced the model resolved to the validator of its
++    parent class, which rejects every field as an extra input.
++    """
++    if cls.__pydantic_complete__ and not force:
++      return None
++
++    # Account for this frame, so that Pydantic still resolves forward references
++    # in the caller's namespace. Zero means not to use a parent namespace.
++    if _parent_namespace_depth > 0:
++      _parent_namespace_depth += 1
++
++    with _model_build_lock:
++      # Does nothing if another thread built the model in the meantime.
++      return super().model_rebuild(
++          force=force,
++          raise_errors=raise_errors,
++          _parent_namespace_depth=_parent_namespace_depth,
++          _types_namespace=_types_namespace,
++      )
++
++  @classmethod
++  def model_json_schema(cls, *args: Any, **kwargs: Any) -> dict[str, Any]:
++    """Generates the JSON schema of the model, see `pydantic.BaseModel`."""
++    # Unlike validation, this reads the core schema off the class directly, and
++    # some Pydantic versions remove it for the duration of a build. Wait for any
++    # build in progress rather than picking up the schema of the parent class.
++    cls.model_rebuild(raise_errors=False, _parent_namespace_depth=3)
++    return super().model_json_schema(*args, **kwargs)
++
+   @pydantic.model_validator(mode='before')
+   @classmethod
+   def _check_field_type_mismatches(cls, data: Any) -> Any:
+diff --git a/google/genai/tests/common/test_deferred_build.py b/google/genai/tests/common/test_deferred_build.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ae2541adfb793e43118bc55e3fb8fc4f1c214c59
+--- /dev/null
++++ b/google/genai/tests/common/test_deferred_build.py
+@@ -0,0 +1,157 @@
++# Copyright 2025 Google LLC
++#
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#     http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++#
++
++"""Tests that models built on first use can be first used by many threads."""
++
++from concurrent.futures import ThreadPoolExecutor
++import threading
++import time
++from typing import Optional
++
++import pydantic
++from pydantic._internal import _config
++from pydantic._internal import _mock_val_ser
++from pydantic._internal import _model_construction
++from pydantic._internal import _namespace_utils
++from pydantic._internal import _typing_extra
++import pytest
++
++from ... import _common
++
++_THREADS = 8
++
++
++@pytest.fixture
++def unlocked_rebuild(monkeypatch):
++  """Emulates `model_rebuild` of the Pydantic versions that do not lock it."""
++  builds = []
++
++  def model_rebuild(
++      cls,
++      *,
++      force=False,
++      raise_errors=True,
++      _parent_namespace_depth=2,
++      _types_namespace=None,
++  ):
++    already_complete = cls.__pydantic_complete__
++    if already_complete and not force:
++      return None
++    builds.append(cls)
++    time.sleep(0.005 * len(builds))  # Let the other threads get here too.
++    cls.__pydantic_complete__ = False
++    for attr in (
++        '__pydantic_core_schema__',
++        '__pydantic_validator__',
++        '__pydantic_serializer__',
++    ):
++      if attr in cls.__dict__ and not isinstance(
++          cls.__dict__[attr], _mock_val_ser.MockValSer
++      ):
++        delattr(cls, attr)
++    time.sleep(0.02)
++    namespace = _types_namespace
++    if namespace is None:
++      namespace = _typing_extra.parent_frame_namespace(
++          parent_depth=_parent_namespace_depth, force=True
++      )
++    return _model_construction.complete_model_class(
++        cls,
++        _config.ConfigWrapper(cls.model_config, check=False),
++        _namespace_utils.NsResolver(parent_namespace={**(namespace or {})}),
++        raise_errors=raise_errors,
++    )
++
++  monkeypatch.setattr(
++      pydantic.BaseModel, 'model_rebuild', classmethod(model_rebuild)
++  )
++  return builds
++
++
++def _new_model():
++  class Config(_common.BaseModel):
++    max_output_tokens: Optional[int] = None
++    seed: Optional[int] = None
++
++  assert not Config.__pydantic_complete__
++  return Config
++
++
++def _run_in_threads(fn):
++  barrier = threading.Barrier(_THREADS)
++
++  def run(i):
++    barrier.wait()
++    time.sleep(0.004 * i)
++    return fn()
++
++  with ThreadPoolExecutor(max_workers=_THREADS) as executor:
++    return [
++        f.result() for f in [executor.submit(run, i) for i in range(_THREADS)]
++    ]
++
++
++@pytest.mark.parametrize(
++    'use',
++    [
++        lambda m: m(max_output_tokens=1, seed=2).model_dump(),
++        lambda m: m.model_validate(
++            {'maxOutputTokens': 1, 'seed': 2}
++        ).model_dump(),
++        lambda m: m.model_construct(max_output_tokens=1, seed=2).model_dump(),
++    ],
++    ids=['init', 'model_validate', 'model_construct'],
++)
++def test_concurrent_first_use(unlocked_rebuild, use):
++  model = _new_model()
++  results = _run_in_threads(lambda: use(model))
++  assert results == [{'max_output_tokens': 1, 'seed': 2}] * _THREADS
++  assert unlocked_rebuild.count(model) == 1
++
++
++def test_concurrent_first_json_schema(unlocked_rebuild):
++  model = _new_model()
++  for schema in _run_in_threads(model.model_json_schema):
++    assert set(schema['properties']) == {'maxOutputTokens', 'seed'}
++  assert unlocked_rebuild.count(model) == 1
++
++
++def test_concurrent_first_use_with_installed_pydantic():
++  model = _new_model()
++  results = _run_in_threads(lambda: model(max_output_tokens=1, seed=2))
++  assert all(r.max_output_tokens == 1 and r.seed == 2 for r in results)
++
++
++@pytest.mark.parametrize('entry_point', ['model_rebuild', 'model_json_schema'])
++def test_forward_reference_resolves_in_caller_namespace(entry_point):
++  class Outer(_common.BaseModel):
++    inner: Optional['LocalInner'] = None
++
++  def build():
++    class LocalInner(_common.BaseModel):
++      value: Optional[int] = None
++
++    getattr(Outer, entry_point)()
++    return LocalInner
++
++  inner = build()
++  assert isinstance(Outer(inner={'value': 1}).inner, inner)
++
++
++def test_model_rebuild_return_value():
++  model = _new_model()
++  assert model.model_rebuild() is True
++  assert model.model_rebuild() is None
++  assert model.model_rebuild(force=True) is True

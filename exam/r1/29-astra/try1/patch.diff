@@ -1,0 +1,364 @@
+diff --git a/.coverage b/.coverage
+new file mode 100644
+index 0000000000000000000000000000000000000000..ce673f28b932c7ac4c97b2bdddaa766bf638962a
+GIT binary patch
+literal 53248
+zcmeI)+iM(E90%~3oy~41*?1x$tZ8n?hmywT(xnf*i7{%xqEM?<go4xA-IL9<yEB`a
+z*(P}?C9%-rgFg765Beq)#s5J1t`FjaAVN_@LHb~=qSj(->+j5EZ_SoKk&^Ho_A)c)
+zGUt5GWp;LwedXATmM{2%<5o<c?^F5|RaKtmTu~IAp1t&pmo%*;;|+ROo7Ow6>dJIM
+z?PaeinbhkFd!u(Jo63|jzxRBQIiSDVW2GncX$rss0SG_<0^3Gl?N}zA9UN5G&-!M*
+zEPU522seD~efH(~x#RQv_}nuu&hu~|-`&k=nVRBr+;x_DRk(b?DhqDeMXO-?mR;ih
+zqKISHJW-VAEZRqBEg5k-NH5n6t4OJQQKBrWu2nJJReoBmP6iR8qxoXR4|h-|!YbJ^
+z2HzbepWv=o5U#Kb!V62W+bT|UPrP}qJDu(CS1*X5PNrL+M^8&_Xh)+eM;0ifg5wrt
+z>GQ5>7Z!y#$<2BV3l5cY#Sd%iI+YpU;bqGXs%d+cZ#gy>E22>IMRCIlPD-?RA-v|=
+zP+lixg-(VkqhmGcG!k!+GKwB0UZBF+PR!a!C=X4EgEHH-N}kA1)hbolIFuqhu<vwA
+z*(t5>M3voi+icL5jrz7UXG|_zG)z^qt)-f%H~u7Vq?`<@VLOvtR)TuKuAWr(V85zR
+zuM{iZQkgzF8D`CQf^CBu-^kHR=KP~O(%G>w^}<rnQ6!I%w|uX@qPKLK`tA;0M}~Lq
+zH*%D;b`m*?%4O~>1Vcuq=3(PdZ*CqlGcktg%7Mn6C?b{gq4qXeSSkb0mz{iTUkiGS
+zCuo4sTo6ZFsM!TMR6JRSf^$Z=W=Tv(q2aXfusafUot&P^&X0BKI`uAK<m#*4YlEqD
+zc4$al*Mn{pwN~_&Zs|gCOKvcY#z7TfdNntmNbWaD#wi-JWIRTq5US2pI+dLp>QtR5
+zo{@`IcC4k7>FmIOx)zQIIWNg)S4$=2p2iSpI}vQY_*K(i<oA|c?xuo|ccrq22Rap8
+z7Qx8L*VOsGL{Q|5TA*K{Nnbv-mLkhNjUvAwR;SLGWtvT@rsdL*r8zh}18^C!Xi{V|
+z@6`OD|H{pvd&+Z9qr71TjqTW;Voe0mX?VZnc%DV4Re9R-4#j)<_@e2_S;!mbdB-UW
+z(+<xKl;Vg-$Fw{il;Pg9(rhCSZ&l_|Ix`-WDL%Q#Y5q73x_EriN~L1j#prw`Ps3rZ
+zH22HFDUTCQB9xGi)1dTdh_>Y!XBvgd87t0zx=JQ8*NRyThr4W)rW}_S#XZ@DXQSs#
+zU-(u<a2X{iOwh5GO^+8`L4nb^G$<H}Ew+~`%;tFtiRaL;HWTC8{rZk<Vk0MC<yG<y
+z`B83dOigF^>`~Wh(FhJFC&Qyp0u?i^YqXhY=~-=ojZSuyW@-9})ZDowc$1;r438jZ
+z#IV`(Azd6R`he6uAusS%c1xiL76?E90uX=z1Rwwb2tWV=5P$##wx58eCe*aN{!g$U
+z6!t5<V1WPxAOHafKmY;|fB*y_009U<U`q;Q650rh|14y0pQ;TFMt=jae>!(ydT%$?
+zD#5NQ>?-?fOI8qth5!U0009U<00Izz00bZa0SG{#E|Aei)c9+FM7K7iN8bX-`~O|6
+zs<0o~=j>zlHmzcT00bZa0SG_<0uX=z1Rwwb2teQg1%|scWp-xSaZk^js(JEP9%c-q
+zVp_Ig&`%x=CN<??YiP~4${q!cXqqzD8dNpumrh)>x=6u~B{XG!YcT!tkf4xZb%P^X
+zw&e#$l=uI;*pkA2VoU4`_6d9E0V{~)5P$##AOHafKmY;|fB*y_009Un%7`|rwqB<<
+zUH^CO)DE_V#@GMJQEjd*sQLO|8`So<1xMHaiD7M4Z$D!F`X9glhfWCr2tWV=5P$##
+zAOHafKmY;|*wz9X{b4|_y#KGV+X_9fKmY;|fB*y_009U<00Izz00bbg4Fxo<SC{wy
+zlkB3xZn8`4JzBv60SG_<0uX=z1Rwwb2tWV=5P-n{CeWKqs`_wpwErXBGX8n|5sfxS
+zwI^;Z|9$1!6+dw_(WUBZqlxwFH{R94LVQIx?)NHBDu?!c{mrqbcA16m4^QP3<?`Kg
+zrEmZJ%>HHBIZ^uVa_z(0H_u*wYy7uMnfLGhareZR#+{>g#y%ZLsYzY$TfZUi|0mhc
+z3cJPrWY=f~3j`nl0SG_<0uX=z1Rwwb2tWV=TT~!L-zKQZWbmeG!CNAcq;CL%`~OPc
+z7OfVF4FL#100Izz00bZa0SG_<0uX?}rUc~ue_a1>iVBe+009U<00Izz00bZa0SG_<
+n0$Wx<{{KI&|F>-Oq2LgJ00bZa0SG_<0uX=z1Rwx`O$q!5+{(*y
+
+literal 0
+HcmV?d00001
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c48fc439623579224ddffd1e925668361ddcfd60..d6febe7dc37d2dd811eebbe747251f84b1c951c1 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- **BUG FIX:** HTML5 blocks such as `<article>` and `<section>`, ordered lists (`<ol>`), horizontal rules (`<hr>`) and removed elements such as `<nav>` now separate paragraphs.
+ - **FEATURE:** Paragraph classification is about 3 times faster, the paragraph text is normalized only once instead of on every access [#94](https://github.com/miso-belica/jusText/pull/94).
+ 
+ ## 5.0.0 (2026-12-05)
+diff --git a/doc/algorithm.rst b/doc/algorithm.rst
+index 59238742b528e85bd989139b97ae1bc9f937464d..962a4e1513c9bac83121f79ebacf97701df16880 100644
+--- a/doc/algorithm.rst
++++ b/doc/algorithm.rst
+@@ -11,18 +11,28 @@ Introduction
+ 
+ The algorithm uses a simple way of segmentation. The contents of some HTML tags
+ are (by default) visually formatted as blocks by web browsers. The idea is to
+-form textual blocks by splitting the HTML page on these tags. A sequence of two or more ``<br>`` tags and tags below separates blocks.
++form textual blocks by splitting the HTML page on these tags. A sequence of two or more ``<br>`` tags or any of the following tags separates blocks:
+ 
++- ``<address>``
++- ``<article>``
++- ``<aside>``
+ - ``<blockquote>``
++- ``<body>``
+ - ``<caption>``
+ - ``<center>``
+ - ``<col>``
+ - ``<colgroup>``
+ - ``<dd>``
++- ``<details>``
++- ``<dialog>``
++- ``<dir>``
+ - ``<div>``
+ - ``<dl>``
+ - ``<dt>``
+ - ``<fieldset>``
++- ``<figcaption>``
++- ``<figure>``
++- ``<footer>``
+ - ``<form>``
+ - ``<h1>``
+ - ``<h2>``
+@@ -30,13 +40,24 @@ form textual blocks by splitting the HTML page on these tags. A sequence of two
+ - ``<h4>``
+ - ``<h5>``
+ - ``<h6>``
++- ``<header>``
++- ``<hgroup>``
++- ``<hr>``
+ - ``<legend>``
+ - ``<li>``
++- ``<main>``
++- ``<menu>``
++- ``<nav>``
++- ``<ol>``
+ - ``<optgroup>``
+ - ``<option>``
+ - ``<p>``
+ - ``<pre>``
++- ``<search>``
++- ``<section>``
++- ``<summary>``
+ - ``<table>``
++- ``<tbody>``
+ - ``<td>``
+ - ``<textarea>``
+ - ``<tfoot>``
+@@ -66,7 +87,11 @@ classified by looking at the surrounding blocks.
+ Preprocessing
+ -------------
+ 
+-In the preprocessing stage, the contents of ``<head>``, ``<nav>``, ``<menu>``, ``<dialog>``, ``<select>``, ``<style>``, ``<script>``, ``<noscript>``, ``<template>``, ``<svg>``, ``<canvas>``, ``<audio>`` and ``<video>`` tags are removed. The same applies to ``<footer>`` tags, except a ``<footer>`` inside ``<blockquote>``, which holds the attribution of the quote. Blocks containing a copyright symbol © are demoted by one step after the context-free classification: *good* blocks become *near-good* and *short* blocks become *bad*. Other classes are unchanged.
++Preprocessing removes the ``<head>`` and comments. It replaces the following elements and their contents with a paragraph break so the surrounding text stays separate:
++``<applet>``, ``<audio>``, ``<button>``, ``<canvas>``, ``<dialog>``, ``<footer>``, ``<input>``, ``<menu>``, ``<nav>``, ``<noscript>``, ``<script>``, ``<select>``, ``<style>``, ``<svg>``, ``<template>``, ``<textarea>`` and ``<video>``.
++A ``<footer>`` inside a ``<blockquote>`` is kept as a separate block because it holds the attribution of the quote.
++
++Blocks containing a copyright symbol © are demoted by one step after the context-free classification: *good* blocks become *near-good* and *short* blocks become *bad*. Other classes are unchanged.
+ 
+ 
+ Context-free classification
+diff --git a/justext/core.py b/justext/core.py
+index 379f377338493e34538152cf7d83515a9f952235..1a722ec5825267761d7a3b47d7776d02efed5c99 100644
+--- a/justext/core.py
++++ b/justext/core.py
+@@ -7,6 +7,7 @@ This software is licensed as described in the file LICENSE.rst.
+ import codecs
+ import re
+ from contextlib import suppress
++from copy import deepcopy
+ from xml.sax.handler import ContentHandler
+ 
+ import lxml.html
+@@ -30,25 +31,51 @@ MAX_HEADING_DISTANCE_DEFAULT = 200
+ MAX_GOOD_DISTANCE_DEFAULT = None
+ PARAGRAPH_TAGS = frozenset(
+     {
+-        "body",
++        "address",
++        "article",
++        "aside",
+         "blockquote",
++        "body",
+         "caption",
+         "center",
+         "col",
+         "colgroup",
+         "dd",
++        "details",
++        "dialog",
++        "dir",
+         "div",
+         "dl",
+         "dt",
+         "fieldset",
+         "figcaption",
++        "figure",
++        "footer",
+         "form",
++        "h1",
++        "h2",
++        "h3",
++        "h4",
++        "h5",
++        "h6",
++        "header",
++        "hgroup",
++        "hr",
+         "legend",
++        "li",
++        "main",
++        "menu",
++        "nav",
++        "ol",
+         "optgroup",
+         "option",
+         "p",
+         "pre",
++        "search",
++        "section",
++        "summary",
+         "table",
++        "tbody",
+         "td",
+         "textarea",
+         "tfoot",
+@@ -56,13 +83,6 @@ PARAGRAPH_TAGS = frozenset(
+         "thead",
+         "tr",
+         "ul",
+-        "li",
+-        "h1",
+-        "h2",
+-        "h3",
+-        "h4",
+-        "h5",
+-        "h6",
+     }
+ )
+ DEFAULT_ENCODING = "utf8"
+@@ -227,6 +247,35 @@ def decode_html(html, default_encoding=DEFAULT_ENCODING, encoding=None, errors=D
+ 
+ def preprocessor(dom):
+     "Removes unwanted parts of DOM."
++    # Replace unwanted subtrees before Cleaner can merge their tails into the
++    # preceding text. Work on a copy as Cleaner.clean_html() would.
++    dom = deepcopy(dom)
++    removed_tags = (
++        "applet",
++        "audio",
++        "button",
++        "canvas",
++        "dialog",
++        "footer",
++        "input",
++        "menu",
++        "nav",
++        "noscript",
++        "script",
++        "select",
++        "style",
++        "svg",
++        "template",
++        "textarea",
++        "video",
++    )
++    for element in list(dom.iter(*removed_tags)):
++        # <footer> inside <blockquote> holds the attribution of the quote
++        if element.tag == "footer" and element.xpath("ancestor::blockquote"):
++            continue
++        element.clear(keep_tail=True)
++        element.tag = "hr"
++
+     options = {
+         "processing_instructions": False,
+         "remove_unknown_tags": False,
+@@ -241,16 +290,11 @@ def preprocessor(dom):
+         "comments": True,
+         "style": True,
+         "embedded": True,
+-        "forms": True,
+-        "kill_tags": ("head", "nav", "noscript", "svg", "menu", "dialog", "canvas", "audio", "video", "template"),
++        "forms": False,  # Keep the block-level <form> wrapper; its controls are removed above.
++        "kill_tags": ("head",),
+     }
+     cleaner = Cleaner(**options)
+-    dom = cleaner.clean_html(dom)
+-
+-    # <footer> inside <blockquote> holds the attribution of the quote
+-    for footer in dom.xpath("//footer[not(ancestor::blockquote)]"):
+-        footer.drop_tree()
+-
++    cleaner(dom)
+     return dom
+ 
+ 
+diff --git a/tests/test_core.py b/tests/test_core.py
+index a5ee156624845b0ba3ea375172c521b6504596c1..ab9c2fdeef25957a8a1a62e91fb68a833469ace9 100644
+--- a/tests/test_core.py
++++ b/tests/test_core.py
+@@ -9,6 +9,49 @@ def test_words_should_be_split_by_br_tag():
+     assert [p.text for p in paragraphs] == ["abc def becoming abcdef"]
+ 
+ 
++@pytest.mark.parametrize(
++    "tag",
++    [
++        "address",
++        "article",
++        "aside",
++        "details",
++        "dir",
++        "figure",
++        "form",
++        "header",
++        "hgroup",
++        "main",
++        "ol",
++        "search",
++        "section",
++        "summary",
++        "tbody",
++    ],
++)
++def test_block_element_separates_surrounding_text(tag):
++    html = f"<div>Hello<{tag}>world</{tag}>again</div>"
++
++    paragraphs = justext.justext(html, set())
++
++    assert [p.text for p in paragraphs] == ["Hello", "world", "again"]
++
++
++@pytest.mark.parametrize("tag", ["dialog", "menu", "nav"])
++def test_block_element_separates_text_when_kept_by_custom_preprocessor(tag):
++    html = f"<div>Hello<{tag}>world</{tag}>again</div>"
++
++    paragraphs = justext.justext(html, set(), preprocessor=lambda dom: dom)
++
++    assert [p.text for p in paragraphs] == ["Hello", "world", "again"]
++
++
++def test_hr_separates_paragraphs():
++    paragraphs = justext.justext("<div>Hello<hr>world</div>", set())
++
++    assert [p.text for p in paragraphs] == ["Hello", "world"]
++
++
+ ARTICLE_PARAGRAPH = "<p>%s</p>" % ("The council voted on Tuesday to approve the new budget for the city. " * 3)
+ 
+ 
+@@ -36,6 +79,14 @@ def test_footer_with_quote_attribution_is_kept():
+     assert "Mayor Jane Smith" in [p.text for p in paragraphs]
+ 
+ 
++def test_quote_attribution_is_a_separate_paragraph():
++    html = "<blockquote>Quote<footer>Author</footer>More text</blockquote>"
++
++    paragraphs = justext.justext(html, set())
++
++    assert [p.text for p in paragraphs] == ["Quote", "Author", "More text"]
++
++
+ def test_nav_is_removed():
+     html = (
+         "<article><nav><h2>Contents</h2><ul><li><a href='#budget'>Budget</a>"
+@@ -51,6 +102,15 @@ def test_nav_is_removed():
+ @pytest.mark.parametrize(
+     "element",
+     [
++        "<nav>navigation</nav>",
++        "<footer>copyright</footer>",
++        "<script>code</script>",
++        "<style>styles</style>",
++        "<select><option>one</option></select>",
++        "<button>submit</button>",
++        "<input>",
++        "<textarea>comment</textarea>",
++        "<applet>fallback</applet>",
+         "<noscript>please enable JavaScript</noscript>",
+         "<svg><text>label</text><title>title</title></svg>",
+         "<svg xmlns='http://www.w3.org/2000/svg'><text>label</text></svg>",
+@@ -62,12 +122,12 @@ def test_nav_is_removed():
+         "<template>text</template>",
+     ],
+ )
+-def test_non_content_element_is_removed(element):
+-    html = "<div>Actual article text.</div>" + element
++def test_removed_element_leaves_a_paragraph_break(element):
++    html = f"<div>Hello{element}again</div>"
+ 
+     paragraphs = justext.justext(html, justext.get_stoplist("English"))
+ 
+-    assert [p.text for p in paragraphs] == ["Actual article text."]
++    assert [p.text for p in paragraphs] == ["Hello", "again"]
+ 
+ 
+ def test_figcaption_is_not_glued_to_the_following_text():

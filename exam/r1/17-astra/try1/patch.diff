@@ -1,0 +1,909 @@
+diff --git a/debug.log b/debug.log
+new file mode 100644
+index 0000000000000000000000000000000000000000..7dbe3deea2c7a072f11653cd25d5c3a181303025
+--- /dev/null
++++ b/debug.log
+@@ -0,0 +1,44 @@
++2026-12-24 06:32:18,171 WARNING Retrying (Retry(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [Errno 111] Connection refused")': /stores
++2026-12-24 06:32:18,172 WARNING Retrying (Retry(total=1, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [Errno 111] Connection refused")': /stores
++2026-12-24 06:32:18,172 WARNING Retrying (Retry(total=0, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [Errno 111] Connection refused")': /stores
++2026-12-24 06:32:18,283 WARNING Retrying (Retry(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [Errno 111] Connection refused")': /stores
++2026-12-24 06:32:18,283 WARNING Retrying (Retry(total=1, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [Errno 111] Connection refused")': /stores
++2026-12-24 06:32:18,283 WARNING Retrying (Retry(total=0, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [Errno 111] Connection refused")': /stores
++2026-12-24 06:32:19,465 DEBUG response body: {"access_token": "[REDACTED]", "expires_in": 3600}
++2026-12-24 06:32:19,537 ERROR Stream reading error: Boom!
++Traceback (most recent call last):
++  File "/work/openfga_sdk/rest.py", line 365, in stream
++    async for data, _ in resp.content.iter_chunks():
++    ...<8 lines>...
++                yield obj
++  File "/work/test/rest_test.py", line 392, in iter_chunks
++    raise ValueError("Boom!")
++ValueError: Boom!
++2026-12-24 06:32:25,616 DEBUG response body: {"access_token": "[REDACTED]", "expires_in": 3600}
++2026-12-24 06:32:25,777 ERROR Stream error: Boom!
++Traceback (most recent call last):
++  File "/work/openfga_sdk/sync/rest.py", line 420, in stream
++    for chunk in response.stream(1024):
++                 ~~~~~~~~~~~~~~~^^^^^^
++  File "/work/test/sync/rest_test.py", line 559, in stream
++    raise ValueError("Boom!")
++ValueError: Boom!
++2026-12-24 06:34:06,492 DEBUG response body: {"access_token": "[REDACTED]", "expires_in": 3600}
++2026-12-24 06:34:06,566 ERROR Stream reading error: Boom!
++Traceback (most recent call last):
++  File "/work/openfga_sdk/rest.py", line 365, in stream
++    async for data, _ in resp.content.iter_chunks():
++    ...<8 lines>...
++                yield obj
++  File "/work/test/rest_test.py", line 392, in iter_chunks
++    raise ValueError("Boom!")
++ValueError: Boom!
++2026-12-24 06:34:12,408 DEBUG response body: {"access_token": "[REDACTED]", "expires_in": 3600}
++2026-12-24 06:34:12,501 ERROR Stream error: Boom!
++Traceback (most recent call last):
++  File "/work/openfga_sdk/sync/rest.py", line 420, in stream
++    for chunk in response.stream(1024):
++                 ~~~~~~~~~~~~~~~^^^^^^
++  File "/work/test/sync/rest_test.py", line 559, in stream
++    raise ValueError("Boom!")
++ValueError: Boom!
+diff --git a/openfga_sdk/_retry.py b/openfga_sdk/_retry.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..20eda4dd203f854d61458035015c072b8d704354
+--- /dev/null
++++ b/openfga_sdk/_retry.py
+@@ -0,0 +1,55 @@
++import datetime
++import math
++
++from email.utils import parsedate_to_datetime
++
++from openfga_sdk.configuration import RetryParams
++from openfga_sdk.constants import (
++    MAX_BACKOFF_TIME_IN_SEC,
++    RETRY_AFTER_HEADER_NAME,
++    RETRY_HEADER_MAX_ALLOWABLE_DURATION_IN_SEC,
++)
++
++
++def resolve_retry_params(
++    configured: RetryParams | None, override: RetryParams | None = None
++) -> tuple[int, int, int]:
++    """Resolve client and per-request settings for API and token requests."""
++    max_retry = 0
++    min_wait_in_ms = 0
++    max_wait_in_sec = MAX_BACKOFF_TIME_IN_SEC
++    for params in (configured, override):
++        if params is None:
++            continue
++        if params.max_retry is not None:
++            max_retry = params.max_retry
++        if params.min_wait_in_ms is not None:
++            min_wait_in_ms = params.min_wait_in_ms
++        if params.max_wait_in_sec is not None:
++            max_wait_in_sec = params.max_wait_in_sec
++    return max_retry, min_wait_in_ms, max_wait_in_sec
++
++
++def parse_retry_after_header(headers) -> int:
++    retry_after_header = headers.get(RETRY_AFTER_HEADER_NAME.lower())
++    if not retry_after_header:
++        raise ValueError("Retry-After header is not present")
++
++    # RFC 9110: Retry-After is either delay-seconds or an HTTP-date
++    wait_time_in_sec: float
++    try:
++        wait_time_in_sec = int(retry_after_header)
++    except ValueError:
++        try:
++            retry_at = parsedate_to_datetime(retry_after_header)
++        except (OverflowError, ValueError) as e:
++            raise ValueError("Retry-After header is invalid") from e
++        if retry_at.tzinfo is None:
++            retry_at = retry_at.replace(tzinfo=datetime.timezone.utc)
++        now = datetime.datetime.now(datetime.timezone.utc)
++        wait_time_in_sec = (retry_at - now).total_seconds()
++
++    if not 1 <= wait_time_in_sec <= RETRY_HEADER_MAX_ALLOWABLE_DURATION_IN_SEC:
++        raise ValueError("Retry-After header is invalid")
++
++    return math.ceil(wait_time_in_sec)
+diff --git a/openfga_sdk/api_client.py b/openfga_sdk/api_client.py
+index e010e30d92282ce158f92414987eceee2132e2c2..acc25599e480e9124faffbf71d8e70e442586b56 100644
+--- a/openfga_sdk/api_client.py
++++ b/openfga_sdk/api_client.py
+@@ -8,7 +8,6 @@ import re
+ import time
+ import urllib
+ 
+-from email.utils import parsedate_to_datetime
+ from multiprocessing.pool import ThreadPool
+ 
+ from dateutil.parser import parse  # type: ignore[import-untyped]
+@@ -16,13 +15,9 @@ from dateutil.parser import parse  # type: ignore[import-untyped]
+ import openfga_sdk.models
+ 
+ from openfga_sdk import oauth2, rest
++from openfga_sdk._retry import parse_retry_after_header, resolve_retry_params
+ from openfga_sdk._version import USER_AGENT as DEFAULT_USER_AGENT
+ from openfga_sdk.configuration import Configuration
+-from openfga_sdk.constants import (
+-    MAX_BACKOFF_TIME_IN_SEC,
+-    RETRY_AFTER_HEADER_NAME,
+-    RETRY_HEADER_MAX_ALLOWABLE_DURATION_IN_SEC,
+-)
+ from openfga_sdk.exceptions import (
+     ApiException,
+     ApiValueError,
+@@ -210,6 +205,7 @@ class ApiClient:
+             auth_settings,
+             request_auth=_request_auth,
+             oauth2_client=_oauth2_client,
++            retry_params=_retry_params,
+         )
+ 
+         # body
+@@ -231,37 +227,9 @@ class ApiClient:
+             # use server/host defined in path or operation instead
+             url = self.configuration.api_scheme + "://" + _host + resource_path
+ 
+-        max_retry = (
+-            self.configuration.retry_params.max_retry
+-            if (
+-                self.configuration.retry_params is not None
+-                and self.configuration.retry_params.max_retry is not None
+-            )
+-            else 0
+-        )
+-        min_wait_in_ms = (
+-            self.configuration.retry_params.min_wait_in_ms
+-            if (
+-                self.configuration.retry_params is not None
+-                and self.configuration.retry_params.min_wait_in_ms is not None
+-            )
+-            else 0
++        max_retry, min_wait_in_ms, max_wait_in_sec = resolve_retry_params(
++            self.configuration.retry_params, _retry_params
+         )
+-        max_wait_in_sec = (
+-            self.configuration.retry_params.max_wait_in_sec
+-            if (
+-                self.configuration.retry_params is not None
+-                and self.configuration.retry_params.max_wait_in_sec is not None
+-            )
+-            else MAX_BACKOFF_TIME_IN_SEC
+-        )
+-        if _retry_params is not None:
+-            if _retry_params.max_retry is not None:
+-                max_retry = _retry_params.max_retry
+-            if _retry_params.min_wait_in_ms is not None:
+-                min_wait_in_ms = _retry_params.min_wait_in_ms
+-            if _retry_params.max_wait_in_sec is not None:
+-                max_wait_in_sec = _retry_params.max_wait_in_sec
+ 
+         _telemetry_attributes = TelemetryAttributes.fromRequest(
+             user_agent=self.user_agent,
+@@ -429,27 +397,7 @@ class ApiClient:
+                 return (return_data, response_data.status, response_data.headers)
+ 
+     def _parse_retry_after_header(self, headers) -> int:
+-        retry_after_header = headers.get(RETRY_AFTER_HEADER_NAME.lower())
+-        if not retry_after_header:
+-            raise ValueError("Retry-After header is not present")
+-
+-        # RFC 9110: Retry-After is either delay-seconds or an HTTP-date
+-        try:
+-            wait_time_in_sec = int(retry_after_header)
+-        except ValueError:
+-            try:
+-                retry_at = parsedate_to_datetime(retry_after_header)
+-            except (OverflowError, ValueError) as e:
+-                raise ValueError("Retry-After header is invalid") from e
+-            if retry_at.tzinfo is None:
+-                retry_at = retry_at.replace(tzinfo=datetime.timezone.utc)
+-            now = datetime.datetime.now(datetime.timezone.utc)
+-            wait_time_in_sec = (retry_at - now).total_seconds()
+-
+-        if not 1 <= wait_time_in_sec <= RETRY_HEADER_MAX_ALLOWABLE_DURATION_IN_SEC:
+-            raise ValueError("Retry-After header is invalid")
+-
+-        return math.ceil(wait_time_in_sec)
++        return parse_retry_after_header(headers)
+ 
+     def sanitize_for_serialization(self, obj):
+         """Builds a JSON POST object.
+@@ -776,7 +724,13 @@ class ApiClient:
+             return content_types[0]
+ 
+     async def update_params_for_auth(
+-        self, headers, queries, auth_settings, request_auth=None, oauth2_client=None
++        self,
++        headers,
++        queries,
++        auth_settings,
++        request_auth=None,
++        oauth2_client=None,
++        retry_params=None,
+     ):
+         """Updates header and query params based on authentication setting.
+ 
+@@ -786,6 +740,7 @@ class ApiClient:
+         :param request_auth: if set, the provided settings will
+                              override the token in the configuration.
+         :param oauth2_client: if set, will be used for credential exchange.
++        :param retry_params: optional retry overrides for credential exchange.
+         """
+         credentials = self.configuration.credentials
+         if credentials is not None:
+@@ -799,7 +754,7 @@ class ApiClient:
+                 if oauth2_client is None:
+                     oauth2_client = oauth2.OAuth2Client(credentials, self.configuration)
+                 oauth2_headers = await oauth2_client.get_authentication_header(
+-                    self.rest_client
++                    self.rest_client, retry_params=retry_params
+                 )
+                 for key, value in oauth2_headers.items():
+                     headers[key] = value
+diff --git a/openfga_sdk/oauth2.py b/openfga_sdk/oauth2.py
+index 6b065b2ecfe12ea06628a878a39d160b3dc0e1ad..8a56fb5d45c7efbfc55a7b61b77c3fd2b4157a1b 100644
+--- a/openfga_sdk/oauth2.py
++++ b/openfga_sdk/oauth2.py
+@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
+ 
+ import urllib3
+ 
++from openfga_sdk._retry import parse_retry_after_header, resolve_retry_params
+ from openfga_sdk._version import USER_AGENT
+ from openfga_sdk.configuration import Configuration
+ from openfga_sdk.constants import (
+@@ -13,7 +14,7 @@ from openfga_sdk.constants import (
+     TOKEN_EXPIRY_THRESHOLD_BUFFER_IN_SEC,
+ )
+ from openfga_sdk.credentials import Credentials
+-from openfga_sdk.exceptions import AuthenticationError
++from openfga_sdk.exceptions import ApiException, AuthenticationError
+ from openfga_sdk.oauth2_common import _TokenState, jitter
+ from openfga_sdk.telemetry.attributes import TelemetryAttributes
+ from openfga_sdk.telemetry.telemetry import Telemetry
+@@ -41,7 +42,7 @@ class OAuth2Client:
+         remaining = (state.expiry_time - datetime.now()).total_seconds()
+         return remaining > state.expiry_buffer
+ 
+-    async def _obtain_token(self, client):
++    async def _obtain_token(self, client, retry_params=None):
+         """
+         Perform OAuth2 and obtain token
+         """
+@@ -84,73 +85,71 @@ class OAuth2Client:
+             }
+         )
+ 
+-        max_retry = (
+-            self.configuration.retry_params.max_retry
+-            if (
+-                self.configuration.retry_params is not None
+-                and self.configuration.retry_params.max_retry is not None
+-            )
+-            else 0
+-        )
+-
+-        min_wait_in_ms = (
+-            self.configuration.retry_params.min_wait_in_ms
+-            if (
+-                self.configuration.retry_params is not None
+-                and self.configuration.retry_params.min_wait_in_ms is not None
+-            )
+-            else 0
++        max_retry, min_wait_in_ms, max_wait_in_sec = resolve_retry_params(
++            self.configuration.retry_params, retry_params
+         )
+ 
+         for attempt in range(max_retry + 1):
+-            raw_response = await client.request(
+-                method="POST",
+-                url=token_url,
+-                headers=headers,
+-                query_params=None,
+-                body=None,
+-                _preload_content=True,
+-                _request_timeout=None,
+-                post_params=post_params,
+-            )
+-
+-            if 500 <= raw_response.status <= 599 or raw_response.status == 429:
+-                if attempt < max_retry and raw_response.status != 501:
+-                    await asyncio.sleep(jitter(attempt, min_wait_in_ms))
+-                    continue
+-
+-            if 200 <= raw_response.status <= 299:
+-                try:
+-                    api_response = json.loads(raw_response.data)
+-                except Exception:
+-                    raise AuthenticationError(http_resp=raw_response)
++            try:
++                raw_response = await client.request(
++                    method="POST",
++                    url=token_url,
++                    headers=headers,
++                    query_params=None,
++                    body=None,
++                    _preload_content=True,
++                    _request_timeout=None,
++                    post_params=post_params,
++                )
+ 
+-                if api_response.get("expires_in") and api_response.get("access_token"):
+-                    self._token_state = _TokenState(
+-                        access_token=api_response.get("access_token"),
+-                        expiry_time=datetime.now()
+-                        + timedelta(seconds=int(api_response.get("expires_in"))),
+-                        expiry_buffer=(
+-                            TOKEN_EXPIRY_THRESHOLD_BUFFER_IN_SEC
+-                            + random.random() * TOKEN_EXPIRY_JITTER_IN_SEC
+-                        ),
+-                    )
+-                    self._telemetry.metrics.credentialsRequest(
+-                        attributes={
+-                            TelemetryAttributes.fga_client_request_client_id: configuration.client_id
+-                        },
+-                        configuration=self.configuration.telemetry,
+-                    )
+-                    break
++                # The REST clients raise on non-2xx, but a custom client may
++                # return the error response instead.
++                if not 200 <= raw_response.status <= 299:
++                    raise AuthenticationError(http_resp=raw_response)
++            except ApiException as error:
++                retryable = error.status == 429 or (
++                    error.is_server_error() and error.status != 501
++                )
++                if not retryable or attempt == max_retry:
++                    raise
++                try:
++                    wait = parse_retry_after_header(error.header)
++                except ValueError:
++                    wait = min(jitter(attempt, min_wait_in_ms), max_wait_in_sec)
++                await asyncio.sleep(wait)
++                continue
++
++            try:
++                api_response = json.loads(raw_response.data)
++            except Exception:
++                raise AuthenticationError(http_resp=raw_response)
++
++            if api_response.get("expires_in") and api_response.get("access_token"):
++                self._token_state = _TokenState(
++                    access_token=api_response.get("access_token"),
++                    expiry_time=datetime.now()
++                    + timedelta(seconds=int(api_response.get("expires_in"))),
++                    expiry_buffer=(
++                        TOKEN_EXPIRY_THRESHOLD_BUFFER_IN_SEC
++                        + random.random() * TOKEN_EXPIRY_JITTER_IN_SEC
++                    ),
++                )
++                self._telemetry.metrics.credentialsRequest(
++                    attributes={
++                        TelemetryAttributes.fga_client_request_client_id: configuration.client_id
++                    },
++                    configuration=self.configuration.telemetry,
++                )
++                return
+ 
+             raise AuthenticationError(http_resp=raw_response)
+ 
+-    async def get_authentication_header(self, client):
++    async def get_authentication_header(self, client, retry_params=None):
+         """
+         If configured, return the header for authentication
+         """
+         if not self._token_valid():
+             async with self._lock:
+                 if not self._token_valid():
+-                    await self._obtain_token(client)
++                    await self._obtain_token(client, retry_params)
+         return {"Authorization": f"Bearer {self._token_state.access_token}"}
+diff --git a/openfga_sdk/oauth2_common.py b/openfga_sdk/oauth2_common.py
+index 6eb538ca9102bc123299d73b4bd0418b0a56ac30..3aa6b69889ea0bbd955d50187e67c2593d1500e8 100644
+--- a/openfga_sdk/oauth2_common.py
++++ b/openfga_sdk/oauth2_common.py
+@@ -1,6 +1,5 @@
+ import math
+ import random
+-import sys
+ 
+ from dataclasses import dataclass
+ from datetime import datetime
+@@ -21,12 +20,5 @@ def jitter(loop_count, min_wait_in_ms):
+     maximum = math.ceil(2 ** (loop_count + 1) * min_wait_in_ms)
+     # randrange() raises on an empty range, e.g. when min_wait_in_ms is 0
+     if maximum <= minimum:
+-        jitter = minimum / 1000
+-    else:
+-        jitter = random.randrange(minimum, maximum) / 1000
+-
+-    # If running in pytest, set jitter to 0 to speed up tests
+-    if "pytest" in sys.modules:
+-        jitter = 0
+-
+-    return jitter
++        return minimum / 1000
++    return random.randrange(minimum, maximum) / 1000
+diff --git a/openfga_sdk/sync/api_client.py b/openfga_sdk/sync/api_client.py
+index 1d9e23c1f946b195ea3e3fed33f4b1e30f07752d..0d59e63bfcae5f4ef2a14d4c736dc9b357f03fe1 100644
+--- a/openfga_sdk/sync/api_client.py
++++ b/openfga_sdk/sync/api_client.py
+@@ -7,20 +7,15 @@ import re
+ import time
+ import urllib
+ 
+-from email.utils import parsedate_to_datetime
+ from multiprocessing.pool import ThreadPool
+ 
+ from dateutil.parser import parse  # type: ignore[import-untyped]
+ 
+ import openfga_sdk.models
+ 
++from openfga_sdk._retry import parse_retry_after_header, resolve_retry_params
+ from openfga_sdk._version import USER_AGENT as DEFAULT_USER_AGENT
+ from openfga_sdk.configuration import Configuration
+-from openfga_sdk.constants import (
+-    MAX_BACKOFF_TIME_IN_SEC,
+-    RETRY_AFTER_HEADER_NAME,
+-    RETRY_HEADER_MAX_ALLOWABLE_DURATION_IN_SEC,
+-)
+ from openfga_sdk.exceptions import (
+     ApiException,
+     ApiValueError,
+@@ -210,6 +205,7 @@ class ApiClient:
+             auth_settings,
+             request_auth=_request_auth,
+             oauth2_client=_oauth2_client,
++            retry_params=_retry_params,
+         )
+ 
+         # body
+@@ -231,37 +227,9 @@ class ApiClient:
+             # use server/host defined in path or operation instead
+             url = self.configuration.api_scheme + "://" + _host + resource_path
+ 
+-        max_retry = (
+-            self.configuration.retry_params.max_retry
+-            if (
+-                self.configuration.retry_params is not None
+-                and self.configuration.retry_params.max_retry is not None
+-            )
+-            else 0
+-        )
+-        min_wait_in_ms = (
+-            self.configuration.retry_params.min_wait_in_ms
+-            if (
+-                self.configuration.retry_params is not None
+-                and self.configuration.retry_params.min_wait_in_ms is not None
+-            )
+-            else 0
++        max_retry, min_wait_in_ms, max_wait_in_sec = resolve_retry_params(
++            self.configuration.retry_params, _retry_params
+         )
+-        max_wait_in_sec = (
+-            self.configuration.retry_params.max_wait_in_sec
+-            if (
+-                self.configuration.retry_params is not None
+-                and self.configuration.retry_params.max_wait_in_sec is not None
+-            )
+-            else MAX_BACKOFF_TIME_IN_SEC
+-        )
+-        if _retry_params is not None:
+-            if _retry_params.max_retry is not None:
+-                max_retry = _retry_params.max_retry
+-            if _retry_params.min_wait_in_ms is not None:
+-                min_wait_in_ms = _retry_params.min_wait_in_ms
+-            if _retry_params.max_wait_in_sec is not None:
+-                max_wait_in_sec = _retry_params.max_wait_in_sec
+ 
+         _telemetry_attributes = TelemetryAttributes.fromRequest(
+             user_agent=self.user_agent,
+@@ -430,27 +398,7 @@ class ApiClient:
+                 return (return_data, response_data.status, response_data.headers)
+ 
+     def _parse_retry_after_header(self, headers) -> int:
+-        retry_after_header = headers.get(RETRY_AFTER_HEADER_NAME.lower())
+-        if not retry_after_header:
+-            raise ValueError("Retry-After header is not present")
+-
+-        # RFC 9110: Retry-After is either delay-seconds or an HTTP-date
+-        try:
+-            wait_time_in_sec = int(retry_after_header)
+-        except ValueError:
+-            try:
+-                retry_at = parsedate_to_datetime(retry_after_header)
+-            except (OverflowError, ValueError) as e:
+-                raise ValueError("Retry-After header is invalid") from e
+-            if retry_at.tzinfo is None:
+-                retry_at = retry_at.replace(tzinfo=datetime.timezone.utc)
+-            now = datetime.datetime.now(datetime.timezone.utc)
+-            wait_time_in_sec = (retry_at - now).total_seconds()
+-
+-        if not 1 <= wait_time_in_sec <= RETRY_HEADER_MAX_ALLOWABLE_DURATION_IN_SEC:
+-            raise ValueError("Retry-After header is invalid")
+-
+-        return math.ceil(wait_time_in_sec)
++        return parse_retry_after_header(headers)
+ 
+     def sanitize_for_serialization(self, obj):
+         """Builds a JSON POST object.
+@@ -777,7 +725,13 @@ class ApiClient:
+             return content_types[0]
+ 
+     def update_params_for_auth(
+-        self, headers, queries, auth_settings, request_auth=None, oauth2_client=None
++        self,
++        headers,
++        queries,
++        auth_settings,
++        request_auth=None,
++        oauth2_client=None,
++        retry_params=None,
+     ):
+         """Updates header and query params based on authentication setting.
+ 
+@@ -787,6 +741,7 @@ class ApiClient:
+         :param request_auth: if set, the provided settings will
+                              override the token in the configuration.
+         :param oauth2_client: if set, will be used for credential exchange.
++        :param retry_params: optional retry overrides for credential exchange.
+         """
+         credentials = self.configuration.credentials
+         if credentials is not None:
+@@ -800,7 +755,7 @@ class ApiClient:
+                 if oauth2_client is None:
+                     oauth2_client = oauth2.OAuth2Client(credentials, self.configuration)
+                 oauth2_headers = oauth2_client.get_authentication_header(
+-                    self.rest_client
++                    self.rest_client, retry_params=retry_params
+                 )
+                 for key, value in oauth2_headers.items():
+                     headers[key] = value
+diff --git a/openfga_sdk/sync/oauth2.py b/openfga_sdk/sync/oauth2.py
+index 8c55746f1c5169e90e1472648fa45b05a1fb1570..12b0c5b9fb6fa7eca3166b0b21cdd9898fe11fc1 100644
+--- a/openfga_sdk/sync/oauth2.py
++++ b/openfga_sdk/sync/oauth2.py
+@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
+ 
+ import urllib3
+ 
++from openfga_sdk._retry import parse_retry_after_header, resolve_retry_params
+ from openfga_sdk._version import USER_AGENT
+ from openfga_sdk.configuration import Configuration
+ from openfga_sdk.constants import (
+@@ -14,7 +15,7 @@ from openfga_sdk.constants import (
+     TOKEN_EXPIRY_THRESHOLD_BUFFER_IN_SEC,
+ )
+ from openfga_sdk.credentials import Credentials
+-from openfga_sdk.exceptions import AuthenticationError
++from openfga_sdk.exceptions import ApiException, AuthenticationError
+ from openfga_sdk.oauth2_common import _TokenState, jitter
+ from openfga_sdk.telemetry.attributes import TelemetryAttributes
+ from openfga_sdk.telemetry.telemetry import Telemetry
+@@ -42,7 +43,7 @@ class OAuth2Client:
+         remaining = (state.expiry_time - datetime.now()).total_seconds()
+         return remaining > state.expiry_buffer
+ 
+-    def _obtain_token(self, client):
++    def _obtain_token(self, client, retry_params=None):
+         """
+         Perform OAuth2 and obtain token
+         """
+@@ -85,73 +86,71 @@ class OAuth2Client:
+             }
+         )
+ 
+-        max_retry = (
+-            self.configuration.retry_params.max_retry
+-            if (
+-                self.configuration.retry_params is not None
+-                and self.configuration.retry_params.max_retry is not None
+-            )
+-            else 0
+-        )
+-
+-        min_wait_in_ms = (
+-            self.configuration.retry_params.min_wait_in_ms
+-            if (
+-                self.configuration.retry_params is not None
+-                and self.configuration.retry_params.min_wait_in_ms is not None
+-            )
+-            else 0
++        max_retry, min_wait_in_ms, max_wait_in_sec = resolve_retry_params(
++            self.configuration.retry_params, retry_params
+         )
+ 
+         for attempt in range(max_retry + 1):
+-            raw_response = client.request(
+-                method="POST",
+-                url=token_url,
+-                headers=headers,
+-                query_params=None,
+-                body=None,
+-                _preload_content=True,
+-                _request_timeout=None,
+-                post_params=post_params,
+-            )
+-
+-            if 500 <= raw_response.status <= 599 or raw_response.status == 429:
+-                if attempt < max_retry and raw_response.status != 501:
+-                    time.sleep(jitter(attempt, min_wait_in_ms))
+-                    continue
+-
+-            if 200 <= raw_response.status <= 299:
+-                try:
+-                    api_response = json.loads(raw_response.data)
+-                except Exception:
+-                    raise AuthenticationError(http_resp=raw_response)
++            try:
++                raw_response = client.request(
++                    method="POST",
++                    url=token_url,
++                    headers=headers,
++                    query_params=None,
++                    body=None,
++                    _preload_content=True,
++                    _request_timeout=None,
++                    post_params=post_params,
++                )
+ 
+-                if api_response.get("expires_in") and api_response.get("access_token"):
+-                    self._token_state = _TokenState(
+-                        access_token=api_response.get("access_token"),
+-                        expiry_time=datetime.now()
+-                        + timedelta(seconds=int(api_response.get("expires_in"))),
+-                        expiry_buffer=(
+-                            TOKEN_EXPIRY_THRESHOLD_BUFFER_IN_SEC
+-                            + random.random() * TOKEN_EXPIRY_JITTER_IN_SEC
+-                        ),
+-                    )
+-                    self._telemetry.metrics.credentialsRequest(
+-                        attributes={
+-                            TelemetryAttributes.fga_client_request_client_id: configuration.client_id
+-                        },
+-                        configuration=self.configuration.telemetry,
+-                    )
+-                    break
++                # The REST clients raise on non-2xx, but a custom client may
++                # return the error response instead.
++                if not 200 <= raw_response.status <= 299:
++                    raise AuthenticationError(http_resp=raw_response)
++            except ApiException as error:
++                retryable = error.status == 429 or (
++                    error.is_server_error() and error.status != 501
++                )
++                if not retryable or attempt == max_retry:
++                    raise
++                try:
++                    wait = parse_retry_after_header(error.header)
++                except ValueError:
++                    wait = min(jitter(attempt, min_wait_in_ms), max_wait_in_sec)
++                time.sleep(wait)
++                continue
++
++            try:
++                api_response = json.loads(raw_response.data)
++            except Exception:
++                raise AuthenticationError(http_resp=raw_response)
++
++            if api_response.get("expires_in") and api_response.get("access_token"):
++                self._token_state = _TokenState(
++                    access_token=api_response.get("access_token"),
++                    expiry_time=datetime.now()
++                    + timedelta(seconds=int(api_response.get("expires_in"))),
++                    expiry_buffer=(
++                        TOKEN_EXPIRY_THRESHOLD_BUFFER_IN_SEC
++                        + random.random() * TOKEN_EXPIRY_JITTER_IN_SEC
++                    ),
++                )
++                self._telemetry.metrics.credentialsRequest(
++                    attributes={
++                        TelemetryAttributes.fga_client_request_client_id: configuration.client_id
++                    },
++                    configuration=self.configuration.telemetry,
++                )
++                return
+ 
+             raise AuthenticationError(http_resp=raw_response)
+ 
+-    def get_authentication_header(self, client):
++    def get_authentication_header(self, client, retry_params=None):
+         """
+         If configured, return the header for authentication
+         """
+         if not self._token_valid():
+             with self._lock:
+                 if not self._token_valid():
+-                    self._obtain_token(client)
++                    self._obtain_token(client, retry_params)
+         return {"Authorization": f"Bearer {self._token_state.access_token}"}
+diff --git a/openfga_sdk/sync/open_fga_api.py b/openfga_sdk/sync/open_fga_api.py
+index 8518138eb88c15fc1ccfbb7c490690f1278cfacd..efe7d389a0088effcb2ff9acbc9f6164ffc9b7f4 100644
+--- a/openfga_sdk/sync/open_fga_api.py
++++ b/openfga_sdk/sync/open_fga_api.py
+@@ -58,7 +58,9 @@ class OpenFgaApi:
+         if api_client.configuration is not None:
+             credentials = api_client.configuration.credentials
+             if credentials is not None and credentials.method == "client_credentials":
+-                self._oauth2_client = OAuth2Client(credentials)
++                self._oauth2_client = OAuth2Client(
++                    credentials, api_client.configuration
++                )
+ 
+         self._telemetry = Telemetry()
+ 
+diff --git a/test/oauth2_retry_test.py b/test/oauth2_retry_test.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..924a2d6c9c63b0b7dc7618b04e66c291c42d1eb0
+--- /dev/null
++++ b/test/oauth2_retry_test.py
+@@ -0,0 +1,120 @@
++from unittest.mock import AsyncMock, Mock, call, patch
++
++import pytest
++import pytest_asyncio
++
++from openfga_sdk import ClientConfiguration, OpenFgaClient
++from openfga_sdk.configuration import RetryParams
++from openfga_sdk.credentials import CredentialConfiguration, Credentials
++from openfga_sdk.exceptions import (
++    RateLimitExceededError,
++    ServiceException,
++    UnauthorizedException,
++)
++from openfga_sdk.sync import OpenFgaClient as SyncOpenFgaClient
++
++
++def response(status, body=b"{}", headers=None):
++    return Mock(
++        status=status,
++        reason="test response",
++        data=body,
++        headers=headers or {},
++        read=AsyncMock(return_value=body),
++    )
++
++
++@pytest_asyncio.fixture(params=["async", "sync"])
++async def token_client(request):
++    config = ClientConfiguration(
++        api_url="https://api.fga.example",
++        credentials=Credentials(
++            method="client_credentials",
++            configuration=CredentialConfiguration(
++                client_id="client",
++                client_secret="secret",
++                api_issuer="issuer.fga.example",
++            ),
++        ),
++        retry_params=RetryParams(max_retry=2, min_wait_in_ms=1000, max_wait_in_sec=1),
++    )
++    # Mock below RESTClientObject.request so real HTTP errors become SDK exceptions.
++    if request.param == "async":
++        async with OpenFgaClient(config) as client:
++            with (
++                patch.object(
++                    client._api_client.rest_client.pool_manager,
++                    "request",
++                    new_callable=AsyncMock,
++                ) as send,
++                patch("asyncio.sleep") as sleep,
++            ):
++                yield client.list_stores, send, sleep
++    else:
++        with (
++            SyncOpenFgaClient(config) as client,
++            patch.object(
++                client._api_client.rest_client.pool_manager, "request"
++            ) as send,
++            patch("time.sleep") as sleep,
++        ):
++
++            async def list_stores(options=None):
++                return client.list_stores(options)
++
++            yield list_stores, send, sleep
++
++
++@pytest.mark.asyncio
++async def test_token_retries_then_sends_authenticated_request(token_client):
++    list_stores, send, sleep = token_client
++    send.side_effect = [
++        response(429, headers={"Retry-After": "2"}),
++        response(503),
++        response(200, b'{"access_token":"token","expires_in":3600}'),
++        response(200, b'{"stores":[],"continuation_token":""}'),
++    ]
++
++    await list_stores()
++
++    assert sleep.call_args_list == [call(2), call(1)]
++    assert [c.kwargs["url"] for c in send.call_args_list] == [
++        "https://issuer.fga.example/oauth/token",
++    ] * 3 + ["https://api.fga.example/stores"]
++    assert send.call_args.kwargs["headers"]["Authorization"] == "Bearer token"
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize(
++    "status,exception,attempts",
++    [
++        (429, RateLimitExceededError, 3),
++        (500, ServiceException, 3),
++        (501, ServiceException, 1),
++        (401, UnauthorizedException, 1),
++    ],
++)
++async def test_token_failure_respects_retry_limit(
++    token_client, status, exception, attempts
++):
++    list_stores, send, sleep = token_client
++    send.return_value = response(status)
++
++    with pytest.raises(exception) as error:
++        await list_stores()
++
++    assert error.value.status == status
++    assert send.call_count == attempts
++    assert sleep.call_count == attempts - 1
++
++
++@pytest.mark.asyncio
++async def test_token_retries_can_be_disabled_per_request(token_client):
++    list_stores, send, sleep = token_client
++    send.return_value = response(503)
++
++    with pytest.raises(ServiceException):
++        await list_stores({"retry_params": RetryParams(max_retry=0)})
++
++    send.assert_called_once()
++    sleep.assert_not_called()
+diff --git a/test/oauth2_test.py b/test/oauth2_test.py
+index ffe2bbd71489379a3767c0b839dd77954d5f2bb7..3f6bdf0816daf497afeab4be2c1beca57248ba65 100644
+--- a/test/oauth2_test.py
++++ b/test/oauth2_test.py
+@@ -261,7 +261,7 @@ This is not a JSON response
+ 
+         configuration = Configuration()
+         configuration.retry_params.max_retry = 5
+-        configuration.retry_params.retry_interval = 0
++        configuration.retry_params.min_wait_in_ms = 0
+ 
+         rest_client = rest.RESTClientObject(configuration)
+         client = OAuth2Client(credentials, configuration)
+@@ -723,7 +723,7 @@ This is not a JSON response
+         )
+         oauth_client = OAuth2Client(credentials)
+ 
+-        async def mock_obtain_token(client):
++        async def mock_obtain_token(client, retry_params=None):
+             obtain_calls.append(1)
+             await asyncio.sleep(0)  # yield so other coroutines reach the lock
+             oauth_client._token_state = _TokenState(
+diff --git a/test/sync/oauth2_test.py b/test/sync/oauth2_test.py
+index d6ebe72773a9c5e006bdf40976fdcb46940a8dcc..54101bbf37bb6e4f37287825ea8079ef976f8eb5 100644
+--- a/test/sync/oauth2_test.py
++++ b/test/sync/oauth2_test.py
+@@ -378,7 +378,7 @@ This is not a JSON response
+ 
+         configuration = Configuration()
+         configuration.retry_params.max_retry = 5
+-        configuration.retry_params.retry_interval = 0
++        configuration.retry_params.min_wait_in_ms = 0
+ 
+         rest_client = rest.RESTClientObject(configuration)
+         client = OAuth2Client(credentials, configuration)
+@@ -500,7 +500,7 @@ This is not a JSON response
+         )
+         oauth_client = OAuth2Client(credentials)
+ 
+-        def mock_obtain_token(client):
++        def mock_obtain_token(client, retry_params=None):
+             obtain_calls.append(1)
+             time.sleep(0.05)  # hold the lock briefly so other threads queue up
+             oauth_client._token_state = _TokenState(

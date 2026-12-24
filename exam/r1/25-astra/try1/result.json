@@ -1,0 +1,36 @@
+{
+ "task": "adbar__trafilatura-1164",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:c2a94874decd81507984d769796e7585e278bcbcba731acf8b403a62bb287a34",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:37:51Z",
+ "seconds": 271.3,
+ "exit": 0,
+ "turns": 15,
+ "commands": 14,
+ "tokens": {
+  "input": 29180,
+  "cache_read": 232160,
+  "cache_write": 0,
+  "output": 2497
+ },
+ "cost": 0.4262,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 5632,
+ "reply": "Fixed deduplication so each text counts only once per extraction. The reported example now returns `[True, True, True, False]`.\n\nAdded regression tests for both global and scoped caches. All 5,340 passing tests and quality checks succeeded; two network-dependent tests failed because internet access is unavailable.",
+ "error": null
+}

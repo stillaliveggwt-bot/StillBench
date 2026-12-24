@@ -1,0 +1,37 @@
+{
+ "task": "a2aproject__a2a-python-1587",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:30ef3ce2523244449a68745d284aa2ed54ebf72634ba2548ba36c8ac3ecb07de",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:55:27Z",
+ "seconds": 76.7,
+ "exit": 0,
+ "turns": 8,
+ "commands": 7,
+ "tokens": {
+  "input": 12,
+  "cache_read": 90937,
+  "cache_write": 30525,
+  "output": 4164
+ },
+ "cost": 0.3457,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 9711,
+ "reply": "The bug is fixed: `card_modifier` and `extended_card_modifier` now get a fresh deep copy of the card on each request. With the signer from the issue, every response carries one signature and the stored card stays unchanged.\n\n- **Fix:** the copy is made at the three places the issue named: `agent_card_routes.py`, `default_request_handler.py` and `default_request_handler_v2.py`. It only happens when a modifier is configured, and I added a docstring note at each.\n- **Tests:** I added a regression test for each of the three. They run an in-place modifier over repeated requests, and they fail without the fix and pass with it.\n- **Test results:** the server, integration, utils and plugin tests pass, apart from 1 failure and 4 errors in `tests/integration/cross_version`. Those need the `uv` tool, which isn't installed here, and they fail the same way without my change.\n\n**Behaviour change:** as the issue points out, a modifier that relied on its in-place edits carrying over to later requests will no longer see them persist.",
+ "error": null
+}

@@ -1,0 +1,37 @@
+{
+ "task": "agronholm__anyio-1550",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:4c761da731a91c5b5e4622c240ab0b74f841138faae712bb498bb1b39197493b",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:53:06Z",
+ "seconds": 1025.9,
+ "exit": 0,
+ "turns": 14,
+ "commands": 13,
+ "tokens": {
+  "input": 20,
+  "cache_read": 249501,
+  "cache_write": 54237,
+  "output": 19867
+ },
+ "cost": 0.8812,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 13800,
+ "reply": "I fixed the deadlock: the issue's script now exits after about 1.1 s instead of about 30 s, because an abandoned call no longer blocks interpreter shutdown on asyncio.\n\n**The fix** (`src/anyio/_backends/_asyncio.py`)\n- **Abandonable calls:** calls with `abandon_on_cancel=True` now always run in daemon threads, as on Trio.\n- **Regular calls:** these are still guaranteed to finish before the interpreter exits. An existing test requires that they can reuse an idle worker left by an abandonable call, so they may land in a daemon thread. In that case a small non-daemon helper thread waits for them at shutdown.\n- **Threads started by your code:** a thread created inside a regular call does not become a daemon just because its worker was one.\n- **Subinterpreters:** these always use non-daemon threads, because daemon threads are either refused there or crash at teardown. An abandoned call can therefore still delay shutdown inside a subinterpreter.\n\n**Behaviour change:** an abandonable call that is still running when the process exits can now be cut off partway, even if it was never cancelled.\n\n**Tests**\n- `tests/test_to_thread.py` passes, including the new tests for shutdown, worker reuse and subinterpreters.\n- The full suite has 259 failures both with and without my change, and they are the same tests. The ones I saw were socket tests; the `getaddrinfo` ones fail on name lookup, probably because there is no network here.\n- I only ran this on Python 3.13 on Linux, so Windows and other Python versions are untested. `ruff` and `mypy` aren't installed here, so linting and type checks weren't run.\n\nI also updated `docs/threads.rst` and the `run_sync` docstring. The changelog entry, `changelog.d/abandon_on_cancel_shutdown.fixed.rst`, has no issue number in its name because I didn't have one.",
+ "error": null
+}

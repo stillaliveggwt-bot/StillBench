@@ -1,0 +1,37 @@
+{
+ "task": "Arize-ai__phoenix-17623",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:068edbb2567852214f53c4213c5d19066d46c2e5dda86bbdfd02d44056c1c13d",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T05:56:57Z",
+ "seconds": 714.2,
+ "exit": 0,
+ "turns": 13,
+ "commands": 12,
+ "tokens": {
+  "input": 16,
+  "cache_read": 191850,
+  "cache_write": 46169,
+  "output": 17219
+ },
+ "cost": 0.7522,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 37089,
+ "reply": "Cancelling `AsyncExecutor.execute()` now waits for all its tasks to finish and restores the previous signal handler before it returns. `phoenix-evals` and `phoenix-client` each have a copy of this executor with the same bug, so I fixed both.\n\n**What changed (`executors.py` in each package)**\n- **Cleanup on every exit:** whether `execute()` succeeds, fails or is cancelled, it now restores the signal handler, cancels its tasks once, waits for them to finish and closes the progress bar.\n- **Async `finally` blocks finish:** cancelling the executor sends each generation one cancellation. If you cancel again during cleanup, the second one is held until cleanup is done.\n- **Self-cancelling generations:** `execute()` still raises `CancelledError`, but sibling generations are now stopped and cleaned up first.\n- **Related bug, also fixed:** if you cancelled while a timed-out or interrupted generation was still cleaning up, the worker could ignore the cancellation and keep going.\n\nRetry, timeout, result and public API behaviour is meant to be unchanged. A timed-out generation still gets a second cancellation after 1 second, as before.\n\n**Behaviours to know about**\n- `execute()` waits as long as a generation's cleanup takes, so cleanup that hangs will hold up cancellation.\n- The signal handler is restored before that wait, so Ctrl-C isn't swallowed by the executor in the meantime.\n\n**Tests**\n- I added regression tests to both packages for the issue's scenarios, repeated cancellation, cancelling during cleanup, failing inputs and reuse after cancellation.\n- Against the old `phoenix-evals` code, these tests fail or hang, except the reuse check, which is expected to pass.\n- With the fix, the full `phoenix-evals` suite passes, as do the `phoenix-client` experiments and utils tests; I didn't run the rest of the client suite.\n- Everything ran on Python 3.13 only. The packages also support 3.11, where asyncio can lose a cancellation. I added a guard for that but couldn't test it here.\n- Lint is clean. `mypy` couldn't complete a check here, and `pyright` couldn't resolve the packages' own imports, though it reports the same errors on the client executor with and without the change.",
+ "error": null
+}

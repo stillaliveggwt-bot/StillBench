@@ -1,0 +1,24 @@
+{
+ "verdict": "target tests still fail",
+ "patch_error": null,
+ "container": "false 0",
+ "again": null,
+ "parts": {
+  "pr": {
+   "seconds": 1.8,
+   "finished": true,
+   "targets_not_passing": [
+    "tests/deduplication_tests.py::test_dedup_counted_once_per_extraction[<p>{a}</p><p>{b}</p><p>{a}</p>]"
+   ],
+   "keep_not_passing": [],
+   "tests": 17
+  },
+  "suite": {
+   "seconds": 75.6,
+   "finished": true,
+   "targets_not_passing": [],
+   "keep_not_passing": [],
+   "tests": 5374
+  }
+ }
+}

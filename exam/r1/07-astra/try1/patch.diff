@@ -1,0 +1,567 @@
+diff --git a/strands-py/build/test-results.xml b/strands-py/build/test-results.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..3383b7290b965ad597a94c8549ccdadc9b71bfcf
+--- /dev/null
++++ b/strands-py/build/test-results.xml
+@@ -0,0 +1 @@
++<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="504" time="2.209" timestamp="2026-12-24T06:12:40.389523+00:00" hostname="ecd13f873811"><testcase classname="tests.strands.models.test_bedrock" name="test__init__default_model_id" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__with_default_region" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__with_session_region" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__with_custom_region" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__with_default_environment_variable_region" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__region_precedence" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__with_endpoint_url" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__with_region_and_session_raises_value_error" time="0.007" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__default_user_agent" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__default_read_timeout" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__with_custom_boto_client_config_no_user_agent" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__with_custom_boto_client_config_with_user_agent" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__with_api_key_configures_bearer_auth" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__without_api_key_does_not_register_bearer_auth" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__model_config" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__partial_guardrail_config_raises_value_error[guardrail_config0]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__partial_guardrail_config_raises_value_error[guardrail_config1]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__partial_guardrail_config_raises_value_error[guardrail_config2]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__partial_guardrail_config_raises_value_error[guardrail_config3]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__context_window_limit" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__auto_populates_context_window_limit" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__auto_populates_context_window_limit_cross_region" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__auto_populates_context_window_limit_default_model" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__auto_populates_context_window_limit_from_the_model_info_override" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__explicit_context_window_limit_not_overridden" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test__init__unknown_model_no_context_window_limit" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_update_config" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_update_config_partial_guardrail_config_raises_value_error[guardrail_config0]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_update_config_partial_guardrail_config_raises_value_error[guardrail_config1]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_update_config_partial_guardrail_config_raises_value_error[guardrail_config2]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_update_config_partial_guardrail_config_raises_value_error[guardrail_config3]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_cache_key_round_trips_through_config" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_cache_key_does_not_change_request_shape" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_default" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_additional_request_fields" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_additional_response_field_paths" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_guardrail_config" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_guardrail_config_without_trace_or_stream_processing_mode" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_with_service_tier" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_inference_config" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_defaults_max_tokens_to_the_model_info_output_limit" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_defaults_max_tokens_for_a_cross_region_model_id[us.anthropic.claude-sonnet-4-6]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_defaults_max_tokens_for_a_cross_region_model_id[us.openai.gpt-6.2-astra]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_defaults_max_tokens_for_a_cross_region_model_id[global.openai.gpt-6.2-sol]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_defaults_max_tokens_for_the_default_model" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_defaults_max_tokens_from_the_model_info_override" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_leaves_max_tokens_unset_for_an_unknown_model" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_explicit_max_tokens_wins_over_the_model_info_output_limit" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_explicit_none_max_tokens_opts_out_of_the_default" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_does_not_cap_the_default_max_tokens_by_the_context_window[200k-window model]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_does_not_cap_the_default_max_tokens_by_the_context_window[user-set context_window_limit]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_get_config_surfaces_the_default_max_tokens[listed model]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_get_config_surfaces_the_default_max_tokens[explicit None]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_get_config_surfaces_the_default_max_tokens[unknown model]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_re_resolves_the_default_max_tokens_when_model_id_changes" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_system_prompt" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_system_prompt_content" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_system_prompt_content_with_cache_prompt_config" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_empty_system_prompt_content" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_tool_specs" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_strict_tools_injects_strict_and_closes_schema" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_strict_tools_does_not_mutate_original" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_strict_tools_preserves_additional_properties_true" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_strict_tools_nested_objects" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_strict_tools_default_no_strict" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_strict_tools_false_no_strict" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_strict_tools_none_no_strict" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_strict_tools_applies_to_all_tools" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_tool_choice_auto" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_tool_choice_any" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_tool_choice_tool" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_cache" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_same_index_reasoning_survives_agent_tool_loop" time="0.044" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_throttling_exception_from_event_stream_error" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_with_invalid_content_throws" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_cancellation_consumes_orphaned_task_exception" time="0.214" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_throttling_exception_from_general_exception" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_throttling_exception_lowercase" time="0.005" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_throttling_exception_lowercase_non_streaming" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_retries_with_separated_tool_result_turns[True]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_retries_with_separated_tool_result_turns[False]" time="0.036" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_separates_tool_result_turns_for_remembered_model" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_count_tokens_separates_tool_result_turns_for_remembered_model" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_uses_separated_tool_result_turns_for_remembered_model[True]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_uses_separated_tool_result_turns_for_remembered_model[False]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_does_not_retry_when_tool_result_turns_cannot_be_separated[True]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_does_not_retry_when_tool_result_turns_cannot_be_separated[False]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_does_not_remember_separation_when_retry_fails[True]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_does_not_remember_separation_when_retry_fails[False]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_separate_tool_result_turns_ignores_conversation_only_user_turns" time="0.000" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_retries_with_drop_block_on_thinking_binding_error[True]" time="0.004" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_retries_with_drop_block_on_thinking_binding_error[False]" time="0.004" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_retries_with_drop_block_without_thinking_config[True]" time="0.004" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_retries_with_drop_block_without_thinking_config[False]" time="0.004" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_drops_stale_thinking_set_in_additional_args" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_does_not_retry_thinking_binding_error_without_drop_block[additional_request_fields0-None]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_does_not_retry_thinking_binding_error_without_drop_block[None-tool_choice1]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_does_not_retry_thinking_binding_error_without_drop_block[additional_request_fields2-tool_choice2]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_does_not_retry_binding_message_on_non_validation_error" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_maps_retry_error_to_sdk_exception[retry_error0-ModelThrottledException-True]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_maps_retry_error_to_sdk_exception[retry_error0-ModelThrottledException-False]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_maps_retry_error_to_sdk_exception[retry_error1-ContextWindowOverflowException-True]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_maps_retry_error_to_sdk_exception[retry_error1-ContextWindowOverflowException-False]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_maps_retry_error_to_sdk_exception[retry_error2-ClientError-True]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_maps_retry_error_to_sdk_exception[retry_error2-ClientError-False]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_does_not_keep_drop_block_after_rejected_retry" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_drops_stale_thinking_only_for_remembered_model" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_general_exception_is_raised" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_with_system_prompt_content" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_backwards_compatibility_single_text_block" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_stream_input_guardrails" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_stream_input_guardrails_full_trace" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_stream_output_guardrails" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_output_guardrails_redacts_input_and_output" time="0.005" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_output_no_blocked_guardrails_doesnt_redact" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_stream_guardrails_redacts_without_trace" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_guardrails_redacts_without_trace_non_streaming" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_guardrails_redacts_exactly_once_across_metadata_events" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_non_guardrail_stop_reason_doesnt_redact" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_guardrails_masked_content_does_not_redact" time="0.004" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_guardrails_masked_content_does_not_redact_non_streaming" time="0.004" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_output_no_guardrail_redact" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_with_streaming_false" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_with_streaming_false_and_tool_use" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_with_streaming_false_and_reasoning" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_and_reasoning_no_signature" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_with_streaming_false_with_metrics_and_usage" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_input_guardrails" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_output_guardrails" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_output_guardrails_redacts_output" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_structured_output[tool_use]" time="0.004" /><testcase classname="tests.strands.models.test_bedrock" name="test_structured_output[native_json_text]" time="0.004" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_structured_output_starts_at_native_when_the_model_info_forbids_forcing[us.anthropic.claude-opus-5-5]" time="0.004" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_structured_output_starts_at_native_when_the_model_info_forbids_forcing[global.anthropic.claude-haiku-5-5]" time="0.004" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_structured_output_skips_native_when_the_model_info_override_lacks_it" time="0.004" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_structured_output_falls_back_to_next_mechanism[rejections0-exp_mechanisms0]" time="0.005" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_structured_output_falls_back_to_next_mechanism[rejections1-exp_mechanisms1]" time="0.005" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_structured_output_falls_back_to_next_mechanism[rejections2-exp_mechanisms2]" time="0.005" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_structured_output_skips_native[unrepresentable_schema]" time="0.004" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_structured_output_skips_native[old_botocore]" time="0.004" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_structured_output_surfaces_unrelated_error" time="0.004" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_structured_output_separates_tool_result_turns" time="0.006" /><testcase classname="tests.strands.models.test_bedrock" name="test_structured_output_request_rebuilds_request_fields_for_auto_tool_choice[native-thinking_restored]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_structured_output_request_rebuilds_request_fields_for_auto_tool_choice[native-additional_args_wins]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_structured_output_request_rebuilds_request_fields_for_auto_tool_choice[auto-thinking_restored]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_structured_output_request_rebuilds_request_fields_for_auto_tool_choice[auto-additional_args_wins]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_structured_output_request_native_keeps_output_config" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_add_note_on_client_error" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_add_note_on_client_error_without_add_notes" time="0.005" /><testcase classname="tests.strands.models.test_bedrock" name="test_no_add_note_when_not_available" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_add_note_on_access_denied_exception" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_add_note_on_validation_exception_identifier" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_add_note_on_validation_exception_throughput" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_context_window_overflow[Input is too long for requested model]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_context_window_overflow[input length and `max_tokens` exceed context limit]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_context_window_overflow[too many total text bytes]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_context_window_overflow[prompt is too long: 903884 tokens &gt; 200000 maximum]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_context_window_overflow[This model's maximum context length is 202752 tokens.]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_context_window_overflow[overflow_message5]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_logging" time="0.004" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_cleans_tool_result_content_blocks" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_message_content_normalizes_empty_tool_result_content" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_message_content_normalizes_non_dict_tool_use_input[None]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_message_content_normalizes_non_dict_tool_use_input[]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_message_content_normalizes_non_dict_tool_use_input[0]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_message_content_normalizes_non_dict_tool_use_input[False]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_message_content_normalizes_non_dict_tool_use_input[tool_input4]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_message_content_normalizes_non_dict_tool_use_input[invalid]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_message_content_normalizes_non_dict_tool_use_input[tool_input6]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_message_content_does_not_mutate_empty_tool_result" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_message_content_empty_block_raises_type_error" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_message_content_preserves_nonempty_tool_result_content" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_message_content_sends_an_offloaded_block_as_text" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_message_content_guard_content_without_qualifiers" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_message_content_guard_content_with_qualifiers" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_removes_status_field_when_configured" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_auto_behavior_anthropic_vs_non_anthropic" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_explicit_boolean_values_preserved" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_sends_status_only_to_models_that_support_it[us.anthropic.claude-sonnet-4-6-True]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_sends_status_only_to_models_that_support_it[us.amazon.nova-lite-v1:0-True]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_sends_status_only_to_models_that_support_it[us.meta.llama4-scout-17b-instruct-v1:0-False]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_sends_status_only_to_models_that_support_it[us.writer.palmyra-x5-v1:0-False]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_filters_sdk_unknown_member_content_blocks" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_skips_an_injected_block_it_receives_with_a_warning" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_deepseek_filters_reasoning_content" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_deepseek_skips_empty_messages" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_reasoning_the_model_rejects[openai.gpt-oss-120b-1:0-exp_reasoning0]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_reasoning_the_model_rejects[moonshot.kimi-k2-thinking-exp_reasoning1]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_reasoning_the_model_rejects[minimax.minimax-m2.5-exp_reasoning2]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_reasoning_the_model_rejects[global.anthropic.claude-opus-5-exp_reasoning3]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_reasoning_the_model_rejects[arn:aws:bedrock:us-west-2::foundation-model/anthropic.claude-sonnet-4-5-exp_reasoning4]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_reasoning_the_model_rejects[us.amazon.nova-pro-v1:0-exp_reasoning5]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_reasoning_the_model_rejects[us.meta.llama3-3-70b-instruct-v1:0-exp_reasoning6]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_reasoning_the_model_rejects[openai.gpt-5.5-exp_reasoning7]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_reasoning_the_model_rejects[openai.gpt-daybreak-blue-5.6-sol-exp_reasoning8]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_reasoning_the_model_rejects[qwen.qwen3-coder-480b-a35b-v1:0-exp_reasoning9]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_reasoning_the_model_rejects[us.deepseek.r1-v1:0-exp_reasoning10]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_reasoning_the_model_rejects[arn:aws:bedrock:us-west-2:123456789012:application-inference-profile/abc123-exp_reasoning11]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_reasoning_the_model_rejects[abc123xyz-exp_reasoning12]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_filters_image_content_blocks" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_image_s3_location_only" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_image_bytes_only" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_audio_bytes_only" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_audio_s3_location" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_document_s3_location" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_unsupported_location" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_video_s3_location" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_maps_3gp_video_formats[3gp]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_maps_3gp_video_formats[3g2]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_maps_3gp_video_formats[3gpp]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_filters_document_content_blocks" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_filters_nested_reasoning_content" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_filters_video_content_blocks" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_filters_cache_point_content_blocks" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_preserves_cache_point_ttl" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_omits_falsy_cache_point_ttl[None]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_omits_falsy_cache_point_ttl[]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_cache_point_without_ttl" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_config_validation_warns_on_unknown_keys" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_update_config_validation_warns_on_unknown_keys" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_tool_choice_supported_no_warning" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_tool_choice_none_no_warning" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_get_default_model_with_warning_supported_regions_shows_no_warning" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_get_default_model_returns_global_inference_profile" time="0.000" /><testcase classname="tests.strands.models.test_bedrock" name="test_get_default_model_with_warning_unsupported_region_does_not_warn" time="0.000" /><testcase classname="tests.strands.models.test_bedrock" name="test_get_default_model_with_warning_no_warning_with_custom_model_id" time="0.000" /><testcase classname="tests.strands.models.test_bedrock" name="test_init_with_unsupported_region_does_not_warn" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_init_with_unsupported_region_custom_model_no_warning" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_override_default_model_id_uses_the_overriden_value" time="0.000" /><testcase classname="tests.strands.models.test_bedrock" name="test_default_model_sentinel_triggers_region_prefix_fallback" time="0.000" /><testcase classname="tests.strands.models.test_bedrock" name="test_caller_supplied_model_id_wins_over_global_default" time="0.000" /><testcase classname="tests.strands.models.test_bedrock" name="test_default_model_sentinel_with_unsupported_region_warns" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_default_model_id_is_global_inference_profile" time="0.000" /><testcase classname="tests.strands.models.test_bedrock" name="test_custom_model_id_not_overridden_by_region_formatting" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_filters_output_schema" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_backward_compatibility_system_prompt" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_citations_content_preserves_tagged_union_structure" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_with_guardrail_latest_message" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_guardrail_latest_message_skips_blank_text[]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_guardrail_latest_message_skips_blank_text[   ]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_guardrail_latest_message_skips_blank_text[\n]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_guardrail_latest_message_skips_blank_text[ \t\n ]" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_guardrail_latest_message_blank_text_still_wraps_image" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_guardrail_latest_message_wraps_text_with_surrounding_whitespace" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_with_guardrail_latest_message_uses_service_model_formats" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_with_guardrail_latest_message_unsupported_image_format[gif]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_with_guardrail_latest_message_unsupported_image_format[webp]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_with_guardrail_latest_message_after_tool_use" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_with_guardrail_latest_message_wraps_final_user_text" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_with_guardrail_multiple_sequential_tool_calls" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_with_guardrail_image_before_tool_result" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_with_guardrail_multiple_tool_results_same_message" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_cache_strategy_auto_maps_claude_to_anthropic" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_cache_strategy_auto_is_none_for_non_claude" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_model_info_reads_cache_points_for_claude_from_the_shared_model_info" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_model_info_leaves_caching_unknown_for_other_model_ids" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_model_info_treats_a_non_string_model_id_as_unknown" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_cache_strategy_auto_falls_back_to_the_claude_name_test_for_ids_the_model_info_does_not_list[anthropic.claude-future-9]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_cache_strategy_auto_falls_back_to_the_claude_name_test_for_ids_the_model_info_does_not_list[arn:aws:bedrock:us-east-1:123456789012:default-prompt-router/anthropic.claude:1]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_cache_strategy_auto_falls_back_to_the_claude_name_test_for_ids_the_model_info_does_not_list[arn:aws:bedrock:us-east-1:123456789012:custom-model/anthropic.claude-sonnet-4-6/abc]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_cache_strategy_auto_falls_back_to_the_claude_name_test_for_ids_the_model_info_does_not_list[US.ANTHROPIC.CLAUDE-SONNET-4-6]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_cache_strategy_auto_is_none_for_an_unlisted_id_that_is_not_claude" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_model_info_reports_openai_gpt_and_xai_models_as_implicitly_cached[us.openai.gpt-6-luna]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_model_info_reports_openai_gpt_and_xai_models_as_implicitly_cached[openai.gpt-6.1-sol]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_model_info_reports_openai_gpt_and_xai_models_as_implicitly_cached[openai.gpt-5.6-sol]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_model_info_reports_openai_gpt_and_xai_models_as_implicitly_cached[us.xai.grok-4.7]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_gpt_oss_has_no_automatic_caching_and_warns[openai.gpt-oss-120b-1:0]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_gpt_oss_has_no_automatic_caching_and_warns[us.openai.gpt-oss-20b-1:0]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_anthropic_strategy_places_cache_points_on_an_implicitly_cached_openai_model" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_cache_model_info[us.openai.gpt-5.6-luna-auto]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_cache_model_info[us.openai.gpt-6-luna-auto]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_cache_model_info[openai.gpt-6.1-sol-auto]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_cache_model_info[us.openai.gpt-5.4-auto]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_cache_model_info[us.xai.grok-4.7-auto]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_cache_model_info[amazon.nova-pro-v1:0-cache_points]" time="0.000" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_cache_model_info[us.amazon.nova-lite-v1:0-cache_points]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_cache_model_info[us.amazon.nova-micro-v1:0-cache_points]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_cache_model_info[us.amazon.nova-2-lite-v1:0-cache_points]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_cache_model_info[openai.gpt-oss-120b-1:0-None]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_cache_model_info[us.openai.gpt-oss-20b-1:0-None]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_cache_model_info[us.amazon.nova-premier-v1:0-None]" time="0.000" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_cache_model_info[us.amazon.nova-2-pro-preview-20251202-v1:0-None]" time="0.000" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_cache_model_info[global.anthropic.claude-sonnet-4-6-None]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_cache_model_info[meta.llama4-maverick-17b-instruct-v1:0-None]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_limits_cache_points[amazon.nova-pro-v1:0-True]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_limits_cache_points[us.amazon.nova-pro-v1:0-True]" time="0.000" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_limits_cache_points[us.amazon.nova-lite-v1:0-True]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_limits_cache_points[us.amazon.nova-micro-v1:0-True]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_limits_cache_points[us.amazon.nova-2-lite-v1:0-True]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_limits_cache_points[arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.amazon.nova-pro-v1:0-True]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_limits_cache_points[us.amazon.nova-premier-v1:0-False]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_limits_cache_points[global.anthropic.claude-sonnet-4-6-False]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_converse_limits_cache_points[us.openai.gpt-6-luna-False]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_caches_system_and_conversation_but_not_tools_without_a_warning" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_drops_a_configured_ttl_from_every_cache_point_and_warns" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_drops_a_system_prompt_ttl_and_warns" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_drops_the_ttl_of_a_caller_placed_system_cache_point_and_warns" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_warns_that_an_explicit_tools_ttl_has_no_effect" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_drops_the_deprecated_cache_tools_point_and_warns" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_rules_apply_under_the_anthropic_strategy" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_keeps_the_conversation_cache_point_on_the_prompt_that_started_a_tool_loop" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_keeps_the_conversation_cache_point_on_the_prompt_when_a_per_call_tail_follows_a_tool_result" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_moves_a_caller_placed_cache_point_with_no_text_ahead_of_it_to_the_prompt_and_warns" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_places_the_cache_point_directly_after_the_text_ahead_of_media[image]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_places_the_cache_point_directly_after_the_text_ahead_of_media[pdf]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_places_the_cache_point_directly_after_the_text_ahead_of_media[image-then-txt]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_places_the_cache_point_directly_after_the_text_ahead_of_media[video]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_moves_a_caller_placed_cache_point_after_an_image_back_to_the_text" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_claude_keeps_the_cache_point_after_an_image" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_places_no_conversation_cache_point_when_the_only_user_text_is_guarded" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_moves_a_caller_placed_cache_point_off_a_tool_result_back_to_the_prompt" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_keeps_the_earlier_prompts_cache_point_when_a_plain_text_user_message_follows_tool_calls" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_keeps_cache_points_on_the_last_three_user_messages_with_text" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_keeps_its_cache_points_in_place_through_a_tool_loop" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_fits_its_conversation_cache_points_in_the_four_converse_accepts[1-exp_content0]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_fits_its_conversation_cache_points_in_the_four_converse_accepts[2-exp_content1]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_fits_its_conversation_cache_points_in_the_four_converse_accepts[3-exp_content2]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_fits_its_conversation_cache_points_in_the_four_converse_accepts[4-exp_content3]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_counts_the_deprecated_cache_prompt_point_against_the_four_converse_accepts" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_keeps_cache_points_on_earlier_user_messages_behind_a_caller_placed_one[0-exp_content0]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_keeps_cache_points_on_earlier_user_messages_behind_a_caller_placed_one[1-exp_content1]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_keeps_cache_points_on_earlier_user_messages_behind_a_caller_placed_one[2-exp_content2]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_keeps_cache_points_on_earlier_user_messages_behind_a_caller_placed_one[3-exp_content3]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_keeps_cache_points_on_earlier_user_messages_behind_a_caller_placed_one[4-exp_content4]" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_claude_keeps_the_tools_cache_point_and_ttl" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_model_info_override_wins_over_openai_implicit_caching" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_cache_strategy_auto_maps_to_anthropic_when_the_model_info_override_says_cache_points" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_cache_strategy_auto_is_none_when_the_model_info_override_marks_caching_unsupported" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_cache_strategy_is_none_without_cache_config" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_keeps_only_the_first_of_several_placed_points" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_applies_ttl_to_the_first_of_several_placed_points" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_leaves_an_honored_point_after_a_pdf_document" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_relocates_over_the_adjacent_document_run_only" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_does_not_relocate_a_point_a_document_does_not_precede" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_replaces_a_leading_caller_point_with_automatic_placement" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_leaves_a_message_that_was_only_a_cache_point_empty" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_drops_an_explicit_none_ttl_from_a_caller_point" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_drops_an_empty_string_ttl_from_a_caller_point" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_applies_the_configured_ttl_over_an_explicit_none" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_honors_a_point_in_the_last_user_message" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_still_strips_points_in_earlier_messages" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_applies_configured_ttl_to_an_honored_point" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_messages_ttl_false_disables_the_message_cache_point" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_messages_ttl_string_sets_the_message_cache_point_ttl" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_applies_messages_ttl_to_an_honored_point" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_normalizes_the_ttl_of_a_relocated_point" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_normalizes_a_hand_placed_ttl_to_the_configured_one" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_drops_a_hand_placed_ttl_when_none_is_configured" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_relocates_an_honored_point_ahead_of_a_non_pdf_document" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_does_not_move_past_a_caller_boundary_after_a_leading_document[tail0]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_does_not_move_past_a_caller_boundary_after_a_leading_document[tail1]" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_adds_to_last_user" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_single_user_message" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_empty_messages" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_with_tool_result_last_user" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_skipped_for_non_claude" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_bedrock_messages_does_not_mutate_original" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_strips_existing_cache_points" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_before_non_pdf_document" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_after_pdf_document" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_mixed_pdf_and_non_pdf_documents" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_before_the_first_of_several_non_pdf_documents" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_after_text_following_a_non_pdf_document" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_falls_back_to_previous_user_for_document_only_message" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_anthropic_strategy_skips_model_check" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_auto_strategy_resolves_to_anthropic_for_claude" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_dynamic_trailing_blocks_keeps_the_cache_point_ahead_of_per_call_content" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_dynamic_trailing_blocks_covers_every_block_of_a_multi_block_tail" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_no_dynamic_trailing_blocks_appends_the_cache_point_at_the_end" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_dynamic_trailing_blocks_skips_the_cache_point_when_every_block_is_per_call" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_dynamic_trailing_blocks_steps_back_over_a_non_pdf_document" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_dynamic_trailing_blocks_are_dropped_when_a_document_leads_the_message" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_dynamic_trailing_blocks_keeps_a_pdf_document_in_the_cached_prefix" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_dynamic_trailing_blocks_carries_the_configured_ttl" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_dynamic_trailing_blocks_emits_no_cache_point_without_cache_config" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_find_last_user_text_message_index_no_user_messages" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_find_last_user_text_message_index_only_tool_results" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_find_last_user_text_message_index_returns_last_text_message" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_find_last_user_text_message_index_skips_tool_result_messages" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_find_last_user_text_message_index_finds_image_message" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_find_last_user_text_message_index_empty_messages" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_guardrail_latest_message_disabled_does_not_wrap" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_non_streaming_citations_with_missing_optional_fields" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_non_streaming_citations_with_all_fields_present" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_non_streaming_citations_with_only_location" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_non_streaming_reasoning_content_with_reasoning_text" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_non_streaming_reasoning_content_without_signature" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_non_streaming_reasoning_content_with_empty_reasoning_text" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_non_streaming_reasoning_content_with_redacted_content" time="0.001" /><testcase classname="tests.strands.models.test_bedrock.TestCountTokens" name="test_native_count_tokens_success" time="0.003" /><testcase classname="tests.strands.models.test_bedrock.TestCountTokens" name="test_native_count_tokens_with_system_prompt" time="0.003" /><testcase classname="tests.strands.models.test_bedrock.TestCountTokens" name="test_native_count_tokens_with_tool_specs" time="0.003" /><testcase classname="tests.strands.models.test_bedrock.TestCountTokens" name="test_native_count_tokens_with_system_prompt_content" time="0.003" /><testcase classname="tests.strands.models.test_bedrock.TestCountTokens" name="test_native_count_tokens_strips_inference_config" time="0.003" /><testcase classname="tests.strands.models.test_bedrock.TestCountTokens" name="test_fallback_on_api_error" time="0.003" /><testcase classname="tests.strands.models.test_bedrock.TestCountTokens" name="test_fallback_on_generic_exception" time="0.003" /><testcase classname="tests.strands.models.test_bedrock.TestCountTokens" name="test_fallback_on_none_input_tokens" time="0.003" /><testcase classname="tests.strands.models.test_bedrock.TestCountTokens" name="test_fallback_logs_debug" time="0.003" /><testcase classname="tests.strands.models.test_bedrock.TestCountTokens" name="test_caches_model_id_when_count_tokens_unsupported" time="0.003" /><testcase classname="tests.strands.models.test_bedrock.TestCountTokens" name="test_caches_model_id_when_access_denied" time="0.004" /><testcase classname="tests.strands.models.test_bedrock.TestCountTokens" name="test_access_denied_logs_warning_with_full_error" time="0.003" /><testcase classname="tests.strands.models.test_bedrock.TestCountTokens" name="test_does_not_cache_model_id_for_other_errors" time="0.003" /><testcase classname="tests.strands.models.test_bedrock.TestCountTokens" name="test_skip_native_api_when_use_native_token_count_false" time="0.003" /><testcase classname="tests.strands.models.test_bedrock.TestCountTokens" name="test_skip_native_api_by_default" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_with_ttl" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_inject_cache_point_without_ttl" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_cache_tools_config_with_ttl" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_cache_tools_config_without_ttl" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_cache_tools_string_backward_compat" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_cache_tools_emits_deprecation_warning" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_tools_ttl_true_derives_from_shared_ttl" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_tools_ttl_string_sets_the_section_duration" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_tools_ttl_string_stands_the_system_point_down" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_tools_ttl_true_without_shared_ttl_stays_untimed" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_tools_ttl_false_disables_the_tools_cache_point" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_tools_ttl_defaults_to_off" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_tools_ttl_is_off_for_a_model_without_caching" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_tools_ttl_takes_precedence_over_deprecated_cache_tools" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_tools_ttl_false_overrides_deprecated_cache_tools" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_skips_tools_cache_point_for_a_model_without_caching" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_keeps_tools_cache_point_for_a_claude_model" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_cache_tools_inherits_shared_ttl_for_a_claude_model" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_applies_the_configured_ttl_to_a_system_cache_point" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_falls_through_an_empty_system_cache_point_ttl_to_the_configured_one" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_leaves_a_system_cache_point_ttl_the_caller_wrote" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_leaves_a_system_cache_point_alone_when_no_ttl_is_configured" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_leaves_a_system_cache_point_alone_for_a_model_without_caching" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_does_not_mutate_the_system_blocks_the_caller_owns" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_leaves_a_system_cache_point_alone_behind_a_shorter_tools_ttl" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_fills_the_configured_ttl_into_an_untimed_tools_cache_point" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_fills_the_configured_ttl_into_an_untimed_cache_tools_config" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_fills_an_empty_cache_tools_ttl_rather_than_shipping_it" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_leaves_a_tools_cache_point_ttl_the_caller_wrote" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_leaves_a_tools_cache_point_alone_for_a_model_without_caching" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_leaves_a_tools_cache_point_alone_for_an_empty_configured_ttl" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_leaves_a_tools_cache_point_alone_when_no_ttl_is_configured" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_applies_the_configured_ttl_behind_a_matching_tools_ttl" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_applies_the_configured_ttl_when_the_request_carries_no_tools" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_an_empty_system_cache_point_ttl_when_none_is_configured" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_an_empty_system_cache_point_ttl_behind_a_shorter_tools_ttl" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_drops_a_null_system_cache_point_ttl" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_does_not_mutate_a_system_cache_point_it_normalizes" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_passes_an_empty_system_cache_point_through" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_applies_the_configured_ttl_to_every_system_cache_point" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_treats_an_empty_configured_ttl_as_unconfigured" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_appends_system_cache_point" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_system_cache_point_honors_ttl" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_skips_system_cache_point_when_empty" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_skips_system_cache_point_for_non_claude" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_preserves_caller_placed_system_cache_point" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_no_cache_config_leaves_system_untouched" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_anthropic_strategy_appends_system_cache_point" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_does_not_inject_system_cache_point_when_opted_out" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_honors_a_caller_placed_system_cache_point_anywhere" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_leaves_a_single_point_for_the_deprecated_cache_prompt" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_stands_the_system_cache_point_down_behind_a_shorter_tools_ttl" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_system_prompt_ttl_string_sets_the_section_duration" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_format_request_auto_system_prompt_ttl_string_is_honored_behind_a_differing_tools_ttl" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_model_converts_json_to_text_in_tool_result" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_model_converts_mixed_json_and_text_in_tool_result" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_claude_model_preserves_json_in_tool_result" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_nova_model_handles_nested_json_in_tool_result" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_should_convert_json_to_text_nova_variants" time="0.002" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_cancel_signal_closes_event_stream" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_cancel_signal_stops_in_flight_producer" time="0.003" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_cancel_signal_returns_promptly_when_producer_stalls" time="0.064" /><testcase classname="tests.strands.models.test_bedrock" name="test_next_stream_event_consumer_cancellation_cancels_queue_get" time="0.011" /><testcase classname="tests.strands.models.test_bedrock" name="test_suppress_task_exception_skips_cancelled_task" time="0.001" /><testcase classname="tests.strands.models.test_bedrock" name="test_stream_cancel_signal_consumes_detached_task_exception" time="0.254" /><testcase classname="tests.strands.models.test_bedrock_thinking" name="test_thinking_removed_when_forcing_tool_any" time="0.054" /><testcase classname="tests.strands.models.test_bedrock_thinking" name="test_thinking_removed_when_forcing_specific_tool" time="0.057" /><testcase classname="tests.strands.models.test_bedrock_thinking" name="test_thinking_preserved_with_auto_tool_choice" time="0.053" /><testcase classname="tests.strands.models.test_bedrock_thinking" name="test_thinking_preserved_with_none_tool_choice" time="0.077" /><testcase classname="tests.strands.models.test_bedrock_thinking" name="test_other_fields_preserved_when_thinking_removed" time="0.050" /><testcase classname="tests.strands.models.test_bedrock_thinking" name="test_no_fields_when_model_has_no_additional_fields" time="0.052" /><testcase classname="tests.strands.models.test_bedrock_thinking" name="test_fields_preserved_when_no_thinking_and_forcing_tool" time="0.053" /><testcase classname="tests.strands.models.test__cache_points" name="test_section_ttl_prefers_the_sections_own_ttl[1h-5m-1h]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_section_ttl_prefers_the_sections_own_ttl[True-5m-5m]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_section_ttl_prefers_the_sections_own_ttl[None-None-None]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_section_ttl_prefers_the_sections_own_ttl[False-1h-1h]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_cache_point_carries_a_ttl_only_when_given[1h-exp_point0]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_cache_point_carries_a_ttl_only_when_given[None-exp_point1]" time="0.000" /><testcase classname="tests.strands.models.test__cache_points" name="test_cache_control_carries_a_ttl_only_when_given[1h-exp_cache_control0]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_cache_control_carries_a_ttl_only_when_given[-exp_cache_control1]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_with_point_ttls_fills_only_points_without_a_ttl" time="0.000" /><testcase classname="tests.strands.models.test__cache_points" name="test_with_point_ttls_returns_blocks_without_points_unchanged[None]" time="0.000" /><testcase classname="tests.strands.models.test__cache_points" name="test_with_point_ttls_returns_blocks_without_points_unchanged[blocks1]" time="0.000" /><testcase classname="tests.strands.models.test__cache_points" name="test_step_back_over_documents_steps_over_adjacent_non_pdf_documents[one_txt]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_step_back_over_documents_steps_over_adjacent_non_pdf_documents[two_txt]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_step_back_over_documents_steps_over_adjacent_non_pdf_documents[pdf_stays]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_step_back_over_documents_steps_over_adjacent_non_pdf_documents[only_a_document]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_step_back_over_documents_steps_over_adjacent_non_pdf_documents[no_document]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_system_with_cache_point_ends_the_system_prompt_with_a_point_once[from_string]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_system_with_cache_point_ends_the_system_prompt_with_a_point_once[from_blocks]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_system_with_cache_point_ends_the_system_prompt_with_a_point_once[caller_placed]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_system_with_cache_point_ends_the_system_prompt_with_a_point_once[empty]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_messages_with_cache_point_puts_the_point_in_the_latest_user_message_ahead_of_rebuilt_blocks" time="0.000" /><testcase classname="tests.strands.models.test__cache_points" name="test_messages_with_cache_point_leaves_the_message_alone_when_it_cannot_take_a_point[caller_placed]" time="0.000" /><testcase classname="tests.strands.models.test__cache_points" name="test_messages_with_cache_point_leaves_the_message_alone_when_it_cannot_take_a_point[only_rebuilt_blocks]" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_messages_with_cache_point_leaves_the_message_alone_when_it_cannot_take_a_point[would_come_first]" time="0.000" /><testcase classname="tests.strands.models.test__cache_points" name="test_messages_with_cache_point_applies_the_boundary_rule" time="0.000" /><testcase classname="tests.strands.models.test__cache_points" name="test_with_placed_points_normalized_sets_the_ttl_steps_back_and_drops_leading_points" time="0.001" /><testcase classname="tests.strands.models.test__cache_points" name="test_with_placed_points_normalized_keeps_positions_and_ttls_without_step_back_or_alignment" time="0.001" /></testsuite></testsuites>
+\ No newline at end of file
+diff --git a/strands-py/src/strands/models/bedrock.py b/strands-py/src/strands/models/bedrock.py
+index daaca48c120287f6cbb019adfae4cdc432ff7b23..d505dc42b0109cd64c50f71ec0a146b06b973108 100644
+--- a/strands-py/src/strands/models/bedrock.py
++++ b/strands-py/src/strands/models/bedrock.py
+@@ -155,16 +155,17 @@ def _step_back_to_text(content: list[dict[str, Any]], idx: int) -> int:
+     return idx
+ 
+ 
+-def _nova_cache_point_positions(
+-    messages: list[dict[str, Any]], last_user_idx: int, dynamic_trailing_blocks: int, count: int
++def _cache_point_positions(
++    messages: list[dict[str, Any]],
++    last_user_idx: int,
++    dynamic_trailing_blocks: int,
++    count: int,
++    step_back: Callable[[list[dict[str, Any]], int], int],
+ ) -> list[tuple[int, int]]:
+-    """Where the Nova conversation cache points go, newest first, as ``(msg_idx, block_idx)``.
++    """Find the latest legal user-message boundaries, newest first, as ``(msg_idx, block_idx)``.
+ 
+-    Directly after the last text block of each of the last ``count`` user messages that have one, ahead of the
+-    final message's per-call blocks. Nova takes a cache point only directly after text and reads an entry only at
+-    a position an earlier call marked too, so the points on earlier turns are what let a new turn read. More than
+-    one of them helps on a cross-region inference profile, where a call only finds entries written in the region
+-    that serves it. In a tool loop, whose user messages hold tool results, the points stay where they are.
++    Start before the final user message's per-call blocks. If the model's placement rule leaves no
++    cacheable prefix in a message, try the preceding user message instead.
+     """
+     positions: list[tuple[int, int]] = []
+     for msg_idx in range(last_user_idx, -1, -1):
+@@ -175,7 +176,7 @@ def _nova_cache_point_positions(
+             continue
+         content = message.get("content", [])
+         end = max(0, len(content) - dynamic_trailing_blocks) if msg_idx == last_user_idx else len(content)
+-        block_idx = _step_back_to_text(content, end)
++        block_idx = step_back(content, end)
+         if block_idx > 0:
+             positions.append((msg_idx, block_idx))
+     return positions
+@@ -866,9 +867,7 @@ class BedrockModel(Model):
+             True when the point was kept, possibly relocated. False when nothing cacheable precedes it,
+             or, on a model that takes a cache point only after text, no text precedes it, so the point was
+             removed: Bedrock rejects a cache point with no content ahead of it ("There
+-            is nothing available to cache"). The caller then retries automatic placement, which lands a
+-            point only if the remaining content allows one - for a leading document it declines too, so
+-            the message ends up with no cache point at all.
++            is nothing available to cache"). The caller then retries automatic placement.
+         """
+         placed = content[placed_idx]
+ 
+@@ -905,8 +904,6 @@ class BedrockModel(Model):
+                 )
+                 return False
+             if target_idx == 0:
+-                # Nothing precedes the documents, so there is no prefix to cache. Automatic placement
+-                # declines for the same reason, leaving the message with no cache point.
+                 logger.warning("msg_idx=<%s> | dropped cache point ahead of a leading document", msg_idx)
+                 return False
+             content.insert(target_idx, placed)
+@@ -919,7 +916,7 @@ class BedrockModel(Model):
+     def _inject_cache_point(
+         self, messages: list[dict[str, Any]], dynamic_trailing_blocks: int = 0, system_cache_points: int = 0
+     ) -> None:
+-        """Place the conversation cache points: one in the last user message, several across recent ones on Nova.
++        """Place the conversation cache points: one in the latest cacheable user message, several on Nova.
+ 
+         A cache point already present in the last user message is honored where it sits rather than
+         replaced: a caller places one to mark where its reusable prefix ends, ahead of content that is
+@@ -928,7 +925,7 @@ class BedrockModel(Model):
+ 
+         Cache points in earlier messages are still removed, so they cannot accumulate one per turn
+         against the provider's cache-point budget. Nova is the exception: it gets a point on each of its last
+-        few user messages with text (see ``_nova_cache_point_positions``).
++        few user messages with text (see ``_inject_nova_cache_points``).
+ 
+         Args:
+             messages: List of messages to inject cache point into (modified in place).
+@@ -995,7 +992,9 @@ class BedrockModel(Model):
+                         # The caller's point is the newest one, so the rest go on the user messages before it.
+                         self._inject_nova_cache_points(messages, last_user_idx - 1, 0, nova_points - 1)
+                     return
+-                trailing_blocks = max(trailing_blocks, len(content) - placed_idxs[0])
++                # A point at index zero marks no prefix, so Claude retries normal automatic placement.
++                if placed_idxs[0] > 0 or self._limits_cache_points:
++                    trailing_blocks = max(trailing_blocks, len(content) - placed_idxs[0])
+                 if not content:
+                     # Removing the point emptied the message, so there is nothing left to cache and
+                     # re-adding one would rebuild the request Bedrock just refused. Bedrock rejects an
+@@ -1008,43 +1007,26 @@ class BedrockModel(Model):
+                 self._inject_nova_cache_points(messages, last_user_idx, trailing_blocks, nova_points)
+                 return
+ 
+-            if dynamic_trailing_blocks:
+-                # Routed through the honor path so the document rule and configured TTL still apply.
+-                boundary_idx = max(0, len(content) - dynamic_trailing_blocks)
+-                if boundary_idx == 0:
+-                    logger.debug("msg_idx=<%s> | skipped cache point, no durable prefix", last_user_idx)
+-                    return
+-                content.insert(boundary_idx, {"cachePoint": point})
+-                # A False here means a leading document left no prefix to cache; automatic placement
+-                # declines for the same reason, so there is nothing to fall back to.
+-                self._honor_placed_cache_point(content, boundary_idx, last_user_idx)
+-                return
+-
+-            # Insert before non-PDF document blocks to avoid Bedrock ValidationException
+-            first_non_pdf_doc_idx: int | None = None
+-            for i, block in enumerate(content):
+-                if "document" in block and block["document"].get("format", "") != "pdf":
+-                    first_non_pdf_doc_idx = i
+-                    break
+-
+-            # Insert the cache point before the first non-PDF document so it is not directly
+-            # preceded by that block, which Bedrock rejects with a ValidationException
+-            if first_non_pdf_doc_idx is None:
+-                content.append({"cachePoint": point})
+-            elif first_non_pdf_doc_idx > 0:
+-                content.insert(first_non_pdf_doc_idx, {"cachePoint": point})
+-            else:
+-                # A leading non-PDF document leaves no prefix to cache and Bedrock rejects it
+-                logger.debug("msg_idx=<%s> | skipped cache point for leading non-PDF document", last_user_idx)
++            if trailing_blocks >= len(content):
++                logger.debug("msg_idx=<%s> | skipped cache point, no durable prefix", last_user_idx)
+                 return
+ 
+-            logger.debug("msg_idx=<%s> | added cache point to last user message", last_user_idx)
++            positions = _cache_point_positions(messages, last_user_idx, trailing_blocks, 1, step_back_over_documents)
++            for msg_idx, block_idx in positions:
++                messages[msg_idx]["content"].insert(block_idx, {"cachePoint": point})
++                logger.debug("msg_idx=<%s>, block_idx=<%s> | added conversation cache point", msg_idx, block_idx)
+ 
+     def _inject_nova_cache_points(
+         self, messages: list[dict[str, Any]], last_user_idx: int, dynamic_trailing_blocks: int, count: int
+     ) -> None:
+-        """Place up to ``count`` Nova conversation cache points, which take no TTL."""
+-        positions = _nova_cache_point_positions(messages, last_user_idx, dynamic_trailing_blocks, count)
++        """Place up to ``count`` Nova conversation cache points, which take no TTL.
++
++        Nova takes a cache point only directly after text and reads an entry only at a position an earlier call
++        marked too, so the points on earlier turns are what let a new turn read. More than one of them helps on
++        a cross-region inference profile, where a call only finds entries written in the region that serves it.
++        In a tool loop, whose user messages hold tool results, the points stay where they are.
++        """
++        positions = _cache_point_positions(messages, last_user_idx, dynamic_trailing_blocks, count, _step_back_to_text)
+         if not positions:
+             logger.debug("no user text to follow or no cache point left, skipped conversation cache point")
+         for msg_idx, block_idx in positions:
+diff --git a/strands-py/tests/strands/models/test_bedrock.py b/strands-py/tests/strands/models/test_bedrock.py
+index d4d509db76869389de3a42fd00eaf43fe057561b..ea47a485cb469d8dbc402b120f25e8416da31e21 100644
+--- a/strands-py/tests/strands/models/test_bedrock.py
++++ b/strands-py/tests/strands/models/test_bedrock.py
+@@ -5530,24 +5530,16 @@ def test_inject_cache_point_relocates_an_honored_point_ahead_of_a_non_pdf_docume
+     assert tru_content == exp_content
+ 
+ 
+-def test_inject_cache_point_drops_an_honored_point_when_a_document_leads_the_message(bedrock_client):
+-    """Nothing precedes a leading document, so there is no prefix to cache."""
+-    _ = bedrock_client
++@pytest.mark.parametrize("tail", [[], [{"text": "per-call"}]])
++def test_inject_cache_point_does_not_move_past_a_caller_boundary_after_a_leading_document(bedrock_client, tail):
+     model = BedrockModel(cache_config=CacheConfig(strategy="anthropic"))
+-    cleaned_messages = [
+-        {
+-            "role": "user",
+-            "content": [
+-                {"document": {"format": "csv", "name": "d", "source": {"bytes": b"x"}}},
+-                {"cachePoint": {"type": "default"}},
+-            ],
+-        }
+-    ]
++    document = _document_block()
++    messages = [{"role": "user", "content": [document, {"cachePoint": {"type": "default"}}, *tail]}]
+ 
+-    model._inject_cache_point(cleaned_messages)
++    model._inject_cache_point(messages)
+ 
+-    tru_content = [next(iter(block)) for block in cleaned_messages[0]["content"]]
+-    exp_content = ["document"]
++    tru_content = messages[0]["content"]
++    exp_content = [document, *tail]
+     assert tru_content == exp_content
+ 
+ 
+@@ -5719,7 +5711,7 @@ def test_inject_cache_point_after_pdf_document(bedrock_client):
+ 
+ 
+ def test_inject_cache_point_mixed_pdf_and_non_pdf_documents(bedrock_client):
+-    """Test that cache point is inserted before the first non-PDF document in mixed content."""
++    """Only trailing non-PDF documents are excluded from the cached prefix."""
+     model = BedrockModel(model_id="global.anthropic.claude-sonnet-4-6", cache_config=CacheConfig(strategy="auto"))
+ 
+     cleaned_messages = [
+@@ -5727,6 +5719,7 @@ def test_inject_cache_point_mixed_pdf_and_non_pdf_documents(bedrock_client):
+             "role": "user",
+             "content": [
+                 {"text": "Analyze these files"},
++                _document_block("txt"),
+                 {"document": {"format": "pdf", "name": "report", "source": {"bytes": b"%PDF-1.4"}}},
+                 {"document": {"format": "csv", "name": "data", "source": {"bytes": b"a,b,c"}}},
+             ],
+@@ -5737,6 +5730,7 @@ def test_inject_cache_point_mixed_pdf_and_non_pdf_documents(bedrock_client):
+ 
+     assert cleaned_messages[0]["content"] == [
+         {"text": "Analyze these files"},
++        _document_block("txt"),
+         {"document": {"format": "pdf", "name": "report", "source": {"bytes": b"%PDF-1.4"}}},
+         {"cachePoint": {"type": "default"}},
+         {"document": {"format": "csv", "name": "data", "source": {"bytes": b"a,b,c"}}},
+@@ -5762,30 +5756,36 @@ def test_inject_cache_point_before_the_first_of_several_non_pdf_documents(bedroc
+     ]
+ 
+ 
+-def test_inject_cache_point_skipped_when_leading_non_pdf_document(bedrock_client):
+-    """Test that no cache point is injected when a non-PDF document is the first block.
+-
+-    A leading cache point has no prefix to cache and Bedrock rejects it with a ValidationException,
+-    so injection is skipped for that message.
+-    """
++def test_inject_cache_point_after_text_following_a_non_pdf_document(bedrock_client):
+     model = BedrockModel(model_id="global.anthropic.claude-sonnet-4-6", cache_config=CacheConfig(strategy="auto"))
++    document = _document_block("txt")
++    messages = [{"role": "user", "content": [document, {"text": "Analyze this file"}]}]
+ 
+-    cleaned_messages = [
+-        {
+-            "role": "user",
+-            "content": [
+-                {"document": {"format": "csv", "name": "data", "source": {"bytes": b"a,b,c"}}},
+-                {"text": "Analyze this file"},
+-            ],
+-        },
++    formatted = model._format_bedrock_messages(messages)
++
++    tru_content = formatted[0]["content"]
++    exp_content = [document, {"text": "Analyze this file"}, {"cachePoint": {"type": "default"}}]
++    assert tru_content == exp_content
++
++
++def test_inject_cache_point_falls_back_to_previous_user_for_document_only_message(bedrock_client):
++    model = BedrockModel(cache_config=CacheConfig(strategy="auto", messages_ttl="1h"))
++    document = _document_block("txt")
++    messages = [
++        {"role": "user", "content": [{"text": "Analyze these files"}, _document_block()]},
++        {"role": "assistant", "content": [{"text": "OK"}]},
++        {"role": "user", "content": [document]},
+     ]
+ 
+-    model._inject_cache_point(cleaned_messages)
++    formatted = model._format_bedrock_messages(messages)
+ 
+-    assert cleaned_messages[0]["content"] == [
+-        {"document": {"format": "csv", "name": "data", "source": {"bytes": b"a,b,c"}}},
+-        {"text": "Analyze this file"},
++    tru_contents = [message["content"] for message in formatted]
++    exp_contents = [
++        [{"text": "Analyze these files"}, {"cachePoint": {"type": "default", "ttl": "1h"}}, _document_block()],
++        [{"text": "OK"}],
++        [document],
+     ]
++    assert tru_contents == exp_contents
+ 
+ 
+ def test_inject_cache_point_anthropic_strategy_skips_model_check(bedrock_client):
+diff --git a/strands-ts/src/models/__tests__/bedrock.test.ts b/strands-ts/src/models/__tests__/bedrock.test.ts
+index efb6b8eb1df6d7ce4d3ae2a9ff0dca9c0ea8372f..bdf45701725dda6c47c99a13e76e4038cc4dac95 100644
+--- a/strands-ts/src/models/__tests__/bedrock.test.ts
++++ b/strands-ts/src/models/__tests__/bedrock.test.ts
+@@ -3363,25 +3363,30 @@ describe('BedrockModel', () => {
+       ])
+     })
+ 
+-    it('drops an honored cache point when a non-PDF document leads the message', async () => {
+-      const provider = new BedrockModel({ cacheConfig: { strategy: 'auto' } })
+-      const messages = [
+-        new Message({
+-          role: 'user',
+-          content: [
+-            new DocumentBlock({ name: 'readme', format: 'md', source: { bytes: new Uint8Array([1]) } }),
+-            new CachePointBlock({ cacheType: 'default' }),
+-          ],
+-        }),
+-      ]
++    it.each([false, true])(
++      'does not move past a caller boundary after a leading document (per-call tail: %s)',
++      async (withTail) => {
++        const provider = new BedrockModel({ cacheConfig: { strategy: 'auto' } })
++        const messages = [
++          new Message({
++            role: 'user',
++            content: [
++              new DocumentBlock({ name: 'readme', format: 'md', source: { bytes: new Uint8Array([1]) } }),
++              new CachePointBlock({ cacheType: 'default' }),
++              ...(withTail ? [new TextBlock('per-call')] : []),
++            ],
++          }),
++        ]
+ 
+-      collectIterator(provider.stream(messages))
++        await collectIterator(provider.stream(messages))
+ 
+-      const call = mockConverseStreamCommand.mock.lastCall?.[0]
+-      expect(call?.messages?.[0]?.content).toStrictEqual([
+-        { document: { name: 'readme', format: 'md', source: { bytes: new Uint8Array([1]) } } },
+-      ])
+-    })
++        const call = mockConverseStreamCommand.mock.lastCall?.[0]
++        expect(call?.messages?.[0]?.content).toStrictEqual([
++          { document: { name: 'readme', format: 'md', source: { bytes: new Uint8Array([1]) } } },
++          ...(withTail ? [{ text: 'per-call' }] : []),
++        ])
++      }
++    )
+ 
+     describe('cache sections', () => {
+       const toolSpecs = [{ name: 'calculator', description: 'Calculate', inputSchema: { type: 'object' as const } }]
+@@ -3782,8 +3787,6 @@ describe('BedrockModel', () => {
+ 
+         collectIterator(provider.stream(messages, { dynamicTrailingBlocks: 1 }))
+ 
+-        // Bedrock rejects a cache point directly after a non-PDF document; the per-call path is routed
+-        // through the same honor logic, so the same step-back applies.
+         expect(lastContent()).toStrictEqual([
+           { text: 'analyze this' },
+           { cachePoint: { type: 'default' } },
+@@ -4255,13 +4258,14 @@ describe('BedrockModel', () => {
+       ])
+     })
+ 
+-    it('inserts cache point before the first non-PDF document in mixed content', async () => {
++    it('excludes only trailing non-PDF documents from the cached prefix', async () => {
+       const provider = new BedrockModel({ cacheConfig: { strategy: 'auto' } })
+       const messages = [
+         new Message({
+           role: 'user',
+           content: [
+             new TextBlock('Analyze these files'),
++            new DocumentBlock({ name: 'notes', format: 'txt', source: { bytes: new Uint8Array([3]) } }),
+             new DocumentBlock({ name: 'report', format: 'pdf', source: { bytes: new Uint8Array([1]) } }),
+             new DocumentBlock({ name: 'data', format: 'csv', source: { bytes: new Uint8Array([2]) } }),
+           ],
+@@ -4273,6 +4277,7 @@ describe('BedrockModel', () => {
+       const call = mockConverseStreamCommand.mock.lastCall?.[0]
+       expect(call?.messages?.[0]?.content).toStrictEqual([
+         { text: 'Analyze these files' },
++        { document: { name: 'notes', format: 'txt', source: { bytes: new Uint8Array([3]) } } },
+         { document: { name: 'report', format: 'pdf', source: { bytes: new Uint8Array([1]) } } },
+         { cachePoint: { type: 'default' } },
+         { document: { name: 'data', format: 'csv', source: { bytes: new Uint8Array([2]) } } },
+@@ -4304,7 +4309,7 @@ describe('BedrockModel', () => {
+       ])
+     })
+ 
+-    it('skips cache point when a non-PDF document is the first block', async () => {
++    it('appends a cache point after text following a non-PDF document', async () => {
+       const provider = new BedrockModel({ cacheConfig: { strategy: 'auto' } })
+       const messages = [
+         new Message({
+@@ -4316,12 +4321,44 @@ describe('BedrockModel', () => {
+         }),
+       ]
+ 
+-      collectIterator(provider.stream(messages))
++      await collectIterator(provider.stream(messages))
+ 
+       const call = mockConverseStreamCommand.mock.lastCall?.[0]
+       expect(call?.messages?.[0]?.content).toStrictEqual([
+         { document: { name: 'data', format: 'csv', source: { bytes: new Uint8Array([1]) } } },
+         { text: 'Analyze this file' },
++        { cachePoint: { type: 'default' } },
++      ])
++    })
++
++    it('falls back to the previous user message for a document-only message', async () => {
++      const provider = new BedrockModel({ cacheConfig: { strategy: 'auto', messagesTTL: '1h' } })
++      const messages = [
++        new Message({
++          role: 'user',
++          content: [
++            new TextBlock('Analyze these files'),
++            new DocumentBlock({ name: 'data', format: 'csv', source: { bytes: new Uint8Array([1]) } }),
++          ],
++        }),
++        new Message({ role: 'assistant', content: [new TextBlock('OK')] }),
++        new Message({
++          role: 'user',
++          content: [new DocumentBlock({ name: 'notes', format: 'txt', source: { bytes: new Uint8Array([2]) } })],
++        }),
++      ]
++
++      await collectIterator(provider.stream(messages))
++
++      const call = mockConverseStreamCommand.mock.lastCall?.[0]
++      expect(call?.messages?.map((message) => message.content)).toStrictEqual([
++        [
++          { text: 'Analyze these files' },
++          { cachePoint: { type: 'default', ttl: '1h' } },
++          { document: { name: 'data', format: 'csv', source: { bytes: new Uint8Array([1]) } } },
++        ],
++        [{ text: 'OK' }],
++        [{ document: { name: 'notes', format: 'txt', source: { bytes: new Uint8Array([2]) } } }],
+       ])
+     })
+ 
+diff --git a/strands-ts/src/models/bedrock.ts b/strands-ts/src/models/bedrock.ts
+index 1c7bb8191c657416d6962e6eeeacb8b4569f1e0f..51c8b695d0a4503ad557f00e1b368dbe641bf9cc 100644
+--- a/strands-ts/src/models/bedrock.ts
++++ b/strands-ts/src/models/bedrock.ts
+@@ -453,24 +453,22 @@ const MAX_CACHE_POINTS = 4
+ const NOVA_CONVERSATION_CACHE_POINTS = 3
+ 
+ /**
+- * Where the Nova conversation cache points go, newest first: directly after the last text block of each of the last
+- * `count` user messages that have one, ahead of the final message's per-call blocks. Nova takes a cache point only
+- * directly after text and reads an entry only at a position an earlier call marked too, so the points on earlier
+- * turns are what let a new turn read. More than one of them helps on a cross-region inference profile, where a call
+- * only finds entries written in the region that serves it. In a tool loop, whose user messages hold tool results,
+- * the points stay where they are.
++ * Finds the latest legal user-message boundaries, newest first. Start before the final user message's per-call
++ * blocks. If the model's placement rule leaves no cacheable prefix in a message, try the preceding user message.
+  *
+  * @param messages - Formatted messages
+  * @param lastUserIdx - Index of the last user message
+  * @param dynamicTrailingBlocks - Per-call blocks at the end of the last user message, kept out of the prefix
+  * @param count - The most positions to return
+- * @returns The message and block index to insert each point at, empty when no user message has text
++ * @param stepBack - Moves a cache point back to the nearest position the model accepts
++ * @returns The message and block index to insert each point at
+  */
+-function novaCachePointPositions(
++function cachePointPositions(
+   messages: BedrockMessage[],
+   lastUserIdx: number,
+   dynamicTrailingBlocks: number,
+-  count: number
++  count: number,
++  stepBack: (content: BedrockContentBlock[], idx: number) => number
+ ): { msgIdx: number; blockIdx: number }[] {
+   const positions: { msgIdx: number; blockIdx: number }[] = []
+   for (let msgIdx = lastUserIdx; msgIdx >= 0 && positions.length < count; msgIdx--) {
+@@ -478,7 +476,7 @@ function novaCachePointPositions(
+     if (message?.role !== 'user') continue
+     const content = message.content ?? []
+     const end = msgIdx === lastUserIdx ? Math.max(0, content.length - dynamicTrailingBlocks) : content.length
+-    const blockIdx = stepBackToText(content, end)
++    const blockIdx = stepBack(content, end)
+     if (blockIdx > 0) positions.push({ msgIdx, blockIdx })
+   }
+   return positions
+@@ -1335,8 +1333,7 @@ export class BedrockModel extends Model<BedrockModelConfig> {
+    * @returns True when the point was kept, possibly relocated. False when nothing cacheable precedes
+    *   it, or, on a model that takes a cache point only after text, no text precedes it, so the point was
+    *   removed: Bedrock rejects a cache point with no content ahead of it ("There is nothing available
+-   *   to cache"). The caller then retries automatic placement, which lands a point only if the
+-   *   remaining content allows one - for a leading document it declines too.
++   *   to cache"). The caller then retries automatic placement.
+    */
+   private _honorPlacedCachePoint(
+     content: BedrockContentBlock[],
+@@ -1397,7 +1394,7 @@ export class BedrockModel extends Model<BedrockModelConfig> {
+   }
+ 
+   /**
+-   * Place the conversation cache points: one in the last user message, several across recent ones on Nova.
++   * Place the conversation cache points: one in the latest cacheable user message, several on Nova.
+    *
+    * A cache point already present in the last user message is honored where it sits rather than
+    * replaced: a caller places one to mark where its reusable prefix ends, ahead of content that is
+@@ -1406,7 +1403,7 @@ export class BedrockModel extends Model<BedrockModelConfig> {
+    *
+    * Cache points in earlier messages are still removed, so they cannot accumulate one per turn
+    * against the provider's cache-point budget. Nova is the exception: it gets a point on each of its last
+-   * few user messages with text (see `novaCachePointPositions`).
++   * few user messages with text (see `_injectNovaCachePoints`).
+    *
+    * @param messages - List of messages to inject cache point into (modified in place)
+    * @param ttl - TTL for the injected cache point. Falsy leaves the Bedrock default.
+@@ -1497,7 +1494,10 @@ export class BedrockModel extends Model<BedrockModelConfig> {
+             }
+             return
+           }
+-          trailingBlocks = Math.max(trailingBlocks, content.length - placedIdx)
++          // A point at index zero marks no prefix, so Claude retries normal automatic placement.
++          if (placedIdx > 0 || this._limitsCachePoints()) {
++            trailingBlocks = Math.max(trailingBlocks, content.length - placedIdx)
++          }
+           if (content.length === 0) {
+             // Removing the point emptied the message, so there is nothing left to cache and
+             // re-adding one would rebuild the request Bedrock just refused.
+@@ -1518,51 +1518,27 @@ export class BedrockModel extends Model<BedrockModelConfig> {
+           cachePoint.ttl = ttl as BedrockSdkCacheTTL
+         }
+ 
+-        if (dynamicTrailingBlocks > 0) {
+-          // Per-call content sits at the end, so the reusable prefix ends where that content begins.
+-          // Routed through the honor path so the document rule and configured TTL apply identically.
+-          const boundaryIdx = Math.max(0, content.length - dynamicTrailingBlocks)
+-          if (boundaryIdx === 0) {
+-            logger.debug(`msg_idx=<${lastUserIdx}> | skipped cache point, no durable prefix`)
+-            return
+-          }
+-          content.splice(boundaryIdx, 0, { cachePoint })
+-          // A false here means a leading document left no prefix to cache; automatic placement declines
+-          // for the same reason, so there is nothing to fall back to.
+-          this._honorPlacedCachePoint(content, boundaryIdx, lastUserIdx, ttl)
++        if (trailingBlocks >= content.length) {
++          logger.debug(`msg_idx=<${lastUserIdx}> | skipped cache point, no durable prefix`)
+           return
+         }
+ 
+-        const insertIdx = this._autoCachePointIdx(content, lastUserIdx)
+-        if (insertIdx === undefined) {
+-          return
++        const positions = cachePointPositions(messages, lastUserIdx, trailingBlocks, 1, stepBackOverDocuments)
++        for (const { msgIdx, blockIdx } of positions) {
++          messages[msgIdx]?.content?.splice(blockIdx, 0, { cachePoint })
++          logger.debug(`msg_idx=<${msgIdx}>, block_idx=<${blockIdx}> | added conversation cache point`)
+         }
+-        content.splice(insertIdx, 0, { cachePoint })
+-
+-        logger.debug(`msg_idx=<${lastUserIdx}> | added cache point to last user message`)
+       }
+     }
+   }
+ 
+   /**
+-   * Where automatic placement puts the conversation cache point in the last user message: before the first non-PDF
+-   * document, since Bedrock rejects a cache point directly after one, else at the end.
++   * Places up to `count` Nova conversation cache points, which take no TTL.
+    *
+-   * @param content - Content blocks of the last user message
+-   * @param msgIdx - Index of the message, for logging
+-   * @returns The insertion index, or undefined when a leading document leaves nothing to cache
+-   */
+-  private _autoCachePointIdx(content: BedrockContentBlock[], msgIdx: number): number | undefined {
+-    const firstNonPdfDocIdx = content.findIndex((block) => 'document' in block && block.document?.format !== 'pdf')
+-    if (firstNonPdfDocIdx === 0) {
+-      logger.debug(`msg_idx=<${msgIdx}> | skipped cache point for leading non-PDF document`)
+-      return undefined
+-    }
+-    return firstNonPdfDocIdx === -1 ? content.length : firstNonPdfDocIdx
+-  }
+-
+-  /**
+-   * Places the Nova conversation cache points, which take no TTL, at `novaCachePointPositions`.
++   * Nova takes a cache point only directly after text and reads an entry only at a position an earlier request
++   * marked too, so the points on earlier turns are what let a new turn read. More than one of them helps on a
++   * cross-region inference profile, where a call only finds entries written in the region that serves it. In a
++   * tool loop, whose user messages hold tool results, the points stay where they are.
+    *
+    * @param messages - Formatted messages (modified in place)
+    * @param lastUserIdx - Index of the last user message
+@@ -1575,7 +1551,7 @@ export class BedrockModel extends Model<BedrockModelConfig> {
+     dynamicTrailingBlocks: number,
+     count: number
+   ): void {
+-    const positions = novaCachePointPositions(messages, lastUserIdx, dynamicTrailingBlocks, count)
++    const positions = cachePointPositions(messages, lastUserIdx, dynamicTrailingBlocks, count, stepBackToText)
+     if (positions.length === 0) {
+       logger.debug('no user text to follow or no cache point left, skipped conversation cache point')
+     }

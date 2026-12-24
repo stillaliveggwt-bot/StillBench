@@ -1,0 +1,205 @@
+diff --git a/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_request_attributes_extractor.py b/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_request_attributes_extractor.py
+index 76ab006f261e62131ac2d71427a28d274cc0e68e..9ec8db505380a3553e069dcf07798e73b5b6fece 100644
+--- a/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_request_attributes_extractor.py
++++ b/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_request_attributes_extractor.py
+@@ -13,6 +13,7 @@ from typing import (
+ from opentelemetry.util.types import AttributeValue
+ 
+ from openinference.instrumentation import safe_json_dumps
++from openinference.instrumentation.mistralai._utils import _normalize_tool_call_id
+ from openinference.semconv.trace import (
+     MessageAttributes,
+     SpanAttributes,
+@@ -90,6 +91,8 @@ def _get_attributes_from_message_param(
+                 logger.exception("Failed to serialize message content")
+             else:
+                 yield MessageAttributes.MESSAGE_CONTENT, json_string
++    if tool_call_id := _normalize_tool_call_id(message.get("tool_call_id")):
++        yield MessageAttributes.MESSAGE_TOOL_CALL_ID, tool_call_id
+     if name := message.get("name"):
+         yield MessageAttributes.MESSAGE_NAME, name
+     if (function_call := message.get("function_call")) and hasattr(function_call, "get"):
+@@ -100,20 +103,18 @@ def _get_attributes_from_message_param(
+                 MessageAttributes.MESSAGE_FUNCTION_CALL_ARGUMENTS_JSON,
+                 function_arguments,
+             )
+-    if (tool_calls := message.get("tool_calls"),) and isinstance(tool_calls, Iterable):
++    if (tool_calls := message.get("tool_calls")) and isinstance(tool_calls, Iterable):
+         for index, tool_call in enumerate(tool_calls):
+             if not hasattr(tool_call, "get"):
+                 continue
++            prefix = f"{MessageAttributes.MESSAGE_TOOL_CALLS}.{index}"
++            if tool_call_id := _normalize_tool_call_id(tool_call.get("id")):
++                yield f"{prefix}.{ToolCallAttributes.TOOL_CALL_ID}", tool_call_id
+             if (function := tool_call.get("function")) and hasattr(function, "get"):
+                 if name := function.get("name"):
+-                    yield (
+-                        f"{MessageAttributes.MESSAGE_TOOL_CALLS}.{index}."
+-                        f"{ToolCallAttributes.TOOL_CALL_FUNCTION_NAME}",
+-                        name,
+-                    )
++                    yield f"{prefix}.{ToolCallAttributes.TOOL_CALL_FUNCTION_NAME}", name
+                 if arguments := function.get("arguments"):
+                     yield (
+-                        f"{MessageAttributes.MESSAGE_TOOL_CALLS}.{index}."
+-                        f"{ToolCallAttributes.TOOL_CALL_FUNCTION_ARGUMENTS_JSON}",
++                        f"{prefix}.{ToolCallAttributes.TOOL_CALL_FUNCTION_ARGUMENTS_JSON}",
+                         arguments,
+                     )
+diff --git a/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_response_attributes_extractor.py b/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_response_attributes_extractor.py
+index 4aa005f022537288bd2215240e0f3b514caa9a60..b0ac92046208d593726e3a1ebe171930fa98b329 100644
+--- a/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_response_attributes_extractor.py
++++ b/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_response_attributes_extractor.py
+@@ -11,6 +11,7 @@ from typing import (
+ 
+ from opentelemetry.util.types import AttributeValue
+ 
++from openinference.instrumentation.mistralai._utils import _normalize_tool_call_id
+ from openinference.semconv.trace import (
+     MessageAttributes,
+     MessageContentAttributes,
+@@ -111,19 +112,15 @@ def _get_attributes_from_chat_completion_message(
+         tool_calls, Iterable
+     ):
+         for index, tool_call in enumerate(tool_calls):
++            prefix = f"{MessageAttributes.MESSAGE_TOOL_CALLS}.{index}"
++            if tool_call_id := _normalize_tool_call_id(_get_attribute_or_value(tool_call, "id")):
++                yield f"{prefix}.{ToolCallAttributes.TOOL_CALL_ID}", tool_call_id
+             if function := _get_attribute_or_value(tool_call, "function"):
+                 if name := _get_attribute_or_value(function, "name"):
+-                    yield (
+-                        (
+-                            f"{MessageAttributes.MESSAGE_TOOL_CALLS}.{index}."
+-                            f"{ToolCallAttributes.TOOL_CALL_FUNCTION_NAME}"
+-                        ),
+-                        name,
+-                    )
++                    yield f"{prefix}.{ToolCallAttributes.TOOL_CALL_FUNCTION_NAME}", name
+                 if arguments := _get_attribute_or_value(function, "arguments"):
+                     yield (
+-                        f"{MessageAttributes.MESSAGE_TOOL_CALLS}.{index}."
+-                        f"{ToolCallAttributes.TOOL_CALL_FUNCTION_ARGUMENTS_JSON}",
++                        f"{prefix}.{ToolCallAttributes.TOOL_CALL_FUNCTION_ARGUMENTS_JSON}",
+                         arguments,
+                     )
+ 
+diff --git a/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_utils.py b/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_utils.py
+index 23a745826436070bedd2d5f4d83191f2b15b8af9..06335e057ed173f8dd8e87ea2876fa34bed56362 100644
+--- a/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_utils.py
++++ b/python/instrumentation/openinference-instrumentation-mistralai/src/openinference/instrumentation/mistralai/_utils.py
+@@ -48,6 +48,11 @@ def _finish_tracing(
+         logger.exception("Failed to finish tracing")
+ 
+ 
++def _normalize_tool_call_id(value: Any) -> Optional[str]:
++    # Mistral's ToolCall model defaults to the literal string "null" when the ID is omitted.
++    return value if isinstance(value, str) and value and value != "null" else None
++
++
+ def _io_value_and_type(obj: Any) -> _ValueAndType:
+     try:
+         return _ValueAndType(safe_json_dumps(obj), OpenInferenceMimeTypeValues.JSON)
+diff --git a/python/instrumentation/openinference-instrumentation-mistralai/tests/openinference/instrumentation/mistralai/test_instrumentor.py b/python/instrumentation/openinference-instrumentation-mistralai/tests/openinference/instrumentation/mistralai/test_instrumentor.py
+index 17f860a747fef7d294703adcd117c209e0e04e0a..dd733c55c502083f6361ec4e31967ee2481301a0 100644
+--- a/python/instrumentation/openinference-instrumentation-mistralai/tests/openinference/instrumentation/mistralai/test_instrumentor.py
++++ b/python/instrumentation/openinference-instrumentation-mistralai/tests/openinference/instrumentation/mistralai/test_instrumentor.py
+@@ -237,7 +237,9 @@ def test_synchronous_chat_completions_emits_expected_span(
+ 
+ 
+ @pytest.mark.parametrize("use_context_attributes", [False, True])
++@pytest.mark.parametrize("tool_call_id", [None, "call_1"])
+ def test_synchronous_chat_completions_with_tool_call_response_emits_expected_spans(
++    tool_call_id: Optional[str],
+     use_context_attributes: bool,
+     mistral_sync_client: Mistral,
+     in_memory_span_exporter: InMemorySpanExporter,
+@@ -266,10 +268,11 @@ def test_synchronous_chat_completions_with_tool_call_response_emits_expected_spa
+                             "content": "",
+                             "tool_calls": [
+                                 {
++                                    **({"id": tool_call_id} if tool_call_id else {}),
+                                     "function": {
+                                         "name": "get_weather",
+                                         "arguments": '{"city": "San Francisco"}',
+-                                    }
++                                    },
+                                 }
+                             ],
+                         },
+@@ -373,6 +376,10 @@ def test_synchronous_chat_completions_with_tool_call_response_emits_expected_spa
+ 
+     output_message_role = attributes.pop(f"{LLM_OUTPUT_MESSAGES}.0.{MESSAGE_ROLE}")
+     assert output_message_role == "assistant"
++    assert (
++        attributes.pop(f"{LLM_OUTPUT_MESSAGES}.0.{MESSAGE_TOOL_CALLS}.0.{TOOL_CALL_ID}", None)
++        == tool_call_id
++    )
+     assert (
+         attributes.pop(f"{LLM_OUTPUT_MESSAGES}.0.{MESSAGE_TOOL_CALLS}.0.{TOOL_CALL_FUNCTION_NAME}")
+         == "get_weather"
+@@ -1210,13 +1217,16 @@ def test_synchronous_streaming_chat_completions_with_tool_call_response_emits_ex
+     else:
+         response_stream = mistral_chat()
+ 
++    tool_call_id = None
+     for chunk in response_stream:
+         delta = chunk.data.choices[0].delta
+         assert not delta.content
+         if tool_calls := delta.tool_calls:
+             tool_call = tool_calls[0]
++            tool_call_id = tool_call.id
+             assert tool_call.function.name == "get_weather"
+             assert tool_call.function.arguments == '{"city": "San Francisco"}'
++    assert tool_call_id
+ 
+     spans = in_memory_span_exporter.get_finished_spans()
+     assert len(spans) == 1
+@@ -1256,6 +1266,10 @@ def test_synchronous_streaming_chat_completions_with_tool_call_response_emits_ex
+ 
+     output_message_role = attributes.pop(f"{LLM_OUTPUT_MESSAGES}.0.{MESSAGE_ROLE}")
+     assert output_message_role == "assistant"
++    assert (
++        attributes.pop(f"{LLM_OUTPUT_MESSAGES}.0.{MESSAGE_TOOL_CALLS}.0.{TOOL_CALL_ID}", None)
++        == tool_call_id
++    )
+     assert (
+         attributes.pop(f"{LLM_OUTPUT_MESSAGES}.0.{MESSAGE_TOOL_CALLS}.0.{TOOL_CALL_FUNCTION_NAME}")
+         == "get_weather"
+@@ -1543,6 +1557,9 @@ def test_messages_passed_as_sdk_models_are_recorded(
+         == "What is the weather in Paris?"
+     )
+     assert attributes.pop(f"{LLM_INPUT_MESSAGES}.2.{MESSAGE_ROLE}") == "assistant"
++    assert (
++        attributes.pop(f"{LLM_INPUT_MESSAGES}.2.{MESSAGE_TOOL_CALLS}.0.{TOOL_CALL_ID}") == "call_1"
++    )
+     assert (
+         attributes.pop(f"{LLM_INPUT_MESSAGES}.2.{MESSAGE_TOOL_CALLS}.0.{TOOL_CALL_FUNCTION_NAME}")
+         == "get_weather"
+@@ -1554,6 +1571,7 @@ def test_messages_passed_as_sdk_models_are_recorded(
+         == '{"city": "Paris"}'
+     )
+     assert attributes.pop(f"{LLM_INPUT_MESSAGES}.3.{MESSAGE_ROLE}") == "tool"
++    assert attributes.pop(f"{LLM_INPUT_MESSAGES}.3.{MESSAGE_TOOL_CALL_ID}") == "call_1"
+     assert attributes.pop(f"{LLM_INPUT_MESSAGES}.3.{MESSAGE_CONTENT}") == "sunny"
+     assert attributes.pop(f"{LLM_INPUT_MESSAGES}.3.{MESSAGE_NAME}") == "get_weather"
+     input_messages = json.loads(cast(str, attributes.pop(INPUT_VALUE)))["messages"]
+@@ -1637,6 +1655,9 @@ _TOOL_CALL = ToolCall(
+             [{"role": "assistant", "content": "", "tool_calls": [_TOOL_CALL]}],
+             {
+                 f"0.{MessageAttributes.MESSAGE_ROLE}": "assistant",
++                (
++                    f"0.{MessageAttributes.MESSAGE_TOOL_CALLS}.0.{ToolCallAttributes.TOOL_CALL_ID}"
++                ): "call_1",
+                 (
+                     f"0.{MessageAttributes.MESSAGE_TOOL_CALLS}.0."
+                     f"{ToolCallAttributes.TOOL_CALL_FUNCTION_NAME}"
+@@ -1964,7 +1985,9 @@ MESSAGE_CONTENT = MessageAttributes.MESSAGE_CONTENT
+ MESSAGE_FUNCTION_CALL_NAME = MessageAttributes.MESSAGE_FUNCTION_CALL_NAME
+ MESSAGE_FUNCTION_CALL_ARGUMENTS_JSON = MessageAttributes.MESSAGE_FUNCTION_CALL_ARGUMENTS_JSON
+ MESSAGE_TOOL_CALLS = MessageAttributes.MESSAGE_TOOL_CALLS
++MESSAGE_TOOL_CALL_ID = MessageAttributes.MESSAGE_TOOL_CALL_ID
+ MESSAGE_NAME = MessageAttributes.MESSAGE_NAME
++TOOL_CALL_ID = ToolCallAttributes.TOOL_CALL_ID
+ TOOL_CALL_FUNCTION_NAME = ToolCallAttributes.TOOL_CALL_FUNCTION_NAME
+ TOOL_CALL_FUNCTION_ARGUMENTS_JSON = ToolCallAttributes.TOOL_CALL_FUNCTION_ARGUMENTS_JSON
+ EMBEDDING_EMBEDDINGS = SpanAttributes.EMBEDDING_EMBEDDINGS

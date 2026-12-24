@@ -1,0 +1,26 @@
+{
+ "verdict": "other tests broke",
+ "patch_error": null,
+ "container": "false 0",
+ "again": null,
+ "parts": {
+  "pr": {
+   "seconds": 5.9,
+   "finished": true,
+   "targets_not_passing": [],
+   "keep_not_passing": [
+    "tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report"
+   ],
+   "tests": 99
+  },
+  "suite": {
+   "seconds": 162.4,
+   "finished": true,
+   "targets_not_passing": [],
+   "keep_not_passing": [
+    "tests/test_to_thread.py::test_asyncio_worker_thread_loop_closed_during_result_report"
+   ],
+   "tests": 4967
+  }
+ }
+}

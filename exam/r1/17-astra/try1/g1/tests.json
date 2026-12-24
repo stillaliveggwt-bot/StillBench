@@ -1,0 +1,28 @@
+{
+ "verdict": "other tests broke",
+ "patch_error": null,
+ "container": "false 0",
+ "again": null,
+ "parts": {
+  "pr": {
+   "seconds": 8.0,
+   "finished": true,
+   "targets_not_passing": [],
+   "keep_not_passing": [
+    "test/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once",
+    "test/sync/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once"
+   ],
+   "tests": 36
+  },
+  "suite": {
+   "seconds": 22.4,
+   "finished": true,
+   "targets_not_passing": [],
+   "keep_not_passing": [
+    "test/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once",
+    "test/sync/oauth2_test.py::TestOAuth2Client::test_concurrent_requests_only_fetch_token_once"
+   ],
+   "tests": 611
+  }
+ }
+}

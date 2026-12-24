@@ -1,0 +1,252 @@
+diff --git a/msoffcrypto/format/ppt97.py b/msoffcrypto/format/ppt97.py
+index 4cfb2d55c647c9c03cffe79171c3461cd6a95a0d..de5e2064434962e8ff9feb27b594ef99e2d2349e 100644
+--- a/msoffcrypto/format/ppt97.py
++++ b/msoffcrypto/format/ppt97.py
+@@ -74,6 +74,19 @@ def _packRecordHeader(rh):
+     return blob
+ 
+ 
++def _checkRecordHeader(rh, name, recVer, recType, recInstance=None):
++    """Raise ParseError unless the record header has the values required for the record.
++
++    recInstance is not checked if it is None.
++    """
++    if (
++        rh.recVer != recVer
++        or rh.recType != recType
++        or (recInstance is not None and rh.recInstance != recInstance)
++    ):
++        raise exceptions.ParseError("Invalid {} record header: {}".format(name, rh))
++
++
+ CurrentUserAtom = namedtuple(
+     "CurrentUserAtom",
+     [
+@@ -102,15 +115,18 @@ def _parseCurrentUserAtom(blob):
+     # logger.debug(rh)
+ 
+     # ...Sub-fields are further specified in the following table.
+-    assert rh.recVer == 0x0
+-    assert rh.recInstance == 0x000
+-    assert rh.recType == 0x0FF6
++    _checkRecordHeader(
++        rh, "CurrentUserAtom", recVer=0x0, recInstance=0x000, recType=0x0FF6
++    )
+ 
+     (size,) = unpack("<I", blob.read(4))
+     # logger.debug(hex(size))
+ 
+     # size (4 bytes): ...It MUST be 0x00000014.
+-    assert size == 0x00000014
++    if size != 0x00000014:
++        raise exceptions.ParseError(
++            "Invalid CurrentUserAtom size: 0x{:08X}".format(size)
++        )
+ 
+     # headerToken (4 bytes): An unsigned integer that specifies
+     # a token used to identify whether the file is encrypted.
+@@ -226,12 +242,14 @@ def _parseUserEditAtom(blob):
+     # logger.debug(rh)
+ 
+     # ...Sub-fields are further specified in the following table.
+-    assert rh.recVer == 0x0
+-    assert rh.recInstance == 0x000
+-    assert rh.recType == 0x0FF5
+-    assert (
+-        rh.recLen == 0x0000001C or rh.recLen == 0x00000020
+-    )  # 0x0000001c + len(encryptSessionPersistIdRef)
++    _checkRecordHeader(
++        rh, "UserEditAtom", recVer=0x0, recInstance=0x000, recType=0x0FF5
++    )
++    # 0x00000020 == 0x0000001C + len(encryptSessionPersistIdRef)
++    if rh.recLen not in [0x0000001C, 0x00000020]:
++        raise exceptions.ParseError(
++            "Invalid UserEditAtom record length: 0x{:08X}".format(rh.recLen)
++        )
+ 
+     (lastSlideIdRef,) = unpack("<I", blob.read(4))
+     (version,) = unpack("<H", blob.read(2))
+@@ -383,9 +401,9 @@ def _parsePersistDirectoryAtom(blob):
+     # logger.debug(rh)
+ 
+     # ...Sub-fields are further specified in the following table.
+-    assert rh.recVer == 0x0
+-    assert rh.recInstance == 0x000
+-    assert rh.recType == 0x1772
++    _checkRecordHeader(
++        rh, "PersistDirectoryAtom", recVer=0x0, recInstance=0x000, recType=0x1772
++    )
+ 
+     _rgPersistDirEntry = blob.read(rh.recLen)
+     _rgPersistDirEntry = io.BytesIO(_rgPersistDirEntry)
+@@ -436,10 +454,8 @@ def _parseCryptSession10Container(blob):
+     # logger.debug(rh)
+ 
+     # ...Sub-fields are further specified in the following table.
+-    assert rh.recVer == 0xF
+-    # The specified value fails
+-    # assert rh.recInstance == 0x000
+-    assert rh.recType == 0x2F14
++    # recInstance is not checked, since the specified value (0x000) fails
++    _checkRecordHeader(rh, "CryptSession10Container", recVer=0xF, recType=0x2F14)
+ 
+     data = blob.read(rh.recLen)
+ 
+@@ -587,7 +603,9 @@ class Ppt97File(base.BaseOfficeFile):
+         vMajor, vMinor = unpack("<HH", encryptionVersionInfo)
+         logger.debug("[*] encryption version: {} {}".format(vMajor, vMinor))
+ 
+-        assert vMajor in [0x0002, 0x0003, 0x0004] and vMinor == 0x0002  # RC4 CryptoAPI
++        # RC4 CryptoAPI
++        if vMajor not in [0x0002, 0x0003, 0x0004] or vMinor != 0x0002:
++            raise exceptions.DecryptionError("Unsupported encryption method")
+ 
+         info = _parse_header_RC4CryptoAPI(encryptionInfo)
+         if DocumentRC4CryptoAPI.verifypw(
+diff --git a/msoffcrypto/format/xls97.py b/msoffcrypto/format/xls97.py
+index d98d33a835d3cc66568680ed2de4a2e470790b72..8d96506ad0235fce42b07ab13eb011aa9f254159 100644
+--- a/msoffcrypto/format/xls97.py
++++ b/msoffcrypto/format/xls97.py
+@@ -393,6 +393,14 @@ class _BIFFStream:
+     def __init__(self, data):
+         self.data = data
+ 
++    def skip_bof(self):
++        """Skip the BOF record, which MUST be the first record of the stream."""
++        (num,) = unpack("<H", self.data.read(2))
++        if num != recordNameNum["BOF"]:
++            raise exceptions.ParseError("Workbook stream does not begin with a BOF record: 0x{:04X}".format(num))
++        (size,) = unpack("<H", self.data.read(2))
++        self.data.read(size)
++
+     def has_record(self, target):
+         """Search the current substream, preserving the stream position."""
+         pos = self.data.tell()
+@@ -486,12 +494,7 @@ class Xls97File(base.BaseOfficeFile):
+         # as in https://msdn.microsoft.com/en-us/library/dd952177(v=office.12).aspx
+         # A record begins with its length (in bytes).
+ 
+-        (num,) = unpack("<H", workbook.data.read(2))
+-
+-        assert num == 2057  # BOF
+-
+-        (size,) = unpack("<H", workbook.data.read(2))
+-        workbook.data.read(size)  # Skip BOF
++        workbook.skip_bof()
+ 
+         num, size = workbook.skip_to(
+             recordNameNum["FilePass"]
+@@ -670,11 +673,7 @@ class Xls97File(base.BaseOfficeFile):
+         self.data.workbook.seek(0)
+         workbook = _BIFFStream(self.data.workbook)
+ 
+-        (num,) = unpack("<H", workbook.data.read(2))
+-        assert num == 2057
+-
+-        (size,) = unpack("<H", workbook.data.read(2))
+-        workbook.data.read(size)
++        workbook.skip_bof()
+ 
+         # FilePass belongs to the Globals substream (MS-XLS 2.1.7.20.3).
+         # https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/ca4c1748-8729-4a93-abb9-4602b3a01fb1
+diff --git a/tests/test_malformed.py b/tests/test_malformed.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0b062df3dae84557d06fbe4069ce1538dc6ec424
+--- /dev/null
++++ b/tests/test_malformed.py
+@@ -0,0 +1,95 @@
++"""Check that malformed PPT97/XLS97 files raise typed exceptions, not AssertionError."""
++
++import io
++import unittest
++from os.path import dirname, join
++from struct import pack, unpack_from
++
++import olefile
++
++from msoffcrypto import OfficeFile, exceptions
++
++#: directory with input
++DATA_DIR = join(dirname(__file__), "inputs")
++
++CURRENT_USER = "Current User"
++DOCUMENT = "PowerPoint Document"
++
++
++def read_stream(name, stream):
++    with olefile.OleFileIO(join(DATA_DIR, name)) as ole:
++        return ole.openstream(stream).read()
++
++
++def patched(name, stream, offset, value):
++    """Return the input file with the bytes at the offset of the stream replaced."""
++    data = bytearray(read_stream(name, stream))
++    data[offset : offset + len(value)] = value
++    with open(join(DATA_DIR, name), "rb") as f:
++        buf = io.BytesIO(f.read())
++    ole = olefile.OleFileIO(buf, write_mode=True)
++    ole.write_stream(stream, bytes(data))
++    buf.seek(0)
++    return buf
++
++
++class MalformedXlsTest(unittest.TestCase):
++    def test_first_record_is_not_bof(self):
++        file = OfficeFile(patched("plain.xls", "Workbook", 0, b"\x00\x00"))
++        with self.assertRaisesRegex(exceptions.ParseError, "BOF"):
++            file.is_encrypted()
++
++        file = OfficeFile(patched("rc4cryptoapi_password.xls", "Workbook", 0, b"\x00\x00"))
++        with self.assertRaisesRegex(exceptions.ParseError, "BOF"):
++            file.load_key(password="Password1234_")
++
++
++class MalformedPptTest(unittest.TestCase):
++    encrypted = "rc4cryptoapi_password.ppt"
++
++    def edit_offset(self, name):
++        return unpack_from("<I", read_stream(name, CURRENT_USER), 16)[0]
++
++    def test_current_user_atom(self):
++        for field, offset, value in (
++            ("recVer", 0, b"\x01"),
++            ("recInstance", 0, b"\x10"),
++            ("recType", 2, b"\x00\x00"),
++            ("size", 8, b"\x15"),
++        ):
++            with self.subTest(field=field):
++                file = OfficeFile(patched("plain.ppt", CURRENT_USER, offset, value))
++                with self.assertRaisesRegex(exceptions.ParseError, "CurrentUserAtom"):
++                    file.is_encrypted()
++
++    def test_user_edit_atom(self):
++        base = self.edit_offset("plain.ppt")
++        for field, offset, value in (
++            ("recVer", 0, b"\x01"),
++            ("recInstance", 0, b"\x10"),
++            ("recType", 2, b"\x00\x00"),
++            ("recLen", 4, b"\x1d"),
++        ):
++            with self.subTest(field=field):
++                file = OfficeFile(patched("plain.ppt", DOCUMENT, base + offset, value))
++                with self.assertRaisesRegex(exceptions.ParseError, "UserEditAtom"):
++                    file.is_encrypted()
++
++    def test_load_key(self):
++        document = read_stream(self.encrypted, DOCUMENT)
++        directory = unpack_from("<I", document, self.edit_offset(self.encrypted) + 20)[0]
++        session = document.index(pack("<H", 0x2F14)) - 2
++
++        for name, offset, value, error in (
++            ("PersistDirectoryAtom", directory, b"\x01", exceptions.ParseError),
++            ("CryptSession10Container", session, b"\x00", exceptions.ParseError),
++            ("Unsupported encryption", session + 8, b"\x09", exceptions.DecryptionError),
++        ):
++            with self.subTest(name=name):
++                file = OfficeFile(patched(self.encrypted, DOCUMENT, offset, value))
++                with self.assertRaisesRegex(error, name):
++                    file.load_key(password="Password1234_")
++
++
++if __name__ == "__main__":
++    unittest.main()

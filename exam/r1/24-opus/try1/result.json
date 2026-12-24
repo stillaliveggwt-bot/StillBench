@@ -1,0 +1,37 @@
+{
+ "task": "poetry-in-the-code__pip-licenses-466",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:60f8e7c1900f2800c71a0bf1800ab3d33363797154eb07e3ed6272ff5d32ab1e",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:37:34Z",
+ "seconds": 95.1,
+ "exit": 0,
+ "turns": 11,
+ "commands": 10,
+ "tokens": {
+  "input": 16,
+  "cache_read": 124977,
+  "cache_write": 32847,
+  "output": 3391
+ },
+ "cost": 0.3557,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 8067,
+ "reply": "I fixed the bug: packages with multiple licenses now always list them in alphabetical order.\n\n**Cause:** `create_licenses_table` in `piplicenses/output/tables.py` sorted the licenses, then put them back into a set to drop `None` values. That lost the order, so the output depended on Python's per-run hash seed.\n\n**Fix:** it now drops the `None` values first and sorts last, just before joining the names. I also added a regression test and a changelog line.\n\n**Checks:**\n- **Issue reproduced:** I used a fake `tqdm` 4.61.1 package with both licenses and ran the CLI with 12 different hash seeds. Before the fix I got both orderings from the issue (8 and 4 times). After it, all 12 runs gave `MIT License; Mozilla Public License 2.0 (MPL 2.0)`.\n- **Test suite:** everything passes except `test_with_system`, which was already failing before my change. It expects `pip` in the package list, and `pip` isn't found in this environment.\n\n**Not changed:** some file lookups in `piplicenses/core.py` also use unsorted sets. If a package has several matching license, notice or author files, the one shown could still vary between runs, as could the order of the \"other files\" list. This doesn't affect the license names in the issue, but it could matter if your CI compares output that includes those files.",
+ "error": null
+}

@@ -1,0 +1,36 @@
+{
+ "task": "agronholm__anyio-1550",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:4c761da731a91c5b5e4622c240ab0b74f841138faae712bb498bb1b39197493b",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:53:06Z",
+ "seconds": 247.1,
+ "exit": 0,
+ "turns": 15,
+ "commands": 14,
+ "tokens": {
+  "input": 31710,
+  "cache_read": 243687,
+  "cache_write": 0,
+  "output": 4577
+ },
+ "cost": 0.5342,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 9393,
+ "reply": "Fixed the asyncio shutdown deadlock by using daemon workers for `abandon_on_cancel=True`, while preserving non-daemon workers for regular calls.\n\nAdded a regression test and updated the documentation and changelog.\n\nValidation: 4,429 tests passed in the offline test suite.",
+ "error": null
+}

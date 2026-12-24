@@ -1,0 +1,36 @@
+{
+ "task": "strawberry-graphql__strawberry-django-979",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:84420078c0bf7bbb0252217359b348209b884f6c82e4bd2b6fc57fdbea79ab3c",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:43:43Z",
+ "seconds": 371.1,
+ "exit": 0,
+ "turns": 18,
+ "commands": 17,
+ "tokens": {
+  "input": 38936,
+  "cache_read": 381944,
+  "cache_write": 0,
+  "output": 5966
+ },
+ "cost": 0.7029,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 18426,
+ "reply": "Fixed `m2m_changed` so `set` mutations emit `pre_add` and `post_add` for newly linked objects, while preserving removal signals and updates to existing through records.\n\nAdded regression tests for automatic and custom through models.\n\nFull test suite: **1,266 passed, 56 skipped**.",
+ "error": null
+}

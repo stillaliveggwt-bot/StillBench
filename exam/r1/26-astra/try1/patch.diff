@@ -1,0 +1,113 @@
+diff --git a/python/packages/bedrock/agent_framework_bedrock/_chat_client.py b/python/packages/bedrock/agent_framework_bedrock/_chat_client.py
+index 25f4d864709f7218cc44079cb4cc1137c378351e..6eddf71b78b3315162336ecb84f5cfb0cd9ad3f4 100644
+--- a/python/packages/bedrock/agent_framework_bedrock/_chat_client.py
++++ b/python/packages/bedrock/agent_framework_bedrock/_chat_client.py
+@@ -872,16 +872,21 @@ class BedrockChatClient(
+         if not usage:
+             return None
+         details: UsageDetails = {}
+-        if (input_tokens := usage.get("inputTokens")) is not None:
+-            details["input_token_count"] = input_tokens
++        # Converse reports only uncached tokens in inputTokens. totalTokens already includes cache reads and writes.
++        cache_read = usage.get("cacheReadInputTokens")
++        cache_write = usage.get("cacheWriteInputTokens")
++        input_counts = [
++            count for count in (usage.get("inputTokens"), cache_read, cache_write) if isinstance(count, int)
++        ]
++        if input_counts:
++            details["input_token_count"] = sum(input_counts)
+         if (output_tokens := usage.get("outputTokens")) is not None:
+             details["output_token_count"] = output_tokens
+         if (total_tokens := usage.get("totalTokens")) is not None:
+             details["total_token_count"] = total_tokens
+-        # Bedrock Converse reports these when prompt caching is active.
+-        if (cache_read := usage.get("cacheReadInputTokens")) is not None:
++        if cache_read is not None:
+             details["cache_read_input_token_count"] = cache_read
+-        if (cache_write := usage.get("cacheWriteInputTokens")) is not None:
++        if cache_write is not None:
+             details["cache_creation_input_token_count"] = cache_write
+         return details or None
+ 
+diff --git a/python/packages/bedrock/tests/test_bedrock_client.py b/python/packages/bedrock/tests/test_bedrock_client.py
+index a5026ef348db34ae1543f113434d7df643b9e586..d3c59db23a5d0325a0edb59b7f34d4895b0e97af 100644
+--- a/python/packages/bedrock/tests/test_bedrock_client.py
++++ b/python/packages/bedrock/tests/test_bedrock_client.py
+@@ -607,20 +607,22 @@ def test_process_converse_response_preserves_non_ascii_in_json_block() -> None:
+     assert json.loads(text) == json_payload
+ 
+ 
+-def test_parse_usage_surfaces_cache_tokens() -> None:
+-    """Bedrock Converse reports cache token counts when prompt caching is used."""
++def test_parse_usage_includes_cache_tokens_in_input_count() -> None:
++    """Converse excludes cache reads and writes from inputTokens but includes them in totalTokens."""
+     client = _make_client()
+ 
+     details = client._parse_usage({
+         "inputTokens": 10,
+         "outputTokens": 5,
+-        "totalTokens": 15,
++        "totalTokens": 26,
+         "cacheReadInputTokens": 8,
+         "cacheWriteInputTokens": 3,
+     })
+ 
+     assert details is not None
+-    assert details["input_token_count"] == 10
++    assert details["input_token_count"] == 21
++    assert details["output_token_count"] == 5
++    assert details["total_token_count"] == 26
+     assert details["cache_read_input_token_count"] == 8
+     assert details["cache_creation_input_token_count"] == 3
+ 
+diff --git a/python/packages/claude/agent_framework_claude/_agent.py b/python/packages/claude/agent_framework_claude/_agent.py
+index e50710b4cdc80cb95aae4c8693c11ab8a53e30f0..40489750d9dda355e6b0a2b6fc962b94566027aa 100644
+--- a/python/packages/claude/agent_framework_claude/_agent.py
++++ b/python/packages/claude/agent_framework_claude/_agent.py
+@@ -989,11 +989,17 @@ class RawClaudeAgent(BaseAgent, Generic[OptionsT]):
+                 session_id = message.session_id
+                 structured_output = message.structured_output
+                 usage = message.usage or {}
+-                input_tokens = usage.get("input_tokens")
++                # The SDK reports cache creation and reads separately from uncached input_tokens.
++                cache_creation = usage.get("cache_creation_input_tokens")
++                cache_read = usage.get("cache_read_input_tokens")
++                input_counts = [
++                    count for count in (usage.get("input_tokens"), cache_creation, cache_read) if isinstance(count, int)
++                ]
++                input_tokens = sum(input_counts) if input_counts else None
+                 output_tokens = usage.get("output_tokens")
+                 total_token_count = (
+                     input_tokens + output_tokens
+-                    if isinstance(input_tokens, int) and isinstance(output_tokens, int)
++                    if input_tokens is not None and isinstance(output_tokens, int)
+                     else None
+                 )
+                 usage_details = UsageDetails(**{
+@@ -1002,8 +1008,8 @@ class RawClaudeAgent(BaseAgent, Generic[OptionsT]):
+                         "input_token_count": input_tokens,
+                         "output_token_count": output_tokens,
+                         "total_token_count": total_token_count,
+-                        "cache_creation_input_token_count": usage.get("cache_creation_input_tokens"),
+-                        "cache_read_input_token_count": usage.get("cache_read_input_tokens"),
++                        "cache_creation_input_token_count": cache_creation,
++                        "cache_read_input_token_count": cache_read,
+                     }.items()
+                     if isinstance(value, int)
+                 })
+diff --git a/python/packages/claude/tests/test_claude_agent.py b/python/packages/claude/tests/test_claude_agent.py
+index 444d454da3e2ecef2f20a5eafdc250cc0ef23d91..5070869a9ce3334aa39ba08d68a8f25003d003f9 100644
+--- a/python/packages/claude/tests/test_claude_agent.py
++++ b/python/packages/claude/tests/test_claude_agent.py
+@@ -423,9 +423,9 @@ class TestClaudeAgentRun:
+ 
+         assert response.finish_reason == expected_finish_reason
+         assert response.usage_details == {
+-            "input_token_count": 42,
++            "input_token_count": 50,
+             "output_token_count": 18,
+-            "total_token_count": 60,
++            "total_token_count": 68,
+             "cache_creation_input_token_count": 3,
+             "cache_read_input_token_count": 5,
+         }

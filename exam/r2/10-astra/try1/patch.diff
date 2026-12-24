@@ -1,0 +1,88 @@
+diff --git a/posthog/ai/langchain/callbacks.py b/posthog/ai/langchain/callbacks.py
+index e673b88988b8298fc78b233a69d83d0f66fd8fe7..5b2ed9a2af683b4e305fbcb1eb9a7c67b13f866f 100644
+--- a/posthog/ai/langchain/callbacks.py
++++ b/posthog/ai/langchain/callbacks.py
+@@ -1011,7 +1011,21 @@ def _parse_usage_model(
+     if "output_token_details" in usage and isinstance(
+         usage["output_token_details"], dict
+     ):
+-        parsed_usage["reasoning"] = usage["output_token_details"].get("reasoning")
++        reasoning = usage["output_token_details"].get("reasoning")
++        parsed_usage["reasoning"] = reasoning
++
++        # LangChain includes thinking in output_tokens, but ingestion adds it
++        # separately for these Gemini models. Raw candidate counts are exclusive.
++        output_tokens = usage.get("output_tokens")
++        if (
++            isinstance(output_tokens, int)
++            and isinstance(reasoning, int)
++            and reasoning > 0
++            and "candidates_token_count" not in usage
++            and model
++            and model.rsplit("/", 1)[-1].lower().startswith(("gemini-2.5-", "gemini-3"))
++        ):
++            parsed_usage["output"] = max(output_tokens - reasoning, 0)
+ 
+     # Anthropic reports the exact number of web searches of a response
+     web_search_requests = _extract_web_search_requests(usage)
+diff --git a/posthog/test/ai/langchain/test_callbacks.py b/posthog/test/ai/langchain/test_callbacks.py
+index b39d03e9c485a40aefbb2ed44f1846135d435cd5..7c220c2085653e5c74861f0650d8313c46f36448 100644
+--- a/posthog/test/ai/langchain/test_callbacks.py
++++ b/posthog/test/ai/langchain/test_callbacks.py
+@@ -1747,6 +1747,56 @@ def test_openai_reasoning_tokens(mock_client):
+     assert generation_props["$ai_reasoning_tokens"] == 15
+ 
+ 
++@pytest.mark.parametrize(
++    "model,expected_output",
++    [
++        ("gemini-2.5-flash", 49),
++        ("models/gemini-3-pro-preview", 49),
++        ("gemini-3.1-pro-preview", 49),
++        ("gemini-2.0-flash", 826),  # Ingestion doesn't add reasoning for this model.
++    ],
++)
++def test_gemini_reasoning_tokens(mock_client, model, expected_output):
++    from langchain_core.outputs import ChatGeneration, LLMResult
++
++    cb = CallbackHandler(mock_client)
++    run_id = uuid.uuid4()
++    cb.on_chat_model_start(
++        {},
++        [[HumanMessage(content="test")]],
++        run_id=run_id,
++        metadata={"ls_provider": "google_genai", "ls_model_name": model},
++    )
++    message = AIMessage(
++        content="Response",
++        usage_metadata={
++            "input_tokens": 10,
++            "output_tokens": 826,  # 49 candidates + 777 thinking tokens
++            "total_tokens": 836,
++            "output_token_details": {"reasoning": 777},
++        },
++    )
++    cb.on_llm_end(
++        LLMResult(generations=[[ChatGeneration(message=message)]]), run_id=run_id
++    )
++
++    props = mock_client.capture_ai.call_args.kwargs["properties"]
++    assert props["$ai_input_tokens"] == 10
++    assert props["$ai_output_tokens"] == expected_output
++    assert props["$ai_reasoning_tokens"] == 777
++
++
++def test_gemini_raw_candidate_tokens_already_exclude_reasoning():
++    from posthog.ai.langchain.callbacks import _parse_usage_model
++
++    usage = _parse_usage_model(
++        {"candidates_token_count": 49, "thoughts_token_count": 777},
++        model="gemini-2.5-pro",
++    )
++    assert usage.output_tokens == 49
++    assert usage.reasoning_tokens == 777
++
++
+ def test_anthropic_cache_write_and_read_tokens(mock_client):
+     """Test that Anthropic cache creation and read tokens are captured correctly."""
+     prompt = ChatPromptTemplate.from_messages([("user", "Analyze this large document")])

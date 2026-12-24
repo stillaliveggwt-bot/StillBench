@@ -1,0 +1,36 @@
+{
+ "task": "tox-dev__tox-4696",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:0ee6a2070f54117b56b3ebdac99f33174283a31c04cc12ecd6b5e7000717c5fa",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:35:39Z",
+ "seconds": 135.0,
+ "exit": 0,
+ "turns": 13,
+ "commands": 12,
+ "tokens": {
+  "input": 23185,
+  "cache_read": 180192,
+  "cache_write": 0,
+  "output": 1845
+ },
+ "cost": 0.3314,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 7171,
+ "reply": "Fixed `set_env` precedence in both INI and TOML. Explicit assignments now override all preceding env files, while later files can still override earlier assignments.\n\nAdded regression tests for both formats, including dependent variable expansion.\n\nValidation: 2,336 tests passed, 7 skipped. CLI tests were excluded because `argcomplete` is unavailable.",
+ "error": null
+}

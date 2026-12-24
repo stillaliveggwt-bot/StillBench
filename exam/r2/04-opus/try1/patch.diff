@@ -1,0 +1,210 @@
+diff --git a/changelog.d/1344.changed.rst b/changelog.d/1344.changed.rst
+index 9c076fdc3c06d7185a243a9904f34732833f2395..bf065e0da3f41765bf0c4330ecf9103db469db6e 100644
+--- a/changelog.d/1344.changed.rst
++++ b/changelog.d/1344.changed.rst
+@@ -2,5 +2,5 @@ Changed asyncio worker threads to use a shared pool across event loops. Workers
+ remain available after an event loop closes and retire after 10 seconds of inactivity,
+ also fixing worker leaks with manually managed event loops. At interpreter shutdown,
+ idle workers exit immediately and busy workers finish their submitted work before
+-exiting. Other application threads can continue submitting work after the main thread
++exiting, except for calls made with ``abandon_on_cancel=True``. Other application threads can continue submitting work after the main thread
+ exits.
+diff --git a/changelog.d/abandon_on_cancel_shutdown.fixed.rst b/changelog.d/abandon_on_cancel_shutdown.fixed.rst
+new file mode 100644
+index 0000000000000000000000000000000000000000..cc68da2d4b89679215c3555597e46431a655f3f2
+--- /dev/null
++++ b/changelog.d/abandon_on_cancel_shutdown.fixed.rst
+@@ -0,0 +1,2 @@
++Fixed ``to_thread.run_sync(..., abandon_on_cancel=True)`` calls preventing the Python
++process from exiting on the asyncio backend until the abandoned call had finished
+diff --git a/docs/threads.rst b/docs/threads.rst
+index 633e9a7a547003e89328d44418c2c3ce8f0e461a..b0ef628e1a999b5ff5841f8e8eb95e7ac1bf8e7c 100644
+--- a/docs/threads.rst
++++ b/docs/threads.rst
+@@ -173,13 +173,19 @@ Closing an event loop does not stop its workers: they can be reused by another l
+ and exit automatically after being idle for 10 seconds. Each call uses the context,
+ cancellation scope and event loop of the task that submitted it.
+ 
+-On the asyncio backend, workers are non-daemon threads. At interpreter shutdown, idle
+-workers are signaled to exit immediately and busy workers finish their submitted work
+-before exiting. This also applies to calls abandoned on cancellation.
+-
+-On the Trio backend, workers are daemon threads and do not keep the Python process
+-alive. If a call is abandoned on cancellation, interpreter shutdown can terminate its
+-work before it finishes.
++Calls made with ``abandon_on_cancel=True`` do not keep the Python process alive on either
++backend: interpreter shutdown can terminate their work before it finishes, whether or not
++they were actually cancelled. If the work must run to completion, either don't use
++``abandon_on_cancel=True``, or make sure that the main thread stays alive until the work
++is done.
++
++For other calls, the backends differ in what happens if the event loop is stopped before
++the call finishes. On the asyncio backend, interpreter shutdown waits for the submitted
++work to finish. On the Trio backend, all workers are daemon threads which never keep the
++Python process alive.
++
++.. note:: Subinterpreters may not support daemon threads. In that case, shutting down the
++    subinterpreter waits for all the submitted work to finish on the asyncio backend.
+ 
+ Adjusting the default maximum worker thread count
+ -------------------------------------------------
+diff --git a/src/anyio/_backends/_asyncio.py b/src/anyio/_backends/_asyncio.py
+index fa7e82d674db72df92a63336bff290c01f9d652f..6c2d91c988c5c1b86301645ca210395f3212c9d1 100644
+--- a/src/anyio/_backends/_asyncio.py
++++ b/src/anyio/_backends/_asyncio.py
+@@ -891,6 +891,7 @@ class WorkerThreadPool:
+         func: Callable[[Unpack[PosArgsT]], T_Retval],
+         args: tuple[*PosArgsT],
+         cancel_scope: CancelScope,
++        abandon_on_cancel: bool,
+     ) -> asyncio.Future[T_Retval]:
+         future = asyncio.Future[T_Retval]()
+         with self.lock:
+@@ -900,7 +901,12 @@ class WorkerThreadPool:
+             if self.idle_workers:
+                 worker, _ = self.idle_workers.popitem()
+             else:
+-                worker = WorkerThread(self)
++                # Daemon workers can run any kind of job, as drain() takes care of the
++                # ones that have to finish before the interpreter exits. After that, the
++                # interpreter itself must be made to wait for such jobs.
++                worker = WorkerThread(
++                    self, daemon=abandon_on_cancel or not self.draining
++                )
+                 self.workers.add(worker)
+                 try:
+                     worker.start()
+@@ -908,6 +914,7 @@ class WorkerThreadPool:
+                     self.workers.remove(worker)
+                     raise
+ 
++            worker.abandonable = abandon_on_cancel
+             worker.queue.put_nowait((context, func, args, future, cancel_scope))
+ 
+         return future
+@@ -933,20 +940,55 @@ class WorkerThreadPool:
+     def drain(self) -> None:
+         with self.lock:
+             self.draining = True
++            workers = [
++                worker
++                for worker in self.workers
++                if worker in self.idle_workers or not worker.abandonable
++            ]
+             for worker in self.idle_workers:
+                 worker.queue.put_nowait(None)
+ 
+             self.idle_workers.clear()
+ 
++        if workers:
++            # Delay the interpreter shutdown until these workers have finished. This is
++            # done in a non-daemon thread, rather than by blocking here, because the
++            # main thread is not considered finished until the shutdown callbacks have
++            # returned, and the jobs may depend on that.
++            Thread(
++                target=self._join_workers,
++                args=(workers,),
++                name="AnyIO worker thread joiner",
++                daemon=False,
++            ).start()
++
++    @staticmethod
++    def _join_workers(workers: list[WorkerThread]) -> None:
++        for worker in workers:
++            worker.join()
++
+ 
+ class WorkerThread(Thread):
+-    def __init__(self, pool: WorkerThreadPool):
++    def __init__(self, pool: WorkerThreadPool, *, daemon: bool):
+         kwargs: dict[str, Any] = {}
+         if sys.version_info >= (3, 14):
+             kwargs["context"] = Context()
+ 
+-        super().__init__(name="AnyIO worker thread", daemon=False, **kwargs)
++        try:
++            super().__init__(name="AnyIO worker thread", daemon=daemon, **kwargs)
++        except RuntimeError:
++            # Subinterpreters may not allow daemon threads
++            if not daemon:
++                raise
++
++            daemon = False
++            super().__init__(name="AnyIO worker thread", daemon=False, **kwargs)
++
+         self.pool = pool
++        self.started_as_daemon = daemon
++        # Whether the interpreter may exit without waiting for the current job.
++        # Protected by the pool lock.
++        self.abandonable = False
+         self.queue: Queue[
+             tuple[Context, Callable, tuple, asyncio.Future, CancelScope] | None
+         ] = Queue(2)
+@@ -973,6 +1015,11 @@ class WorkerThread(Thread):
+         loop = future.get_loop()
+         result = None
+         exception: BaseException | None = None
++        if self.started_as_daemon:
++            # Make the "daemon" property, which is also inherited by any threads started
++            # by the job, reflect whether the interpreter waits for this job on exit
++            self._daemonic = self.abandonable
++
+         with claim_worker_thread(AsyncIOBackend, loop):
+             if not future.cancelled():
+                 threadlocals.current_cancel_scope = cancel_scope
+@@ -2647,7 +2694,9 @@ class AsyncIOBackend(AsyncBackend):
+                 else:
+                     worker_scope = scope._parent_scope
+ 
+-                return await _threadpool.submit(context, func, args, worker_scope)
++                return await _threadpool.submit(
++                    context, func, args, worker_scope, abandon_on_cancel
++                )
+ 
+     @classmethod
+     def check_cancelled(cls) -> None:
+diff --git a/src/anyio/to_thread.py b/src/anyio/to_thread.py
+index 75f093d03eb0d9f02f5702a4fcc08aad5a40d8dd..e754f7d6ae5adaad36d1bdd788b5b1660f6cd3a2 100644
+--- a/src/anyio/to_thread.py
++++ b/src/anyio/to_thread.py
+@@ -32,7 +32,8 @@ async def run_sync(
+ 
+     If the ``abandon_on_cancel`` option is enabled and the task waiting for its
+     completion is cancelled, the thread will still run its course but its
+-    return value (or any raised exception) will be ignored.
++    return value (or any raised exception) will be ignored. The thread will not prevent
++    the Python process from exiting, in which case the call may never finish.
+ 
+     :param func: a callable
+     :param args: positional arguments for the callable
+diff --git a/tests/test_to_thread.py b/tests/test_to_thread.py
+index dbc48948696b030b3c1b308bd0c087c2cb0cdf71..450876ec4c5533ac66840ceca151c85e569c7680 100644
+--- a/tests/test_to_thread.py
++++ b/tests/test_to_thread.py
+@@ -484,6 +484,26 @@ def test_asyncio_worker_thread_loop_closed_during_result_report(
+     assert anyio.run(to_thread.run_sync, threading.current_thread) is worker_threads[0]
+ 
+ 
++def test_abandoned_worker_does_not_block_interpreter_shutdown(
++    anyio_backend_name: str,
++) -> None:
++    script = dedent(f"""
++        import threading
++        import anyio
++
++        async def main():
++            # Make sure that this also works with a reused worker
++            await anyio.to_thread.run_sync(int)
++            with anyio.move_on_after(0.1):
++                await anyio.to_thread.run_sync(
++                    threading.Event().wait, abandon_on_cancel=True
++                )
++
++        anyio.run(main, backend={anyio_backend_name!r})
++    """)
++    subprocess.run([sys.executable, "-c", script], check=True, timeout=10)
++
++
+ async def test_cancel_wait_on_thread() -> None:
+     event = threading.Event()
+     future: Future[bool] = Future()

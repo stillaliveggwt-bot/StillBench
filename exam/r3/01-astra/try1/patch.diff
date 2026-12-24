@@ -1,0 +1,132 @@
+diff --git a/docs/changelog/+set-env-multiple-files.bugfix.rst b/docs/changelog/+set-env-multiple-files.bugfix.rst
+new file mode 100644
+index 0000000000000000000000000000000000000000..445e3fc73a0ae318d2962783b7e75c1f91f2645b
+--- /dev/null
++++ b/docs/changelog/+set-env-multiple-files.bugfix.rst
+@@ -0,0 +1 @@
++Let an explicit ``set_env`` assignment override all preceding environment files, not just the last one.
+diff --git a/src/tox/config/set_env.py b/src/tox/config/set_env.py
+index 6399bed56a756a6ebc395807f8c717a3d5732eaa..0356ff16bfb9bc300c0bf6fd5ebb2cbde6c4b2a5 100644
+--- a/src/tox/config/set_env.py
++++ b/src/tox/config/set_env.py
+@@ -113,7 +113,8 @@ class SetEnv:
+         self._materialized: dict[str, str] = {}  # env vars we already loaded
+         self._raw: dict[str, SetEnvValue] = {}  # could still need replacement
+         self._exported: dict[str, Callable[[], str]] = {}  # tox's own values, read from settings on first use
+-        self._defined_keys: set[str] = set()  # keys explicitly defined during parsing (survives load() draining _raw)
++        # The last direct assignment of each key takes precedence over every file before it.
++        self._files_before_definition: dict[str, int] = {}
+         self._markers: dict[str, Marker] = {}  # PEP-496 markers for conditional env vars
+         self._pending = _Pending()
+         self._expansion_cache: dict[str, str] | None = None
+@@ -161,23 +162,21 @@ class SetEnv:
+             self._parse_dict(chain.from_iterable(entry.items() for entry in entries))
+ 
+     def _parse_dict(self, raw: Iterable[tuple[str, SetEnvValue | SetEnvEntry]]) -> None:
+-        keys_after_file: set[str] = set()
+         for key, value in raw:
+             if not isinstance(value, SetEnvValue):
+                 if "value" in value:
+-                    self._define(key, value["value"], value.get("marker"), keys_after_file)
++                    self._define(key, value["value"], value.get("marker"))
+             elif key == "file":
+-                self._pending.env_files.append((value, keys_after_file := set()))
++                self._pending.env_files.append(value)
+             else:
+-                self._define(key, value, None, keys_after_file)
++                self._define(key, value, None)
+ 
+-    def _define(self, key: str, value: SetEnvValue, marker: str | None, keys_after_file: set[str]) -> None:
++    def _define(self, key: str, value: SetEnvValue, marker: str | None) -> None:
+         if not key:  # an empty name cannot be passed to a child process
+             msg = "invalid set_env entry with an empty name"
+             raise ValueError(msg)
+         self._raw[key] = value
+-        self._defined_keys.add(key)
+-        keys_after_file.add(key)
++        self._files_before_definition[key] = len(self._pending.env_files)
+         if marker:
+             try:
+                 self._markers[key] = Marker(marker)
+@@ -190,15 +189,14 @@ class SetEnv:
+             self._markers.pop(key, None)
+ 
+     def _parse_str(self, raw: str, *, substituted: bool) -> None:
+-        keys_after_file: set[str] = set()
+         for line in self._split_lines(raw):
+             if not line.strip():
+                 continue
+             if self._is_file_line(line):
+-                self._pending.env_files.append((self._parse_file_line(line), keys_after_file := set()))
++                self._pending.env_files.append(self._parse_file_line(line))
+             elif (entry := self._parse_line(line, substituted=substituted)) is not None:
+                 key, value, marker = entry
+-                self._define(key, value, marker, keys_after_file)
++                self._define(key, value, marker)
+ 
+     @staticmethod
+     def _split_lines(raw: str) -> Iterator[str]:
+@@ -312,14 +310,14 @@ class SetEnv:
+             self._merge_entries({
+                 key: entry
+                 for key, entry in self._expand(line, parents, args).items()
+-                if key not in self._defined_keys and file_positions.get(key, -1) < files_before
++                if key not in self._files_before_definition and file_positions.get(key, -1) < files_before
+             })
+ 
+     def _resolve_files(self, args: ConfigLoadArgs) -> dict[str, int]:
+         file_positions: dict[str, int] = {}
+-        for position, (filename, keys_after) in enumerate(self._pending.env_files):
++        for position, filename in enumerate(self._pending.env_files):
+             for key, value in self._stream_env_file(filename, args):
+-                if key not in keys_after and key not in self._pending.override_keys and key not in self._exported:
++                if position >= self._files_before_definition.get(key, 0) and key not in self._exported:
+                     file_positions[key] = position
+                     self._raw[key] = value
+                     self._materialized.pop(key, None)
+@@ -518,7 +516,7 @@ class SetEnv:
+         for key, value in other._raw.items():
+             self._materialized.pop(key, None)
+             self._raw[key] = value
+-            self._defined_keys.add(key)
++            self._files_before_definition[key] = len(self._pending.env_files)
+             if key in other._markers:
+                 self._markers[key] = other._markers[key]
+             else:
+@@ -546,7 +544,7 @@ class _Pending:
+ 
+     # What `set_env` reads only once a value is asked for, and the keys the overrides set, which stay protected.
+     def __init__(self) -> None:
+-        self.env_files: list[tuple[SetEnvValue, set[str]]] = []
++        self.env_files: list[SetEnvValue] = []
+         self.lines: list[tuple[str, int]] = []  # deferred lines and the number of file entries before each
+         self.overrides: list[tuple[SetEnv, set[str]]] = []
+         self.override_keys: set[str] = set()
+diff --git a/tests/config/test_set_env.py b/tests/config/test_set_env.py
+index c162e76fa40b925642ed2aa43c45c9a1237d56b0..07645315438ad50c91f1a7fe31a7c7c407fde87f 100644
+--- a/tests/config/test_set_env.py
++++ b/tests/config/test_set_env.py
+@@ -385,6 +385,23 @@ def test_set_env_list_file_does_not_override_later_values(tox_project: ToxProjec
+     assert (content["FOO"], content["EXTRA"]) == ("QUX", "from_file")
+ 
+ 
++@pytest.mark.parametrize(
++    ("of_type", "config"),
++    [
++        pytest.param("ini", "[testenv]\nset_env =\n file|a.env\n OTHER = local\n file|b.env\n SUITE = unit", id="ini"),
++        pytest.param(
++            "toml",
++            '[env.py]\nset_env = [{ file = "a.env" }, { OTHER = "local" }, { file = "b.env" }, { SUITE = "unit" }]',
++            id="toml",
++        ),
++    ],
++)
++def test_set_env_multiple_file_precedence(eval_set_env: EvalSetEnv, of_type: ConfigFileFormat, config: str) -> None:
++    set_env = eval_set_env(config, of_type=of_type, extra_files={"a.env": "SUITE=from-a", "b.env": "OTHER=from-b"})
++    assert set_env.load("SUITE") == "unit"
++    assert set_env.load("OTHER") == "from-b"
++
++
+ def test_set_env_environment_file_missing(tox_project: ToxProjectCreator) -> None:
+     project = tox_project({"tox.ini": "[testenv]\npackage=skip\nset_env=file|magic.txt"})
+     result = project.run("r")

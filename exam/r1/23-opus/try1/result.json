@@ -1,0 +1,37 @@
+{
+ "task": "nolze__msoffcrypto-tool-110",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:f4c73109142478b705cbd064ef89f55a8aee8016871b3ed93146566980103f75",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T06:35:38Z",
+ "seconds": 53.3,
+ "exit": 0,
+ "turns": 8,
+ "commands": 7,
+ "tokens": {
+  "input": 8,
+  "cache_read": 52770,
+  "cache_write": 41225,
+  "output": 4913
+ },
+ "cost": 0.4386,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 9704,
+ "reply": "`is_encrypted()` now raises `ParseError` instead of `AssertionError` on the malformed `.xls` and `.ppt` files from the issue. All existing tests and doctests pass. The new tests also pass under `python -O`, where the old asserts were stripped.\n\n- **XLS (`xls97.py`)**: if the Workbook stream doesn't start with the expected first record, `is_encrypted()` and `load_key()` both raise `ParseError`. The check now lives in one shared helper.\n- **PPT (`ppt97.py`)**: every assert on a value read from the file is now a `ParseError`, including those in the decrypt path. The messages name the bad record.\n- **Exception to that**: an unsupported encryption version in a `.ppt` raises `DecryptionError(\"Unsupported encryption method\")`, as the `.doc` and `.xls` code already does.\n\nI added `tests/test_malformed.py`, which covers both repro cases from the issue plus the other header fields and the `load_key()` checks.\n\n**Not covered:** streams that are cut short, or offsets pointing past the end of the file, can still raise `struct.error`. The issue is only about the asserts, so I left that alone, but it would be a sensible follow-up. I also didn't add a changelog entry, because the top section is the already-dated 6.1.0.",
+ "error": null
+}

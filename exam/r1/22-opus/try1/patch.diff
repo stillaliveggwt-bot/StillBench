@@ -1,0 +1,131 @@
+diff --git a/python/instrumentation/openinference-instrumentation-smolagents/src/openinference/instrumentation/smolagents/_wrappers.py b/python/instrumentation/openinference-instrumentation-smolagents/src/openinference/instrumentation/smolagents/_wrappers.py
+index bfd19ee5337db73dcb3ce59a9fbbca58d9251313..0942e630bdb1c4ffe6e1793d2de265325b452e5e 100644
+--- a/python/instrumentation/openinference-instrumentation-smolagents/src/openinference/instrumentation/smolagents/_wrappers.py
++++ b/python/instrumentation/openinference-instrumentation-smolagents/src/openinference/instrumentation/smolagents/_wrappers.py
+@@ -104,6 +104,16 @@ def _smolagent_run_attributes(
+             )
+ 
+ 
++def _is_final_answer_step(event: Any) -> bool:
++    """
++    Whether a streamed event is the `FinalAnswerStep` that carries the agent's answer.
++
++    Matches on the class name because the class is missing or has a different shape in older
++    versions of smolagents.
++    """
++    return event.__class__.__name__ == "FinalAnswerStep" and hasattr(event, "output")
++
++
+ class _RunWrapper:
+     def __init__(self, tracer: trace_api.Tracer) -> None:
+         self._tracer = tracer
+@@ -161,12 +171,17 @@ class _RunWrapper:
+         # Handle streaming (generator) run
+         if is_generator:
+             output_chunks: list[str] = []
++            final_answer: Optional[str] = None
+ 
+             def wrapped_generator() -> Generator[str, None, None]:
++                nonlocal final_answer
+                 try:
+-                    # Collect chunks for final output
+                     for chunk in agent_output:
+-                        output_chunks.append(str(chunk))
++                        if _is_final_answer_step(chunk):
++                            final_answer = str(chunk.output)
++                        else:
++                            # Only used if the run ends without a final answer
++                            output_chunks.append(str(chunk))
+                         yield chunk
+                 except Exception as e:
+                     span.record_exception(e)
+@@ -175,11 +190,14 @@ class _RunWrapper:
+                 else:
+                     span.set_status(trace_api.StatusCode.OK)
+                 finally:
+-                    # Set output value from the last observation
++                    # Prefer the final answer, as in non-streaming runs. Otherwise, fall
++                    # back to the last observation or the streamed chunks.
+                     steps = getattr(agent.monitor, "steps", [])
+                     history = getattr(agent.monitor, "history", [])
+ 
+-                    if steps:
++                    if final_answer is not None:
++                        span.set_attribute(OUTPUT_VALUE, final_answer)
++                    elif steps:
+                         observation = getattr(steps[-1], "observations", None)
+                         if observation:
+                             span.set_attribute(OUTPUT_VALUE, observation)
+diff --git a/python/instrumentation/openinference-instrumentation-smolagents/tests/openinference/instrumentation/smolagents/test_instrumentor.py b/python/instrumentation/openinference-instrumentation-smolagents/tests/openinference/instrumentation/smolagents/test_instrumentor.py
+index 46c555737e863bfd9c9c76b4af717e44c5b4130d..1745cb279bc60dea022bd881b762b3af8d91907b 100644
+--- a/python/instrumentation/openinference-instrumentation-smolagents/tests/openinference/instrumentation/smolagents/test_instrumentor.py
++++ b/python/instrumentation/openinference-instrumentation-smolagents/tests/openinference/instrumentation/smolagents/test_instrumentor.py
+@@ -756,6 +756,55 @@ class TestRuns:
+         assert event.attributes["exception.type"] == type(exc_info.value).__name__
+         assert event.attributes["exception.message"] == str(exc_info.value)
+ 
++    @pytest.mark.parametrize(
++        "answer, expected_output",
++        [("'Paris'", "Paris"), ("''", ""), ("None", "None"), ("{'a': 1}", "{'a': 1}")],
++    )
++    def test_streaming_run_records_final_answer(
++        self,
++        answer: str,
++        expected_output: str,
++        in_memory_span_exporter: InMemorySpanExporter,
++    ) -> None:
++        model = MagicMock()
++        model.model_id = "test-model"
++        model.generate.side_effect = lambda *args, **kwargs: ChatMessage(
++            role="assistant",
++            content=f"Thought: answer.\n<code>\nfinal_answer({answer})\n</code>",
++        )
++        for stream in (False, True):
++            in_memory_span_exporter.clear()
++            agent = CodeAgent(tools=[], model=model, max_steps=2, verbosity_level=-1)
++            result = agent.run("What is the capital of France?", stream=stream)
++            if stream:
++                list(result)
++            (span,) = [
++                span
++                for span in in_memory_span_exporter.get_finished_spans()
++                if span.name == "CodeAgent.run"
++            ]
++            assert (span.attributes or {}).get(SpanAttributes.OUTPUT_VALUE) == expected_output
++
++    def test_streaming_run_closed_before_final_answer_records_chunks(
++        self, in_memory_span_exporter: InMemorySpanExporter
++    ) -> None:
++        model = MagicMock()
++        model.model_id = "test-model"
++        model.generate.return_value = ChatMessage(
++            role="assistant",
++            content="Thought: answer.\n<code>\nfinal_answer('Paris')\n</code>",
++        )
++        agent = CodeAgent(tools=[], model=model, max_steps=2, verbosity_level=-1)
++        stream = agent.run("What is the capital of France?", stream=True)
++        first_event = str(next(stream))
++        stream.close()
++        (span,) = [
++            span
++            for span in in_memory_span_exporter.get_finished_spans()
++            if span.name == "CodeAgent.run"
++        ]
++        assert (span.attributes or {}).get(SpanAttributes.OUTPUT_VALUE) == first_event
++
+     def test_streaming_and_non_streaming_code_agent_runs(
+         self, in_memory_span_exporter: InMemorySpanExporter
+     ) -> None:
+@@ -890,8 +939,10 @@ final_answer("Test result from CodeAgent")
+         assert main_span_stream_attributes.get(SpanAttributes.INPUT_VALUE) is not None
+         assert main_span_stream_attributes.get("smolagents.max_steps") == 3
+ 
+-        output_value = main_span_stream_attributes.get(SpanAttributes.OUTPUT_VALUE)
+-        assert output_value is not None
++        assert (
++            main_span_stream_attributes.get(SpanAttributes.OUTPUT_VALUE)
++            == "Test result from CodeAgent"
++        )
+ 
+         step_spans_stream = [
+             span

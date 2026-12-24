@@ -1,0 +1,37 @@
+{
+ "task": "googleapis__python-genai-3281",
+ "model": "opus",
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "version": "2.1.337",
+ "image_id": "sha256:a55a5fdf8fc0daa9ae069728d280b49235d94cd1e73ff75fc3709e49d41b679e",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:55:27Z",
+ "seconds": 124.9,
+ "exit": 0,
+ "turns": 8,
+ "commands": 7,
+ "tokens": {
+  "input": 14,
+  "cache_read": 134136,
+  "cache_write": 30394,
+  "output": 7827
+ },
+ "cost": 0.4266,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 8401,
+ "reply": "Streamed raw JSON lines now parse correctly when a string value contains `{` or `}`, so the case in the issue no longer raises `JSONDecodeError: Extra data`.\n\n**Cause:** the line buffering in `google/genai/_api_client.py` counted every brace, including those inside JSON strings. One unmatched `{` in a tool response kept the count above zero, so the next event was joined onto the same buffer.\n\n**Fix:**\n- A small `_JsonLineBuffer` helper now ignores braces inside strings and handles escaped quotes correctly.\n- It also splits objects that arrive back to back on one line (`}{`), which the issue asked for.\n- It replaces the three duplicated copies of the counting code: sync, async httpx and aiohttp.\n- SSE `data:` handling is unchanged. Pretty-printed errors spread over several lines are still joined, and arrays are not split.\n\n**Behaviour to know about:** if a malformed object never closes a string, the parse error now appears at the end of the stream, because everything after it is treated as part of that string.\n\n**Testing:**\n- I added tests to `test_async_stream.py` for unmatched braces, escaped quotes, objects on the same line, pretty-printed objects and arrays. The sync and async httpx ones pass.\n- `aiohttp` isn't installed here, so the new aiohttp tests are skipped. I checked that branch with a stub instead, and it gave the right results.\n- `pytest-asyncio` is also missing, so I ran the existing async httpx stream tests directly, and they pass.\n- In the client and error test folders, the same 25 failures and 4 collection errors appear with and without my change.",
+ "error": null
+}

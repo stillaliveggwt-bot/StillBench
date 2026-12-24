@@ -1,0 +1,36 @@
+{
+ "task": "a2aproject__a2a-python-1518",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:15162267f117ba80aac9e4f9885d9c7271b0b95530c62b14e670e1b19bdabda1",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:59:42Z",
+ "seconds": 272.6,
+ "exit": 0,
+ "turns": 25,
+ "commands": 24,
+ "tokens": {
+  "input": 47394,
+  "cache_read": 591255,
+  "cache_write": 0,
+  "output": 7981
+ },
+ "cost": 0.9349,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 12331,
+ "reply": "Fixed required-extension validation across all request methods in both legacy and V2 handlers. The check remains opt-in.\n\nAdded regression tests covering every previously unchecked method. All 327 relevant tests passed. Five cross-version tests were blocked by the missing `uv` executable.",
+ "error": null
+}

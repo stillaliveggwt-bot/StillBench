@@ -1,0 +1,190 @@
+diff --git a/src/a2a/server/request_handlers/default_request_handler.py b/src/a2a/server/request_handlers/default_request_handler.py
+index 1f777216a2a196072b494739a544257fb291d910..1a4b6a9116d694f11adbf354aa57a7ef7e0de762 100644
+--- a/src/a2a/server/request_handlers/default_request_handler.py
++++ b/src/a2a/server/request_handlers/default_request_handler.py
+@@ -1,4 +1,5 @@
+ import asyncio
++import copy
+ import logging
+ import threading
+ 
+@@ -119,7 +120,8 @@ class LegacyRequestHandler(RequestHandler):
+             request_context_builder: The `RequestContextBuilder` instance used
+               to build request contexts. Defaults to `SimpleRequestContextBuilder`.
+             extended_agent_card: An optional, distinct `AgentCard` to be served at the extended card endpoint.
+-            extended_card_modifier: An optional callback to dynamically modify the extended `AgentCard` before it is served.
++            extended_card_modifier: Optional callback that receives a deep copy
++              of the extended card and the call context on each request.
+             push_url_validator: Async callable that returns True to accept
+               a push URL, or False to reject it. Defaults to None (no
+               library screening). The spec lists these checks as SHOULD,
+@@ -770,7 +772,7 @@ class LegacyRequestHandler(RequestHandler):
+ 
+         if self.extended_card_modifier:
+             extended_card = await self.extended_card_modifier(
+-                extended_card, context
++                copy.deepcopy(extended_card), context
+             )
+ 
+         return extended_card
+diff --git a/src/a2a/server/request_handlers/default_request_handler_v2.py b/src/a2a/server/request_handlers/default_request_handler_v2.py
+index 2bb496985fc2bb288c1abca4cb876cb1f5fe2b86..9a137911cee71b4f79a52f2e1796fe31b69df7d3 100644
+--- a/src/a2a/server/request_handlers/default_request_handler_v2.py
++++ b/src/a2a/server/request_handlers/default_request_handler_v2.py
+@@ -1,6 +1,7 @@
+ from __future__ import annotations
+ 
+ import asyncio  # noqa: TC003
++import copy
+ import logging
+ import warnings
+ 
+@@ -114,6 +115,9 @@ class DefaultRequestHandlerV2(RequestHandler):
+     follow-up recreates it from the store. ``None`` (default) never releases;
+     any other value must be greater than 0.
+ 
++    ``extended_card_modifier`` receives a deep copy of the extended card
++    and the call context on each request.
++
+     ``plugins`` selects the plugin manager whose hooks run for this handler.
+     It defaults to the global manager (`a2a.plugins.get_global()`) at
+     construction time.
+@@ -809,7 +813,7 @@ class DefaultRequestHandlerV2(RequestHandler):
+ 
+         if self.extended_card_modifier:
+             extended_card = await self.extended_card_modifier(
+-                extended_card, context
++                copy.deepcopy(extended_card), context
+             )
+ 
+         return extended_card
+diff --git a/src/a2a/server/routes/agent_card_routes.py b/src/a2a/server/routes/agent_card_routes.py
+index 5cf779a3ca5d3eee7bed8082e487fdb4f82f90d1..980a8e6bb79cd159ba6c7330f37211fd7da25315 100644
+--- a/src/a2a/server/routes/agent_card_routes.py
++++ b/src/a2a/server/routes/agent_card_routes.py
+@@ -1,3 +1,4 @@
++import copy
+ import hashlib
+ import json
+ 
+@@ -83,7 +84,8 @@ def create_agent_card_routes(
+ 
+     Args:
+         agent_card: The `AgentCard` to serve.
+-        card_modifier: Optional callback to adjust the card per request.
++        card_modifier: Optional callback that receives a deep copy of the card
++          on each request, so in-place changes do not affect the stored card.
+         card_url: Path the card is served from.
+         cache_control: Value for the `Cache-Control` response header, e.g.
+           ``'public, max-age=3600'``. A `max-age` has to suit the agent's
+@@ -105,7 +107,7 @@ def create_agent_card_routes(
+         """Returns the public AgentCard describing this agent's capabilities, supported transports, and skills."""
+         card_to_serve = agent_card
+         if card_modifier:
+-            card_to_serve = await card_modifier(card_to_serve)
++            card_to_serve = await card_modifier(copy.deepcopy(agent_card))
+ 
+         card_dict = agent_card_to_dict(card_to_serve)
+         headers = {'ETag': _etag_for(card_dict)}
+diff --git a/tests/server/request_handlers/test_default_request_handler.py b/tests/server/request_handlers/test_default_request_handler.py
+index c553167120c412f76967e3074397d410d06249c6..5af6f0b171a714482cf1cc413c2c0bf4487b72ba 100644
+--- a/tests/server/request_handlers/test_default_request_handler.py
++++ b/tests/server/request_handlers/test_default_request_handler.py
+@@ -33,6 +33,7 @@ from a2a.server.events import (
+     QueueManager,
+ )
+ from a2a.server.request_handlers import (
++    DefaultRequestHandlerV2,
+     LegacyRequestHandler as DefaultRequestHandler,
+ )
+ from a2a.server.tasks import (
+@@ -3286,6 +3287,39 @@ async def test_on_get_extended_agent_card_success(agent_card):
+     assert result == extended_agent_card
+ 
+ 
++@pytest.mark.asyncio
++@pytest.mark.parametrize(
++    'handler_cls', [DefaultRequestHandler, DefaultRequestHandlerV2]
++)
++async def test_extended_card_modifier_isolated_per_request(
++    agent_card: AgentCard,
++    handler_cls: type[DefaultRequestHandler | DefaultRequestHandlerV2],
++) -> None:
++    agent_card.capabilities.extended_agent_card = True
++    extended_card = AgentCard(skills=[AgentSkill(tags=['original'])])
++
++    async def modifier(
++        card: AgentCard, context: ServerCallContext
++    ) -> AgentCard:
++        card.skills[0].tags.append('added')
++        return card
++
++    handler = handler_cls(
++        agent_executor=MockAgentExecutor(),
++        task_store=InMemoryTaskStore(),
++        agent_card=agent_card,
++        extended_agent_card=extended_card,
++        extended_card_modifier=modifier,
++    )
++
++    for _ in range(2):
++        result = await handler.on_get_extended_agent_card(
++            GetExtendedAgentCardRequest(), create_server_call_context()
++        )
++        assert list(result.skills[0].tags) == ['original', 'added']
++    assert list(extended_card.skills[0].tags) == ['original']
++
++
+ @pytest.mark.asyncio
+ async def test_on_message_send_stream_unsupported(agent_card):
+     """Test on_message_send_stream when streaming is unsupported."""
+diff --git a/tests/server/routes/test_agent_card_routes.py b/tests/server/routes/test_agent_card_routes.py
+index e8c73d960f245aa48c8386850bd0c71cccf779b9..b40c2abfad9faabace2bda4dde35f77087db6438 100644
+--- a/tests/server/routes/test_agent_card_routes.py
++++ b/tests/server/routes/test_agent_card_routes.py
+@@ -1,4 +1,3 @@
+-import copy
+ import logging
+ 
+ from unittest.mock import AsyncMock
+@@ -170,7 +169,7 @@ def test_stale_if_none_match_gets_the_card():
+     assert response.json()['name'] == 'a'
+ 
+ 
+-def test_a_card_re_signed_per_request_still_revalidates():
++def test_a_card_re_signed_per_request_still_revalidates() -> None:
+     """The card_modifier that re-signs on every request must still get a 304.
+ 
+     ES256 signatures are randomized, so an unchanged card signs differently
+@@ -194,15 +193,17 @@ def test_a_card_re_signed_per_request_still_revalidates():
+     )
+ 
+     async def sign_per_request(card: AgentCard) -> AgentCard:
+-        return sign(copy.deepcopy(card))
++        return sign(card)
+ 
+-    client = card_client(
+-        agent_card=AgentCard(name='a', version='1'),
+-        card_modifier=sign_per_request,
+-    )
++    card = AgentCard(name='a', version='1')
++    client = card_client(agent_card=card, card_modifier=sign_per_request)
+     first = client.get(url)
+     second = client.get(url)
+ 
++    assert len(first.json()['signatures']) == 1
++    assert len(second.json()['signatures']) == 1
++    assert not card.signatures
++
+     # Same card, different signature, so the bodies differ byte for byte.
+     assert first.json()['signatures'] != second.json()['signatures']
+     assert first.headers['etag'] == second.headers['etag']
+@@ -229,7 +230,7 @@ def test_etag_still_changes_when_a_signed_card_changes():
+ 
+     def signed_client(name: str) -> TestClient:
+         async def modifier(card: AgentCard) -> AgentCard:
+-            return sign(copy.deepcopy(card))
++            return sign(card)
+ 
+         return card_client(
+             agent_card=AgentCard(name=name, version='1'),

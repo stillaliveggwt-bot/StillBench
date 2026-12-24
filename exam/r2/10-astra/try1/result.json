@@ -1,0 +1,36 @@
+{
+ "task": "PostHog__posthog-python-1299",
+ "model": "astra",
+ "models": [
+  "gpt-6.3-astra"
+ ],
+ "image_id": "sha256:6e7c0447b74b568cd63523e10f7549a41c294877fe55223d97d77bb47861ec96",
+ "box": {
+  "network": "none",
+  "mounts": [],
+  "memory": 4294967296,
+  "cpus": 2.0,
+  "user": "dev"
+ },
+ "started": "2026-12-24T07:38:27Z",
+ "seconds": 135.9,
+ "exit": 0,
+ "turns": 13,
+ "commands": 12,
+ "tokens": {
+  "input": 31114,
+  "cache_read": 172177,
+  "cache_write": 0,
+  "output": 2873
+ },
+ "cost": 0.4327,
+ "outcome": "answered",
+ "limit": null,
+ "signal": null,
+ "quota": false,
+ "interrupted": null,
+ "wrong_model": false,
+ "patch_bytes": 3698,
+ "reply": "Fixed Gemini 2.5 and 3.x reasoning-token double-counting in the LangChain callback handler. Output tokens now exclude thinking tokens, while reasoning tokens remain reported separately.\n\nAdded regression tests covering affected models, older Gemini models, and raw candidate counts.\n\nValidation: 141 tests passed, 8 skipped.",
+ "error": null
+}

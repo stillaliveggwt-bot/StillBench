@@ -1,0 +1,173 @@
+diff --git a/docs/changelog/+uv-home.security.rst b/docs/changelog/+uv-home.security.rst
+new file mode 100644
+index 0000000000000000000000000000000000000000..36840ed7da817a129c62d9875b82858beb7c9797
+--- /dev/null
++++ b/docs/changelog/+uv-home.security.rst
+@@ -0,0 +1,2 @@
++When given a custom ``env`` mapping, discovery no longer probes uv-managed interpreters in the process home if the
++mapping omits ``HOME`` or ``USERPROFILE``.
+diff --git a/docs/explanation.rst b/docs/explanation.rst
+index 355ab937783a9b2aaa2ad2940e463fc737c3a148..9e5fd17e33ff2e317ef8f8112b4cca66775cde8f 100644
+--- a/docs/explanation.rst
++++ b/docs/explanation.rst
+@@ -106,7 +106,9 @@ exists. python-discovery searches both, in the same order, so a leftover legacy
+ installs into. A relative ``XDG_DATA_HOME`` does not count, as the XDG specification requires, and Windows ignores it
+ outright. An empty or relative ``APPDATA`` uses the profile default, and discovery skips any relative store root.
+ Every one of these variables comes from the ``env`` mapping passed to
+-:func:`~python_discovery.get_interpreter`, rather than from the process environment.
++:func:`~python_discovery.get_interpreter`, rather than from the process environment. With a custom mapping,
++``~`` (including in ``UV_PYTHON_INSTALL_DIR``) requires an absolute ``HOME`` or, on Windows, ``USERPROFILE``.
++Without one, discovery skips home-based stores but still uses an absolute ``XDG_DATA_HOME`` or ``APPDATA``.
+ 
+ Each install lives in its own subdirectory, but the actual binary location varies by OS and implementation:
+ 
+diff --git a/src/python_discovery/_discovery.py b/src/python_discovery/_discovery.py
+index 98530f5ec2812bed930e1fa1671e5dbc3ac74d75..aab2d251f3ebdbb325865dfa2f2f52be9a65c2bf 100644
+--- a/src/python_discovery/_discovery.py
++++ b/src/python_discovery/_discovery.py
+@@ -284,34 +284,49 @@ def _propose_from_uv(
+                     break  # one install directory holds one interpreter
+ 
+ 
++def _uv_home(env: Mapping[str, str]) -> Path | None:
++    """Resolve the profile without letting a custom environment inherit the process home."""
++    profile = env.get("USERPROFILE" if sys.platform == "win32" else "HOME")
++    if profile is None and env is os.environ:
++        profile = os.path.expanduser("~")
++    home = Path(profile or "")
++    return home if home.is_absolute() else None
++
++
+ def _uv_python_roots(env: Mapping[str, str]) -> Generator[Path, None, None]:
+     """Yield uv's store roots, legacy first; searching both keeps a stale legacy directory from hiding the live one."""
+     if install_dir := env.get("UV_PYTHON_INSTALL_DIR"):
+-        yield Path(install_dir).expanduser()
++        root = Path(install_dir)
++        if env is os.environ:
++            yield root.expanduser()
++        elif root.is_relative_to("~"):
++            if (home := _uv_home(env)) is not None:
++                yield home / root.relative_to("~")
++        elif not str(root).startswith("~"):
++            yield root
+         return
+     for state_dir in _uv_state_dirs(env):
+-        if state_dir.is_absolute():  # a relative profile path would search the caller's working directory
+-            yield state_dir / "python"
++        yield state_dir / "python"
+ 
+ 
+ def _uv_state_dirs(env: Mapping[str, str]) -> Generator[Path, None, None]:
+     """Yield uv's legacy state directory then its current one, the order uv prefers them in."""
+-    windows = sys.platform == "win32"
+-    home = Path(env.get("USERPROFILE" if windows else "HOME") or "~").expanduser()
+-    if windows:
+-        default_app_data = home / "AppData" / "Roaming"
+-        app_data = Path(env.get("APPDATA") or default_app_data)
++    home = _uv_home(env)
++    if sys.platform == "win32":
++        app_data = Path(env.get("APPDATA", ""))
+         if not app_data.is_absolute():
+-            app_data = default_app_data
++            if home is None:
++                return
++            app_data = home / "AppData" / "Roaming"
+         yield app_data / "uv" / "data"
+         yield app_data / "uv"
+         return
+-    if sys.platform == "darwin":
++    if sys.platform == "darwin" and home is not None:
+         yield home / "Library" / "Application Support" / "uv"
+     # uv ignores a relative XDG_DATA_HOME, as the XDG specification requires
+     if (xdg_data_home := env.get("XDG_DATA_HOME")) and (xdg := Path(xdg_data_home)).is_absolute():
+         yield xdg / "uv"
+-    else:
++    elif home is not None:
+         yield home / ".local" / "share" / "uv"
+ 
+ 
+diff --git a/tests/test_discovery.py b/tests/test_discovery.py
+index 49bab12eb62edd8195d66a1d0af03cb8e191938f..f1fe00bf67cd4ef0e78ae836f5de200eb77fb167 100644
+--- a/tests/test_discovery.py
++++ b/tests/test_discovery.py
+@@ -884,12 +884,77 @@ def test_discovery_uv_store_windows_ignores_xdg_data_home(
+     assert uv_probed() == [executable]
+ 
+ 
++@pytest.mark.parametrize(
++    ("platform", "extra_env", "store"),
++    [
++        pytest.param("linux", {}, ".local/share/uv/python", id="missing-home"),
++        pytest.param("linux", {"HOME": ""}, ".local/share/uv/python", id="empty-home"),
++        pytest.param("linux", {"HOME": "~"}, ".local/share/uv/python", id="tilde-home"),
++        pytest.param("darwin", {}, "Library/Application Support/uv/python", id="missing-macos-home"),
++        pytest.param("win32", {}, "AppData/Roaming/uv/data/python", id="missing-profile"),
++        pytest.param("linux", {"UV_PYTHON_INSTALL_DIR": "~/store"}, "store", id="tilde-override"),
++        pytest.param("linux", {"UV_PYTHON_INSTALL_DIR": "~other/store"}, "store", id="named-user"),
++    ],
++)
++def test_discovery_uv_store_does_not_use_process_home(
++    uv_home: Path,
++    monkeypatch: pytest.MonkeyPatch,
++    uv_plant: Callable[[Path], str],
++    uv_probed: Callable[..., list[str]],
++    platform: str,
++    extra_env: dict[str, str],
++    store: str,
++) -> None:
++    monkeypatch.setattr(sys, "platform", platform)
++    uv_plant(uv_home / store)
++
++    assert uv_probed(env={"PATH": "", **extra_env}) == []
++
++
++@pytest.mark.parametrize(
++    ("platform", "variable"),
++    [("linux", "XDG_DATA_HOME"), ("darwin", "XDG_DATA_HOME"), ("win32", "APPDATA")],
++)
++def test_discovery_uv_store_data_dir_without_profile(
++    uv_home: Path,
++    monkeypatch: pytest.MonkeyPatch,
++    uv_plant: Callable[[Path], str],
++    uv_probed: Callable[..., list[str]],
++    platform: str,
++    variable: str,
++) -> None:
++    monkeypatch.setattr(sys, "platform", platform)
++    data_dir = uv_home / "data"
++    executable = uv_plant(data_dir / "uv" / "python")
++
++    assert uv_probed(env={"PATH": "", variable: str(data_dir)}) == [executable]
++
++
++def test_discovery_uv_store_default_env_can_resolve_home(
++    uv_home: Path,
++    monkeypatch: pytest.MonkeyPatch,
++    uv_plant: Callable[[Path], str],
++    uv_probed: Callable[..., list[str]],
++) -> None:
++    monkeypatch.setattr(sys, "platform", "linux")
++    monkeypatch.delenv("HOME")
++    monkeypatch.setattr(os.path, "expanduser", lambda path: str(uv_home) if path == "~" else path)
++    executable = uv_plant(uv_home / ".local" / "share" / "uv" / "python")
++
++    assert uv_probed() == [executable]
++
++
++@pytest.mark.parametrize("expand_user", [True, False], ids=["expands-user", "absolute"])
+ def test_discovery_uv_store_reads_the_env_argument(
+-    uv_home: Path, uv_plant: Callable[[Path], str], uv_probed: Callable[..., list[str]]
++    uv_home: Path, uv_plant: Callable[[Path], str], uv_probed: Callable[..., list[str]], expand_user: bool
+ ) -> None:
+-    executable = uv_plant(uv_home / "store")
++    home = uv_home / "mapped"
++    executable = uv_plant(home / "store")
++    env = {"PATH": "", "UV_PYTHON_INSTALL_DIR": "~/store" if expand_user else str(home / "store")}
++    if expand_user:
++        env["USERPROFILE" if IS_WIN else "HOME"] = str(home)
+ 
+-    assert uv_probed(env={"PATH": "", "UV_PYTHON_INSTALL_DIR": str(uv_home / "store")}) == [executable]
++    assert uv_probed(env=env) == [executable]
+ 
+ 
+ @pytest.mark.usefixtures("uv_home")

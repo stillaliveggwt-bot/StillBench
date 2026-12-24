@@ -1,0 +1,194 @@
+diff --git a/tests/results/results.csv b/tests/results/results.csv
+new file mode 100644
+index 0000000000000000000000000000000000000000..2dcad78dd4d2ca350c00710d151545e7431a39e3
+--- /dev/null
++++ b/tests/results/results.csv
+@@ -0,0 +1,6 @@
++algorithm,version,precision,recall,accuracy,f1,time difference,skipped instances,errors
++everything,-,0.528,0.906,0.549,0.667,0.054,0,0
++nothing,-,0.0,0.0,0.501,0.0,0.0,0,0
++baseline,-,0.767,0.869,0.803,0.814,1.0,0,0
++trafilatura fast,2.3.1,0.908,0.936,0.921,0.922,2.512,0,0
++trafilatura,2.3.1,0.908,0.948,0.926,0.928,3.194,0,0
+diff --git a/tests/results/results.md b/tests/results/results.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..59a4ce6ae90caa6171359cdc0e1fa40b327b95d4
+--- /dev/null
++++ b/tests/results/results.md
+@@ -0,0 +1,7 @@
++| algorithm        | version   |   precision |   recall |   accuracy |    f1 |   time difference |   skipped instances |   errors |
++|:-----------------|:----------|------------:|---------:|-----------:|------:|------------------:|--------------------:|---------:|
++| everything       | -         |       0.528 |    0.906 |      0.549 | 0.667 |             0.054 |                   0 |        0 |
++| nothing          | -         |       0     |    0     |      0.501 | 0     |             0     |                   0 |        0 |
++| baseline         | -         |       0.767 |    0.869 |      0.803 | 0.814 |             1     |                   0 |        0 |
++| trafilatura fast | 2.3.1     |       0.908 |    0.936 |      0.921 | 0.922 |             2.512 |                   0 |        0 |
++| trafilatura      | 2.3.1     |       0.908 |    0.948 |      0.926 | 0.928 |             3.194 |                   0 |        0 |
+\ No newline at end of file
+diff --git a/tests/unit_tests.py b/tests/unit_tests.py
+index 9fa50f4943582a17cfece9f515191686da8d72f0..4db5dd0b3e8c2bcbb7c584491df4bcaf6670e548 100644
+--- a/tests/unit_tests.py
++++ b/tests/unit_tests.py
+@@ -2696,6 +2696,51 @@ def test_extract_leaves_caller_tree_intact():
+     assert html.tostring(tree) == before
+ 
+ 
++@pytest.mark.parametrize(
++    "block",
++    [
++        "<p>Start. <!-- note --> End.</p>",
++        "<ul><li>Start. <?php echo 1; ?> End.</li></ul>",
++        "<table><tr><td>Start. <!-- note --> End.</td></tr></table>",
++        "<blockquote>Start. <!-- note --> End.</blockquote>",
++        "<h2>Title <!-- draft --> End.</h2><p>Text.</p>",
++        "<pre><code>Start. <!-- draft -->End.</code></pre>",
++        "<p>Start.\x0b <em>Middle.</em> E\x0cnd.</p>",
++        "<pre><code>E\x0bnd.</code></pre>",
++    ],
++)
++def test_extract_caller_tree_matches_string(block):
++    doc = f"<html><body><article><p>{'Filler text. ' * 30}</p>{block}</article></body></html>"
++    tree = html.fromstring(doc)
++    before = html.tostring(tree)
++    expected = extract(doc)
++    assert "End." in expected
++    assert extract(tree) == expected
++    assert bare_extraction(tree).text == bare_extraction(doc).text
++    assert html.tostring(tree) == before
++
++
++def test_caller_tree_processing_instruction():
++    # HTML parsers can turn <?...?> into comments, so insert a real PI.
++    tree = html.fromstring("<html><body><p>Start.</p></body></html>")
++    pi = etree.ProcessingInstruction("test", "hidden")
++    pi.tail = " End."
++    tree.find(".//p").append(pi)
++    assert extract(tree, config=ZERO_CONFIG) == "Start. End."
++    assert baseline(tree)[1] == "Start. End."
++    assert pi.getparent() is not None
++
++
++def test_basic_extractors_clean_caller_tree_text_and_tails():
++    doc = "<html><body><p>St\x0bart. <!-- note --><em>Mid\uffffdle.</em> E\x0cnd.</p></body></html>"
++    tree = html.fromstring(doc)
++    before = html.tostring(tree)
++    assert html2txt(tree) == html2txt(doc) == "Start. Middle. End."
++    assert html2txt(tree, clean=False) == html2txt(doc, clean=False)
++    assert baseline(tree)[1:] == baseline(doc)[1:]
++    assert html.tostring(tree) == before
++
++
+ @pytest.mark.parametrize(
+     "block",
+     [
+diff --git a/trafilatura/baseline.py b/trafilatura/baseline.py
+index 712fa9bf0b903790346eaa626b9d77f53b70181d..a18d295b1829f49ebf96661a86672ce26fa28f10 100644
+--- a/trafilatura/baseline.py
++++ b/trafilatura/baseline.py
+@@ -14,7 +14,7 @@ from lxml.etree import Element, SubElement, _Element
+ from lxml.html import HtmlElement, fragment_fromstring
+ 
+ from .settings import BASIC_CLEAN_XPATH, DEDUPE_SCAN_CAP, MIN_DUPLICATE_LENGTH
+-from .utils import HtmlInput, as_list, load_html, remove_control_characters, trim
++from .utils import HtmlInput, as_list, copy_html_tree, load_html, remove_control_characters, trim
+ from .xml import delete_element
+ 
+ # detection (not removal, unlike HTML_STRIP_TAGS): must not fire on comparison-operator prose
+@@ -131,7 +131,7 @@ def _build_body(texts: Iterable[str], dedupe: bool = False) -> tuple[_Element, s
+     postbody = Element("body")
+     temp_text = ""
+     for text in texts:
+-        # strip control chars lxml rejects in .text (element inputs skip load_html's cleaning)
++        # strip control chars lxml rejects in .text
+         text = remove_control_characters(text)
+         # keep short paragraphs (<= MIN_DUPLICATE_LENGTH) even if they recur -- only long substring
+         # repeats (e.g. a <p> nested in its <blockquote>) are artifacts. Scan capped at
+@@ -187,7 +187,7 @@ def baseline(filecontent: HtmlInput) -> tuple[_Element, str, int]:
+     if tree is None:
+         return Element("body"), "", 0
+     if isinstance(filecontent, HtmlElement):
+-        tree = copy(tree)  # basic_cleaning below mutates the tree
++        tree = copy_html_tree(tree)
+ 
+     # scrape from embedded JSON: full-text properties first, teaser descriptions kept for
+     # later. dedupe: pages often embed the same JSON-LD block twice (theme + SEO plugin)
+@@ -231,7 +231,7 @@ def baseline(filecontent: HtmlInput) -> tuple[_Element, str, int]:
+     body_elem = tree.find(".//body")
+     if body_elem is not None:
+         p_elem = SubElement(postbody, "p")
+-        # strip control chars lxml rejects in .text (element inputs skip load_html's cleaning)
++        # strip control chars lxml rejects in .text
+         p_elem.text = remove_control_characters("\n".join(text for e in body_elem.itertext() if (text := trim(e))))
+         if not teaser or len(p_elem.text) >= teaser[2]:
+             return postbody, p_elem.text, len(p_elem.text)
+@@ -293,7 +293,7 @@ def html2txt(content: HtmlInput, clean: bool = True) -> str:
+     if tree is None:
+         return ""
+     if isinstance(content, HtmlElement):
+-        tree = copy(tree)  # the steps below modify the tree
++        tree = copy_html_tree(tree)
+     body = tree.find(".//body")
+     if body is None:
+         # a caller-supplied element without <body> is itself the content; a parsed
+diff --git a/trafilatura/core.py b/trafilatura/core.py
+index cf9c77f7e1b8101f8384156a2ecbdab795458818..19aabb048d39f37a6bf68ce36347c1c5be72edc0 100644
+--- a/trafilatura/core.py
++++ b/trafilatura/core.py
+@@ -31,6 +31,7 @@ from .utils import (
+     LANGID_FLAG,
+     HtmlInput,
+     check_html_lang,
++    copy_html_tree,
+     language_classifier,
+     language_filter,
+     load_html,
+@@ -398,7 +399,7 @@ def bare_extraction(
+             LOGGER.error("empty HTML tree: %s", url)
+             raise ValueError
+         if tree is filecontent:
+-            tree = copy(tree)
++            tree = copy_html_tree(tree)
+ 
+         # quick and dirty HTML lang check
+         if options.lang and (options.fast or not LANGID_FLAG):
+diff --git a/trafilatura/utils.py b/trafilatura/utils.py
+index e8c95ac1551c282cc879872be45d096d6824635e..79297a4d98156ec589c64ee1931756b65170db05 100644
+--- a/trafilatura/utils.py
++++ b/trafilatura/utils.py
+@@ -9,6 +9,7 @@ import re
+ import sys
+ import zlib
+ from collections.abc import Callable, Iterable, Iterator, Mapping
++from copy import copy
+ from functools import lru_cache
+ from itertools import islice
+ from typing import TYPE_CHECKING, Any, Literal, TypeAlias, cast
+@@ -55,7 +56,7 @@ except ImportError:
+ 
+ from charset_normalizer import from_bytes
+ from courlan import fix_relative_urls, get_base_url
+-from lxml.etree import ElementDefaultClassLookup, _Element
++from lxml.etree import Comment, ElementDefaultClassLookup, ProcessingInstruction, _Element, strip_tags, tostring
+ from lxml.html import HtmlComment, HtmlElement, HtmlEntity, HTMLParser, HtmlProcessingInstruction, fromstring
+ 
+ # response types
+@@ -423,6 +424,20 @@ def load_html(htmlobject: HtmlInput, max_size: int | None = None) -> HtmlElement
+     return tree
+ 
+ 
++def copy_html_tree(tree: HtmlElement) -> HtmlElement:
++    """Copy a caller's tree and apply the text cleanup skipped by load_html for element inputs."""
++    tree = copy(tree)
++    strip_tags(tree, Comment, ProcessingInstruction)  # keep their tails
++    # Check all text (including the root tail) once before walking nodes in Python.
++    if INVALID_XML_CHARS.search(tostring(tree, method="text", encoding="unicode")):
++        for elem in tree.iter("*"):
++            if (text := elem.text) and INVALID_XML_CHARS.search(text):
++                elem.text = INVALID_XML_CHARS.sub("", text) or None
++            if (tail := elem.tail) and INVALID_XML_CHARS.search(tail):
++                elem.tail = INVALID_XML_CHARS.sub("", tail) or None
++    return tree
++
++
+ def safe_base_url(url: str) -> str:
+     "Get the base URL, empty string if malformed."
+     try:

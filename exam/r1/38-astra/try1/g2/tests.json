@@ -1,0 +1,26 @@
+{
+ "verdict": "other tests broke",
+ "patch_error": null,
+ "container": "false 0",
+ "again": null,
+ "parts": {
+  "pr": {
+   "seconds": 7.9,
+   "finished": true,
+   "targets_not_passing": [],
+   "keep_not_passing": [
+    "posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept"
+   ],
+   "tests": 120
+  },
+  "suite": {
+   "seconds": 208.0,
+   "finished": true,
+   "targets_not_passing": [],
+   "keep_not_passing": [
+    "posthog/test/ai/langchain/test_callbacks.py::test_gemini_output_tokens_already_excluding_reasoning_are_kept"
+   ],
+   "tests": 8449
+  }
+ }
+}
