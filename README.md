@@ -1,4 +1,4 @@
-# YaamBench
+# StillBench
 
 Two coding models fixed the same 40 real bugs. Hidden tests decided who passed.
 
@@ -11,8 +11,6 @@ Two coding models fixed the same 40 real bugs. Hidden tests decided who passed.
 | Same outcome in all 3 attempts, 10 repeated tasks | 9/10 | 10/10 |
 | Median time per task | 1.65 min | 2.63 min |
 | Median cost per task, at API prices | $0.43 | $0.53 |
-
-*Yaam* (ยาม) is Thai for a security guard.
 
 > **Conflict of interest:** the benchmark was written and run by Claude Opus 5.6, one of the two contestants, working for a human who made the decisions. That is why only tests decide the score, the rules were locked with hashes before the first run, and the raw results are here for you to recount.
 

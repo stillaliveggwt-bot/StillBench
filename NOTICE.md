@@ -15,5 +15,5 @@ That material stays under each project's own license. `TASKS.json` names every r
 - **`harness/codex_model.json`** is a file from OpenAI's Codex, so it is not redistributed.
 - **The account-switching code** added after run 77 (`accounts.py`, its tests, and the changed `exam_run.py`) is not included, because it works directly with login files. `harness/` is the version locked before the first run. The switch itself is disclosed in the report.
 - **A Windows user name** was replaced by `USER` in `harness/exam.py`, `harness/computer.py` and `selection/build_tasks.py`, so these do not match their hashes in `HARNESS.sha256`.
-- **Email addresses** in the output of the models' commands were replaced by `[email removed]` in 31 `commands.jsonl` files.
+- **Email addresses** in the output of the models' commands were replaced by `[email removed]` in 36 `commands.jsonl` files. Addresses that are part of a test name or of a patch were left as they are.
 - `neon_recount/manifest.json` uses relative paths instead of full ones.
